@@ -34,6 +34,8 @@ Rules:
 
 Problems in `.okf/config.yml` do not stop validate: it prints `warning - <problem>` on stderr for each and continues.
 
+When the bundle has `.okf/scripts/`, validate also prints `warning - …` on stderr if `.okf/VERSION` is missing, is not a version, or is older than the running okf. The warning never changes the exit code. Run `okf.py upgrade-bundle` from the okf skill to fix it.
+
 ## okf.py lint
 
 | Exit | Meaning |
@@ -102,6 +104,8 @@ A command error stops a command before it produces findings. It prints as `ERROR
 | `E_CONFIG_INVALID` | .okf/config.yml cannot be used by okf.py lint or okf.py eval |
 | `E_BASE_REF` | okf.py lint --base cannot read the base tree |
 | `E_EMBED_FAILED` | okf.py embed cannot read the manifest or reach the provider |
+| `E_INIT_FAILED` | okf.py init cannot scaffold the bundle or write the pointer |
+| `E_UPGRADE_FAILED` | okf.py upgrade-bundle cannot vendor the scripts into the bundle |
 
 ## Deprecated scripts
 

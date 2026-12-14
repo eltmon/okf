@@ -10,7 +10,7 @@ Run a command as `python3 scripts/okf.py <command> [arguments]`. `python3 script
 
 ## Bundle resolution
 
-Every command takes `--bundle`. When it is not given, the bundle root is the first of:
+Every command except `init` takes `--bundle`. When it is not given, the bundle root is the first of:
 
 1. the `OKF_BUNDLE` environment variable, when it is set and not empty;
 2. the `bundle:` value of the first `.okf.yml` found in the current directory or its parents, up to and including the nearest directory that contains `.git` (only the current directory is checked when there is no `.git` above it); the value is relative to the `.okf.yml` file;
@@ -81,6 +81,18 @@ Refresh the search index, rank concepts for the query and print them as evidence
 | `--include-sources` | no | - | also return Source concepts |
 | `--profile NAME` | no | - | embedding profile (default: the manifest's default_profile) |
 
+## `init`
+
+Run from the code repository. Scaffold the bundle from the okf template into ../<repo>-knowledge, a --dir path outside the repository, or a --local subdirectory, vendor the okf scripts and .okf/VERSION, add a dated Init entry to log.md, and fill CODEOWNERS from git config when it names a GitHub user. A peer bundle gets git init. Write .okf.yml at the code repository root and exactly one discovery line in AGENTS.md or CLAUDE.md. Existing files are never overwritten, nothing is committed, and a second run changes nothing. --remote creates a private GitHub repo with an authenticated gh.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--dir PATH` | no | - | external bundle directory (default: ../&lt;repo&gt;-knowledge) |
+| `--local SUB` | no | - | bundle in this subdirectory of the code repository |
+| `--remote` | no | - | create a private GitHub repo for a peer bundle with gh repo create |
+
+One of --dir, --local may be given.
+
 ## `lint`
 
 Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references). Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.
@@ -124,9 +136,17 @@ Regenerate the marker-delimited listing in the root index.md and in every direct
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
 
+## `upgrade-bundle`
+
+Copy okf.py, the okf package and the v0.1 shims validate.py, reindex.py, okf_common.py and diff_lint.py into .okf/scripts, remove package files this okf no longer has, and write .okf/README and .okf/VERSION. Other files are left alone, and index files are not regenerated. It refuses a .okf/VERSION newer than this okf, and changes nothing when run from the bundle's own vendored copy.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+
 ## `validate`
 
-Check the bundle against OKF v0.2 §11: parseable frontmatter with a non-empty type in every concept, and index.md and log.md structure. Broken links and other house checks are okf.py lint. Exits 0 when the bundle conforms and 2 when it does not.
+Check the bundle against OKF v0.2 §11: parseable frontmatter with a non-empty type in every concept, and index.md and log.md structure. Broken links and other house checks are okf.py lint. Exits 0 when the bundle conforms and 2 when it does not. It warns on stderr when .okf/VERSION is missing, unparseable or older than this okf.
 
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |

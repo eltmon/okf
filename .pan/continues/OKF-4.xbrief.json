@@ -1,0 +1,269 @@
+{
+  "version": "1",
+  "issueId": "OKF-4",
+  "created": "2026-12-14T19:09:21.893Z",
+  "updated": "2026-12-14T19:25:36.080Z",
+  "gitState": {},
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: okf is a Python project; the gate only counts *.test.ts files. Python tests added on this branch: tests/test_templates.py rewritten in 558b7cd4c1 (init peer and local, validate and lint --gate, no-op second init, one discovery line, no sync-sources), plus tests/test_init.py, tests/test_upgrade.py and tests/test_template_layout.py",
+      "recordedAt": "2026-12-14T19:25:36.080Z"
+    }
+  ],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "vendor-core": {
+      "status": "completed",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:09:21.893Z",
+      "doneAt": "2026-12-14T19:10:29.101Z"
+    },
+    "vendor-core.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:10:29.101Z"
+    },
+    "vendor-core.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:10:29.101Z"
+    },
+    "vendor-core.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:10:29.101Z"
+    },
+    "vendor-core.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:10:29.101Z"
+    },
+    "vendor-core.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:10:29.101Z"
+    },
+    "template-v2": {
+      "status": "completed",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:10:32.578Z",
+      "doneAt": "2026-12-14T19:11:46.748Z"
+    },
+    "template-v2.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:11:46.748Z"
+    },
+    "template-v2.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:11:46.748Z"
+    },
+    "template-v2.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:11:46.748Z"
+    },
+    "template-v2.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:11:46.748Z"
+    },
+    "validate-version-warning": {
+      "status": "completed",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:11:49.879Z",
+      "doneAt": "2026-12-14T19:12:15.939Z"
+    },
+    "validate-version-warning.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:12:15.939Z"
+    },
+    "validate-version-warning.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:12:15.939Z"
+    },
+    "validate-version-warning.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:12:15.939Z"
+    },
+    "validate-version-warning.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:12:15.939Z"
+    },
+    "upgrade-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:12:19.827Z",
+      "doneAt": "2026-12-14T19:13:14.131Z"
+    },
+    "upgrade-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:13:14.131Z"
+    },
+    "upgrade-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:13:14.131Z"
+    },
+    "upgrade-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:13:14.131Z"
+    },
+    "upgrade-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:13:14.131Z"
+    },
+    "upgrade-command.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:13:14.131Z"
+    },
+    "init-scaffold": {
+      "status": "completed",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:13:14.974Z",
+      "doneAt": "2026-12-14T19:14:58.975Z"
+    },
+    "init-scaffold.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:14:58.975Z"
+    },
+    "init-scaffold.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:14:58.975Z"
+    },
+    "init-scaffold.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:14:58.975Z"
+    },
+    "init-scaffold.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:14:58.975Z"
+    },
+    "init-scaffold.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:14:58.975Z"
+    },
+    "init-pointer-discovery": {
+      "status": "completed",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:17:19.591Z",
+      "doneAt": "2026-12-14T19:17:51.318Z"
+    },
+    "init-pointer-discovery.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:17:51.318Z"
+    },
+    "init-pointer-discovery.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:17:51.318Z"
+    },
+    "init-pointer-discovery.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:17:51.318Z"
+    },
+    "init-pointer-discovery.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:17:51.318Z"
+    },
+    "init-remote": {
+      "status": "completed",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:17:52.151Z",
+      "doneAt": "2026-12-14T19:18:35.789Z"
+    },
+    "init-remote.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:18:35.789Z"
+    },
+    "init-remote.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:18:35.789Z"
+    },
+    "init-remote.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:18:35.789Z"
+    },
+    "init-remote.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:18:35.789Z"
+    },
+    "init-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:18:36.616Z",
+      "doneAt": "2026-12-14T19:19:14.162Z"
+    },
+    "init-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:19:14.162Z"
+    },
+    "init-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:19:14.162Z"
+    },
+    "init-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:19:14.162Z"
+    },
+    "init-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:19:14.162Z"
+    },
+    "init-e2e-tests": {
+      "status": "completed",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:19:14.994Z",
+      "doneAt": "2026-12-14T19:20:06.709Z"
+    },
+    "init-e2e-tests.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:20:06.709Z"
+    },
+    "init-e2e-tests.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:20:06.709Z"
+    },
+    "init-e2e-tests.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:20:06.709Z"
+    },
+    "init-e2e-tests.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:20:06.709Z"
+    },
+    "docs-workflow": {
+      "status": "completed",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:20:07.553Z",
+      "doneAt": "2026-12-14T19:20:45.569Z"
+    },
+    "docs-workflow.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:20:45.569Z"
+    },
+    "docs-workflow.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:20:45.569Z"
+    },
+    "docs-workflow.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:20:45.569Z"
+    },
+    "docs-skill-readme": {
+      "status": "completed",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:20:46.406Z",
+      "doneAt": "2026-12-14T19:21:29.920Z"
+    },
+    "docs-skill-readme.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:21:29.920Z"
+    },
+    "docs-skill-readme.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:21:29.920Z"
+    },
+    "docs-skill-readme.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:21:29.920Z"
+    },
+    "docs-skill-readme.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:21:29.920Z"
+    }
+  }
+}

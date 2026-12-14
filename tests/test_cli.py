@@ -84,3 +84,50 @@ def test_missing_bundle_is_reported(tmp_path: Path, fake_registry: list, capsys)
 def test_registry_skips_private_modules_and_sorts():
     names = [module.NAME for module in commands.iter_commands()]
     assert names == sorted(names)
+
+
+def test_init_has_no_bundle_option():
+    _, by_name = cli.build_parsers()
+    init_options = {option for action in by_name["init"]._actions for option in action.option_strings}
+    assert "--bundle" not in init_options
+    assert {"--dir", "--local", "--remote"} <= init_options
+    validate_options = {option for action in by_name["validate"]._actions for option in action.option_strings}
+    assert "--bundle" in validate_options
+
+
+def test_init_cli_reports_e_init_failed(tmp_path: Path, scripts_dir: Path, git_run, git_env):
+    code = tmp_path / "code"
+    code.mkdir()
+    git_run(code)("init", "-q")
+    proc = subprocess.run(
+        [sys.executable, str(scripts_dir / "okf.py"), "init", "--local", "../x"],
+        cwd=code,
+        env=git_env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert proc.stderr.startswith("ERROR E_INIT_FAILED ")
+    assert proc.stdout == ""
+    assert not (code / ".okf.yml").exists()
+    assert not (tmp_path / "x").exists()
+
+
+def test_init_rejects_dir_with_local(tmp_path: Path, scripts_dir: Path, git_run, git_env):
+    code = tmp_path / "code"
+    code.mkdir()
+    git_run(code)("init", "-q")
+    proc = subprocess.run(
+        [sys.executable, str(scripts_dir / "okf.py"), "init", "--dir", "../a", "--local", "b"],
+        cwd=code,
+        env=git_env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert "not allowed with argument" in proc.stderr
+    assert not (code / ".okf.yml").exists()

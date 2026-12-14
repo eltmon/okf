@@ -4,17 +4,31 @@ All commands resolve the bundle first, usually through `.okf.yml` at the code re
 
 ## `/okf init`
 
-Create a knowledge bundle.
+Create or connect a knowledge bundle. The command behind it is `python3 scripts/okf.py init`, run from the code repository.
 
 ```bash
 /okf init
+/okf init --remote
 /okf init --dir ../custom-knowledge
 /okf init --local knowledge
 ```
 
-- Default: create a peer repo named `<project>-knowledge`.
-- `--dir <path>`: use any external directory.
-- `--local <subdir>`: create an in-repo bundle.
+- Default: create a peer git repository at `../<project>-knowledge`. `--remote` also creates a private GitHub repo for it with an authenticated `gh`.
+- `--dir <path>`: use any directory outside the code repository.
+- `--local <subdir>`: create a bundle inside the code repository, without `.github/` or `CODEOWNERS`.
+- Init writes `.okf.yml` and one discovery line in `AGENTS.md` or `CLAUDE.md`. It never overwrites an existing file, never commits, and a second run changes nothing.
+
+## `/okf upgrade-bundle`
+
+Refresh the bundle's vendored scripts in `.okf/scripts/` and `.okf/VERSION` from the okf skill.
+
+```bash
+python3 scripts/okf.py upgrade-bundle --bundle ../acme-knowledge
+python3 scripts/okf.py reindex --bundle ../acme-knowledge
+```
+
+- Run it from the okf skill checkout, then reindex and commit the bundle.
+- It refuses a `.okf/VERSION` newer than the skill. `okf.py validate` warns when `.okf/VERSION` is older.
 
 ## `/okf open [--no-install] [--no-browser]`
 

@@ -1,0 +1,1014 @@
+{
+  "xBRIEFInfo": {
+    "version": "0.8",
+    "created": "2026-12-14T19:00:44Z",
+    "author": "overdeck/0.0.0",
+    "description": "Plan for OKF-4: Scripted `init`, bundle layout v2, `schema.md`, `upgrade-bundle`, template fixes",
+    "updated": "2026-12-14T19:09:09.768Z"
+  },
+  "plan": {
+    "id": "okf-4",
+    "title": "Scripted `init`, bundle layout v2, `schema.md`, `upgrade-bundle`, template fixes",
+    "status": "running",
+    "uid": "fe8a56a2-2479-4443-a74c-f6b030768728",
+    "author": "agent:claude-opus-5-5",
+    "sequence": 5,
+    "created": "2026-12-14T19:00:44Z",
+    "updated": "2026-12-14T19:09:09.768Z",
+    "references": [
+      {
+        "uri": "https://github.com/eltmon/okf/issues/4",
+        "label": "OKF-4",
+        "type": "issue"
+      },
+      {
+        "uri": ".pan/drafts/OKF-4.md",
+        "label": "OKF-4 PRD",
+        "type": "prd"
+      },
+      {
+        "uri": ".pan/drafts/okf-v0.2-redesign.md",
+        "label": "Parent PRD §4.2, §4.3, §4.7, §6",
+        "type": "prd"
+      }
+    ],
+    "tags": [
+      "okf",
+      "init",
+      "templates",
+      "vendoring",
+      "python"
+    ],
+    "narratives": {
+      "Problem": "/okf init is prose each agent re-implements; the template README hard-codes an Overdeck sync-sources path; CODEOWNERS is a placeholder team; log.md hard-codes 2026-07-07; there is no schema.md, references/ or answers/ layer; the vendored .okf/scripts are unversioned v0.1 copies with no upgrade path, and the template's own okf.yml CI calls a .okf/scripts/okf.py that the template does not contain.",
+      "Proposal": "Add scripts/okf/upgrade.py (one definition of the vendored set: okf.py, the okf package and four v0.1 shim names; vendor_into; stdlib version parsing; the validate warning) and scripts/okf/init.py (idempotent, never-overwrite scaffold with peer/--dir/--local targets, .okf.yml pointer, one marked discovery line, CODEOWNERS owner from git config when it is a valid handle, Init log entry stamped today, git init, optional gh repo create behind an injected runner). Commands okf.py init (no --bundle) and okf.py upgrade-bundle, codes E_INIT_FAILED and E_UPGRADE_FAILED, and a validate stderr warning for missing/old .okf/VERSION. templates/repo becomes layout v2 with no vendored copy (init vendors from the running skill); the v0.1 scripts move to tests/fixtures/v01_era_bundle. Docs: references/workflow.md rewrite, SKILL.md/README/USAGE/sections.md, regenerated docs/CLI.md.",
+      "NonGoals": "- upgrade-bundle does not create .okf/config.yml, replace conformance.yml with okf.yml, or change CODEOWNERS (PAN-C / OKF-9 migrate)\n- init never commits, pushes or implements write_mode (OKF-6)\n- no source add, Source/Answer page templates or answers/ reindex sections (OKF-5, OKF-7)\n- no change to doctor output or its snapshots\n- no L_COVERAGE_QUIET check (OKF-6)\n- no public-repo option for --remote; repos are created --private\n- no network call to find the CODEOWNERS owner\n- no SKILL.md rewrite beyond the init and upgrade-bundle sections and table rows (OKF-9)\n- no removal of the deprecated shims (v0.3)\n- no okf.__version__ bump (OKF-9)\n- init never overwrites an existing file except the three idempotent cases in PRD D6"
+    },
+    "autoDecisions": [
+      {
+        "summary": "templates/repo holds no vendored scripts and no .okf/VERSION; init writes both from the running skill through okf.upgrade.vendor_into.",
+        "rationale": "A committed copy of the package in the template is another drifting copy (parent PRD lesson M8; §3 names the per-bundle copy as the one upgrade-bundle fixes). Every scaffolded bundle still gets .okf/VERSION, which is the issue's outcome."
+      },
+      {
+        "summary": "The vendored set includes the deprecated validate.py, reindex.py, okf_common.py and diff_lint.py shims next to okf.py and the okf package.",
+        "rationale": "Every v0.1-era bundle's conformance.yml calls .okf/scripts/validate.py --strict and diff_lint.py; keeping the names makes upgrade-bundle safe without a CI change."
+      },
+      {
+        "summary": "upgrade-bundle writes only managed files (vendored set, .okf/VERSION, .okf/README); it does not run reindex, add .okf/config.yml or replace CI, and prints 'next - run okf.py reindex --bundle <b>, then commit the result' when it changed anything.",
+        "rationale": "The issue scopes it to 'refreshes the vendored scripts and .okf/VERSION'; the parent PRD lists config and CI replacement as separate migration steps owned by PAN-C/OKF-9."
+      },
+      {
+        "summary": "CODEOWNERS owner comes from git config github.user, else user.name, only when the value is a valid GitHub handle; otherwise the file stays comment-only.",
+        "rationale": "A display name such as 'Edward Becker' is not a valid CODEOWNERS owner; the issue's comment fallback covers the rest without a network call."
+      },
+      {
+        "summary": "--local mode does not copy .github/ or CODEOWNERS and prints a note about adding validate to the code repo's CI.",
+        "rationale": "GitHub reads workflows and CODEOWNERS only from the repository root, so copies inside a subdirectory would never run."
+      },
+      {
+        "summary": "--remote fails fast (E_INIT_FAILED, nothing written) when gh is missing or unauthenticated, creates the repo --private without pushing, and reuses an existing origin.",
+        "rationale": "The issue says gh repo create runs only when requested and authed; failing before writes avoids half-initialized state, and init never commits so there is nothing to push."
+      },
+      {
+        "summary": "Both AGENTS.md and CLAUDE.md present and no marker: the discovery line goes in AGENTS.md; a marked line found in either file is updated in place.",
+        "rationale": "AGENTS.md is the cross-harness file; the marker keeps the line unique across reruns and path changes."
+      },
+      {
+        "summary": "init has no --bundle option (module flag TAKES_BUNDLE = False); its target comes from --dir/--local.",
+        "rationale": "init creates the pointer that --bundle resolution later reads; a second way to name the target would conflict with --dir/--local."
+      },
+      {
+        "summary": "validate warns about .okf/VERSION only on stderr and only when .okf/scripts exists; the legacy validate.py shim does not warn.",
+        "rationale": "validate stays spec-pure (exit and --json unchanged); the shim's stderr is pinned by tests/test_shims.py."
+      },
+      {
+        "summary": "templates/repo/decisions/initial.md is deleted and overview.md becomes a status: draft placeholder without # Citations.",
+        "rationale": "The decision text says 'PR-gated', which contradicts the v0.2 trust model, and # Citations is v0.1; parent PRD §5 step 4 says to delete it or make it real."
+      }
+    ],
+    "items": [
+      {
+        "id": "vendor-core",
+        "title": "Add okf/upgrade.py: vendored set, vendor_into, version parsing and the version warning",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T19:00:44Z",
+        "metadata": {
+          "issueLabel": "okf-4",
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "difficulty": "medium",
+          "kind": "backend",
+          "requiresInspection": true,
+          "foundationFor": [
+            "validate-version-warning",
+            "upgrade-command",
+            "init-scaffold"
+          ],
+          "files_scope": [
+            "scripts/okf/upgrade.py",
+            "tests/test_upgrade.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_upgrade.py tests/test_imports.py"
+          ],
+          "expected_outputs": [
+            "tests/test_upgrade.py passes",
+            "tests/test_imports.py passes (no import outside stdlib, yaml, okf)"
+          ],
+          "traces": [
+            "FR-8",
+            "FR-9",
+            "FR-10",
+            "NFR-1"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-1. Create scripts/okf/upgrade.py with VENDORED_SHIMS, VERSION_PATH, README_PATH, SCRIPTS_PATH, VENDORED_README (exact text in the PRD), parse_version (D7 regex and sort key), read_vendored_version, vendored_files(scripts_dir) (D2: okf.py, the four shims validate.py/reindex.py/okf_common.py/diff_lint.py, every file under okf/ except __pycache__ and *.pyc), version_warning (D8 messages) and vendor_into (create/update by byte comparison, remove stale files under .okf/scripts/okf/, never touch other .okf/scripts files, write .okf/README and .okf/VERSION only when bytes differ). Stdlib + PyYAML only. Add the library tests to new tests/test_upgrade.py as listed in WI-1."
+        },
+        "items": [
+          {
+            "id": "vendor-core.ac1",
+            "title": "Given the versions 0.1.0, 0.2.0.dev0, 0.2.0a1, 0.2.0rc1, 0.2.0, 0.2.1, 0.10.0, parse_version returns keys that sort in exactly that order, and returns None for 'x', '' and '1'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "vendor-core.ac2",
+            "title": "vendored_files(scripts_dir) returns okf.py, validate.py, reindex.py, okf_common.py, diff_lint.py and every okf/ package file including okf/publish/assets/style.css, and excludes any path containing __pycache__ or ending in .pyc",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "vendor-core.ac3",
+            "title": "vendor_into on an empty bundle creates byte-identical copies of every vendored file, writes .okf/VERSION as okf.__version__ plus newline and .okf/README as VENDORED_README, and a second call returns an empty changed tuple",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "vendor-core.ac4",
+            "title": "vendor_into removes .okf/scripts/okf/gone.py (reported as 'removed .okf/scripts/okf/gone.py') and preserves .okf/scripts/custom.py",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "vendor-core.ac5",
+            "title": "version_warning returns None without .okf/scripts, the missing message without .okf/VERSION, the unparseable message for 'banana', the older message for 0.1.0 against 0.2.0.dev0, and None for an equal or newer version",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "template-v2",
+        "title": "Rewrite templates/repo as layout v2 and move the v0.1 vendored scripts into a fixture",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T19:00:44Z",
+        "metadata": {
+          "issueLabel": "okf-4",
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "difficulty": "medium",
+          "kind": "backend",
+          "requiresInspection": false,
+          "files_scope": [
+            "templates/repo/index.md",
+            "templates/repo/log.md",
+            "templates/repo/schema.md",
+            "templates/repo/overview.md",
+            "templates/repo/README.md",
+            "templates/repo/CONTRIBUTING.md",
+            "templates/repo/references/index.md",
+            "templates/repo/answers/index.md",
+            "templates/repo/.okf/config.yml",
+            "templates/repo/decisions/initial.md",
+            "templates/repo/.okf/scripts/*",
+            "tests/test_template_layout.py",
+            "tests/test_templates.py",
+            "templates/repo/CODEOWNERS*",
+            "templates/repo/.okf/README*",
+            "tests/fixtures/v01_era_bundle/index.md",
+            "tests/fixtures/v01_era_bundle/log.md",
+            "tests/fixtures/v01_era_bundle/overview.md",
+            "tests/fixtures/v01_era_bundle/README.md",
+            "tests/fixtures/v01_era_bundle/CONTRIBUTING.md",
+            "tests/fixtures/v01_era_bundle/CODEOWNERS*",
+            "tests/fixtures/v01_era_bundle/.gitignore",
+            "tests/fixtures/v01_era_bundle/decisions/initial.md",
+            "tests/fixtures/v01_era_bundle/.github/workflows/conformance.yml",
+            "tests/fixtures/v01_era_bundle/.okf/README*",
+            "tests/fixtures/v01_era_bundle/.okf/scripts/*.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_template_layout.py tests/test_templates.py tests/test_lint.py tests/test_validate.py tests/test_reindex.py",
+            "! grep -rn 'sync-sources\\|# Citations' templates/repo"
+          ],
+          "expected_outputs": [
+            "the five test files pass",
+            "grep prints nothing"
+          ],
+          "traces": [
+            "FR-11",
+            "FR-12"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-2. Build tests/fixtures/v01_era_bundle as the real pre-OKF-1 template with the exact commands in WI-2: mkdir -p tests/fixtures/v01_era_bundle/.okf; git mv templates/repo/.okf/scripts and templates/repo/.okf/README into it; extract the rest of 0b32247961^:templates/repo with git archive | tar --strip-components=2 --exclude='templates/repo/.okf'; git rm templates/repo/decisions/initial.md. Do not edit the fixture (its root index lists .github/ on purpose). Write the template files with the exact content in WI-2: index.md (okf_version 0.2 frontmatter, listing generated by okf.py reindex), log.md (title only), schema.md (Policy, x_visibility_default: private, {#taxonomy} {#voice-rule} {#coverage-topics} {#visibility}), overview.md (status: draft, no # Citations), README.md (python3 .okf/scripts/okf.py validate, no sync-sources), CONTRIBUTING.md, comment-only CODEOWNERS, references/index.md and answers/index.md with empty marker listings, .okf/config.yml (write_mode direct, lint.gate equal to DEFAULT_GATE, search.backend builtin, one eval question expecting schema). Add vendored.mkdir(parents=True, exist_ok=True) to tests/test_templates.py test_template_workflow_commands_pass_with_vendored_package. Add tests/test_template_layout.py with the tests listed in WI-2. All in one commit (hazard H6)."
+        },
+        "items": [
+          {
+            "id": "template-v2.ac1",
+            "title": "Given a copy of templates/repo, okf.py validate exits 0, okf.py lint --gate exits 0, and okf.py reindex prints 'ok - reindexed 0 index file(s)'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "template-v2.ac2",
+            "title": "templates/repo contains schema.md (type Policy, x_visibility_default private), references/index.md, answers/index.md and .okf/config.yml, and contains no decisions/, .okf/scripts/, .okf/README, .okf/VERSION, 'sync-sources' text or '# Citations' text",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "template-v2.ac3",
+            "title": ".okf/config.yml loads with write_mode direct, lint.gate equal to okf.lint.DEFAULT_GATE and search.backend builtin, and okf.eval.load_eval_config returns one question with no errors",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "template-v2.ac4",
+            "title": "tests/fixtures/v01_era_bundle/.okf/scripts contains exactly diff_lint.py, okf_common.py, reindex.py and validate.py, the fixture has no .okf/VERSION, its root index.md contains '* [.github/](.github/) - Subdirectory', and validate reports no E_INDEX_* finding for it",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "validate-version-warning",
+        "title": "Make okf.py validate warn on stderr when .okf/VERSION is missing, unparseable or older",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T19:00:44Z",
+        "metadata": {
+          "issueLabel": "okf-4",
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "difficulty": "simple",
+          "kind": "backend",
+          "requiresInspection": false,
+          "files_scope": [
+            "scripts/okf/commands/validate.py",
+            "references/conformance.md",
+            "docs/CLI.md",
+            "tests/test_upgrade.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_upgrade.py tests/test_validate.py tests/test_shims.py tests/test_cli_docs.py"
+          ],
+          "expected_outputs": [
+            "all four test files pass, including the unchanged stderr assertions in test_validate.py and test_shims.py"
+          ],
+          "traces": [
+            "FR-10"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-3. In scripts/okf/commands/validate.py run(), after the config warning loop, print 'warning - <version_warning(bundle)>' on stderr when it is not None; import version_warning from okf.upgrade; add the D8 sentence to DESCRIPTION and regenerate docs/CLI.md. Add the paragraph after references/conformance.md line 35 ('Problems in .okf/config.yml do not stop validate'). Add the CLI tests listed in WI-3 to tests/test_upgrade.py. Do not change scripts/validate.py (the shim)."
+        },
+        "items": [
+          {
+            "id": "validate-version-warning.ac1",
+            "title": "Given a copy of tests/fixtures/v01_era_bundle, okf.py validate exits 0, prints 'ok - bundle is conformant' on stdout and exactly 'warning - .okf/scripts has no .okf/VERSION; run okf.py upgrade-bundle from the okf skill' on stderr",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-version-warning.ac2",
+            "title": "When --json is passed, okf.py validate prints [] on stdout, exits 0, and prints the same warning on stderr",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-version-warning.ac3",
+            "title": "When .okf/VERSION is 0.1.0, validate prints the 'older than okf <version>' warning on stderr; when it equals okf.__version__, validate prints nothing on stderr",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-version-warning.ac4",
+            "title": "docs/CLI.md matches the clidoc output and its validate section contains the version-warning sentence",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "upgrade-command",
+        "title": "Add okf.py upgrade-bundle with the E_UPGRADE_FAILED command code",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T19:00:44Z",
+        "metadata": {
+          "issueLabel": "okf-4",
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "difficulty": "medium",
+          "kind": "backend",
+          "requiresInspection": false,
+          "files_scope": [
+            "scripts/okf/commands/upgrade_bundle.py",
+            "scripts/okf/findings.py",
+            "references/conformance.md",
+            "docs/CLI.md",
+            "tests/test_upgrade.py",
+            "tests/test_findings.py",
+            "tests/test_cli_docs.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_upgrade.py tests/test_findings.py tests/test_cli_docs.py tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "the four test files pass",
+            "test_docs_contract code-set check passes with E_UPGRADE_FAILED documented"
+          ],
+          "traces": [
+            "FR-9",
+            "FR-13"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-4. New scripts/okf/commands/upgrade_bundle.py (NAME 'upgrade-bundle'): resolve the bundle, the D5 self-run check (skill_dir() equals bundle/.okf/scripts: print the 'running from this bundle's vendored copy' line, exit 0), the D5 downgrade refusal (E_UPGRADE_FAILED, exit 2, nothing written), then vendor_into(bundle, skill_dir()); print each change line and the summary ('ok - vendored okf <v> into .okf/scripts (<n> change(s))' followed by 'next - run okf.py reindex --bundle <bundle>, then commit the result', or 'ok - .okf/scripts is already okf <v>; nothing changed'). OSError while writing becomes E_UPGRADE_FAILED. Register E_UPGRADE_FAILED in okf.findings.COMMAND_CODES, tests/test_findings.py and the references/conformance.md Command errors table. Insert 'upgrade-bundle' in sorted position (after 'reindex') in tests/test_cli_docs.py:21 and regenerate docs/CLI.md. Add the CLI tests in WI-4 to tests/test_upgrade.py."
+        },
+        "items": [
+          {
+            "id": "upgrade-command.ac1",
+            "title": "Given a copy of tests/fixtures/v01_era_bundle, okf.py upgrade-bundle exits 0, replaces the four v0.1 files with byte-identical copies of the skill's shims, adds .okf/scripts/okf.py and the okf package, and writes .okf/VERSION as okf.__version__",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "upgrade-command.ac2",
+            "title": "A second upgrade-bundle run prints 'ok - .okf/scripts is already okf <version>; nothing changed' and leaves every file (ignoring __pycache__ and *.pyc) byte-identical",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "upgrade-command.ac3",
+            "title": "After the upgrade the fixture's conformance.yml 'validate.py --strict' step exits 2 with 'LINT L_INDEX_STALE index.md' and the summary prints 'next - run okf.py reindex'; after the vendored okf.py reindex every conformance.yml step exits 0 (cwd at the bundle, no PYTHONPATH) and no index.md contains '.github/'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "upgrade-command.ac4",
+            "title": "With .okf/VERSION 99.0.0 the command exits 2 with stderr starting 'ERROR E_UPGRADE_FAILED .okf/VERSION:' and changes no file",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "upgrade-command.ac5",
+            "title": "Running the bundle's own .okf/scripts/okf.py upgrade-bundle exits 0, prints the 'running from this bundle's vendored copy' line and changes no file",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "init-scaffold",
+        "title": "Add okf/init.py: target planning, template copy, owner, log stamp, vendoring and git init",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T19:00:44Z",
+        "metadata": {
+          "issueLabel": "okf-4",
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "difficulty": "complex",
+          "kind": "backend",
+          "requiresInspection": true,
+          "foundationFor": [
+            "init-pointer-discovery",
+            "init-remote",
+            "init-command",
+            "init-e2e-tests"
+          ],
+          "files_scope": [
+            "scripts/okf/init.py",
+            "tests/test_init.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_init.py tests/test_imports.py"
+          ],
+          "expected_outputs": [
+            "tests/test_init.py passes",
+            "tests/test_imports.py passes"
+          ],
+          "traces": [
+            "FR-1",
+            "FR-4",
+            "FR-5",
+            "FR-8",
+            "NFR-2",
+            "NFR-3",
+            "NFR-5"
+          ],
+          "parallelSafeReason": "It touches only the new files scripts/okf/init.py and tests/test_init.py; its blocks edges from vendor-core and template-v2 order it after the code and template it reads, and nothing else runs on those two files until it completes."
+        },
+        "narrative": {
+          "Action": "PRD WI-5. New scripts/okf/init.py with InitError(path, message), the Runner protocol, SubprocessRunner(env) (git timeout 30 s, gh 120 s, OSError/timeout returned as exit 127), InitResult, find_code_repo(cwd, ceiling=None) (D21: stop at ceiling; tests pass ceiling=tmp_path), plan_target (D9 rules), resolve_owner (D12 regex on github.user then user.name), and init_bundle running steps 1-7 of WI-5: checks before any write, template copy without overwrite (local mode skips .github/ and CODEOWNERS), CODEOWNERS '* @<owner>' when an owner resolves, root-only reindex_directory when init created index.md, the D14 Init log entry when init created log.md, vendor_into when .okf/VERSION is absent (else the 'run okf.py upgrade-bundle' note when older), and git init -q in peer mode. Leave clearly named hooks for WI-6 (pointer check/write, discovery line) and WI-7 (remote). Add tests/test_init.py with the WI-5 tests; every test passes SubprocessRunner(env=git_env)."
+        },
+        "items": [
+          {
+            "id": "init-scaffold.ac1",
+            "title": "Given an empty git repo tmp/code, init_bundle creates tmp/code-knowledge holding every template file, .okf/VERSION, .okf/scripts/okf.py and .git/, and okf.validate.validate_bundle on it returns no findings",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-scaffold.ac2",
+            "title": "The new bundle's log.md contains '## <today>' followed by '* **Init**: Created this knowledge bundle with okf <version>.'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-scaffold.ac3",
+            "title": "When local_arg is 'knowledge', init creates tmp/code/knowledge without .github/, CODEOWNERS or .git, and returns the local-CI note in notes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-scaffold.ac4",
+            "title": "init writes CODEOWNERS as '* @octo-cat' for github.user octo-cat and '* @jdoe' for user.name jdoe, and falls back to the comment-only template for user.name 'Jane Doe'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-scaffold.ac5",
+            "title": "init rejects (raises InitError, creates no file) a --dir inside the repo, a --local of '../x' or an absolute path, and a missing template directory; find_code_repo(tmp/a/b, ceiling=tmp) returns None; a pre-existing README.md is preserved byte for byte",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "init-pointer-discovery",
+        "title": "Write the .okf.yml pointer and exactly one discovery line in init",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T19:00:44Z",
+        "metadata": {
+          "issueLabel": "okf-4",
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "difficulty": "medium",
+          "kind": "backend",
+          "requiresInspection": false,
+          "files_scope": [
+            "scripts/okf/init.py",
+            "tests/test_init.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_init.py"
+          ],
+          "expected_outputs": [
+            "tests/test_init.py passes including the pointer, conflict, discovery and no-op tests"
+          ],
+          "traces": [
+            "FR-2",
+            "FR-3",
+            "FR-6"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-6. In scripts/okf/init.py add check_pointer (D10; called in step 1, raises InitError for a pointer naming another bundle or one that does not parse), write_pointer (writes 'bundle: <value>' plus 'remote: <url>' when known; appends a remote line to an existing matching pointer that lacks one), discovery_line(value) (exact D11 text ending '<!-- okf:discovery -->') and ensure_discovery_line (search AGENTS.md then CLAUDE.md for the marker and replace in place; else append to AGENTS.md, else CLAUDE.md, else create AGENTS.md with '# Agent instructions'). Wire them into step 8. Add the WI-6 tests to tests/test_init.py."
+        },
+        "items": [
+          {
+            "id": "init-pointer-discovery.ac1",
+            "title": "After init, code/.okf.yml is 'bundle: ../code-knowledge' and okf.resolve.resolve_bundle(None, cwd=code, environ={}) returns the new bundle with source 'okf.yml'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-pointer-discovery.ac2",
+            "title": "When .okf.yml already names ../other, init_bundle rejects the run with an InitError whose message contains ../other, and the default target directory does not exist afterwards",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-pointer-discovery.ac3",
+            "title": "For each case (no instruction file, only CLAUDE.md, both files, marker line already in CLAUDE.md), running init twice produces exactly one line containing '<!-- okf:discovery -->' across AGENTS.md and CLAUDE.md, in the file D11 names",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-pointer-discovery.ac4",
+            "title": "A second init_bundle call with a later today returns an empty actions tuple and every file under code/ and the bundle (ignoring .git, __pycache__, *.pyc) is byte-identical",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "init-remote",
+        "title": "Support --remote in init through an authenticated gh",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T19:00:44Z",
+        "metadata": {
+          "issueLabel": "okf-4",
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "difficulty": "medium",
+          "kind": "backend",
+          "requiresInspection": false,
+          "files_scope": [
+            "scripts/okf/init.py",
+            "tests/test_init.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_init.py"
+          ],
+          "expected_outputs": [
+            "tests/test_init.py passes including the five remote tests"
+          ],
+          "traces": [
+            "FR-7",
+            "NFR-2"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-7. In scripts/okf/init.py add the D15 step-1 checks (gh on PATH via runner.which, 'gh auth status' exit 0, --remote with local mode rejected) and the step-8 remote handling before the pointer write: reuse 'git remote get-url origin' when it exits 0, else run 'gh repo create <target name> --private --source <target> --remote origin' then read get-url; a failed create raises InitError 'gh repo create failed: <first line>'. In peer mode without --remote, record a pre-existing origin. Add FakeGhRunner and the WI-7 tests to tests/test_init.py; the fake fails the test on any unexpected gh argv."
+        },
+        "items": [
+          {
+            "id": "init-remote.ac1",
+            "title": "With remote=True and a fake authenticated gh, init_bundle issues exactly one 'gh repo create code-knowledge --private --source <target> --remote origin' and .okf.yml records 'remote: <url>'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-remote.ac2",
+            "title": "When gh auth status exits 1 or gh is not on PATH, init_bundle raises InitError containing '--remote needs an authenticated gh' and the target directory is not created",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-remote.ac3",
+            "title": "init rejects remote=True together with local_arg by raising InitError before any file is written",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-remote.ac4",
+            "title": "When the target already has an origin remote, no gh repo create call is made and .okf.yml records that origin URL",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "init-command",
+        "title": "Add the okf.py init command, the TAKES_BUNDLE opt-out and E_INIT_FAILED",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T19:00:44Z",
+        "metadata": {
+          "issueLabel": "okf-4",
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "difficulty": "medium",
+          "kind": "api",
+          "requiresInspection": false,
+          "files_scope": [
+            "scripts/okf/cli.py",
+            "scripts/okf/clidoc.py",
+            "scripts/okf/commands/__init__.py",
+            "scripts/okf/commands/init.py",
+            "scripts/okf/findings.py",
+            "references/conformance.md",
+            "docs/CLI.md",
+            "tests/test_cli.py",
+            "tests/test_cli_docs.py",
+            "tests/test_findings.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_cli.py tests/test_cli_docs.py tests/test_findings.py tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "the four test files pass",
+            "docs/CLI.md matches the generated reference"
+          ],
+          "traces": [
+            "FR-13",
+            "FR-14"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-8. In scripts/okf/cli.py build_parsers add --bundle only when getattr(module, 'TAKES_BUNDLE', True); document TAKES_BUNDLE in scripts/okf/commands/__init__.py; change scripts/okf/clidoc.py HEADER to 'Every command except `init` takes `--bundle`.'. New scripts/okf/commands/init.py (NAME 'init', TAKES_BUNDLE False, mutually exclusive --dir/--local, --remote), calling find_code_repo(Path.cwd()) and init_bundle(today=date.today().isoformat()), printing actions, notes and 'ok - initialized OKF bundle at <b>' or 'ok - <b> is already initialized; nothing changed'; InitError becomes ERROR E_INIT_FAILED on stderr with exit 2. Register E_INIT_FAILED in COMMAND_CODES, tests/test_findings.py and the conformance.md table; insert 'init' in sorted position (after 'extract') in tests/test_cli_docs.py:21; regenerate docs/CLI.md; append test_init_has_no_bundle_option and test_init_cli_reports_e_init_failed (okf.py init --local ../x inside a temp git repo the test created) to tests/test_cli.py. Never run the real CLI init outside a temp git repo the test created."
+        },
+        "items": [
+          {
+            "id": "init-command.ac1",
+            "title": "build_parsers returns an init subparser with --dir, --local and --remote options and no --bundle option, while validate still accepts --bundle",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-command.ac2",
+            "title": "Running okf.py init --local ../x inside a temp git repo exits 2, prints stderr starting 'ERROR E_INIT_FAILED', and creates no .okf.yml",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-command.ac3",
+            "title": "docs/CLI.md equals the clidoc output and contains '## `init`', '## `upgrade-bundle`' and 'Every command except `init` takes `--bundle`'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-command.ac4",
+            "title": "COMMAND_CODES contains E_INIT_FAILED and E_UPGRADE_FAILED, and the references/conformance.md Command errors table contains both rows",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "init-e2e-tests",
+        "title": "Rewrite tests/test_templates.py to prove the issue's acceptance criteria through okf.py init",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T19:00:44Z",
+        "metadata": {
+          "issueLabel": "okf-4",
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "difficulty": "medium",
+          "kind": "test",
+          "requiresInspection": false,
+          "files_scope": [
+            "tests/test_templates.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_templates.py"
+          ],
+          "expected_outputs": [
+            "tests/test_templates.py passes for both peer and local parametrizations"
+          ],
+          "traces": [
+            "FR-1",
+            "FR-3",
+            "FR-6",
+            "FR-11",
+            "FR-12",
+            "NFR-4"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-9. Replace the copy-based _scaffold in tests/test_templates.py with a helper that git-inits tmp/acme and runs okf.py init (peer, and --local knowledge) with cwd tmp/acme and env=git_env. Add the WI-9 tests: validate and lint --gate on the result; the bundle's own .okf/scripts/okf.py validate, lint --gate, reindex, eval and .okf/scripts/validate.py --bundle . --strict with cwd at the bundle and PYTHONPATH removed (D3); second init no-op with a byte snapshot and one discovery marker; no 'sync-sources' in any generated file; no index.md lists .github/ before and after the vendored reindex; the okf.yml workflow steps pass on the committed scaffold; no okf-embeddings.yaml and .gitignore has .okf-index/ and __pycache__/."
+        },
+        "items": [
+          {
+            "id": "init-e2e-tests.ac1",
+            "title": "Given an empty temp git repo, okf.py init in peer mode and in --local knowledge mode produces a bundle on which okf.py validate exits 0 and okf.py lint --gate exits 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-e2e-tests.ac2",
+            "title": "In each mode the bundle's own .okf/scripts/okf.py validate, okf.py lint --gate, okf.py eval and validate.py --bundle . --strict exit 0, and okf.py reindex prints 'ok - reindexed 0 index file(s)', with cwd at the bundle and no PYTHONPATH",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-e2e-tests.ac3",
+            "title": "A second okf.py init prints 'is already initialized; nothing changed', leaves the snapshot byte-identical, and the discovery marker occurs exactly once across AGENTS.md and CLAUDE.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "init-e2e-tests.ac4",
+            "title": "No file in the generated peer bundle contains 'sync-sources', its README.md contains 'python3 .okf/scripts/okf.py validate', and no index.md contains '.github/' before or after the vendored reindex",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "docs-workflow",
+        "title": "Rewrite references/workflow.md around layout v2, init and upgrade-bundle",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T19:00:44Z",
+        "metadata": {
+          "issueLabel": "okf-4",
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "difficulty": "simple",
+          "kind": "docs",
+          "requiresInspection": false,
+          "files_scope": [
+            "references/workflow.md",
+            "tests/test_docs_contract.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py passes including the new workflow rows"
+          ],
+          "traces": [
+            "FR-15"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-10. Rewrite references/workflow.md lines 1-37 into: an opening paragraph, '## Bundle Layout' (the v2 tree, one line per entry), '## Bundle Discovery' (resolution order exactly as scripts/okf/resolve.py, keep the bundle:/remote: pointer example), '## Init' (command, flags, default target, what it writes, local-mode skips, never overwrites, never commits, second run changes nothing, and the CI sentence pinned by tests/test_docs_contract.py:91), '## Upgrading Vendored Scripts' and '## Branches And Gates'. Keep Loop Timing, Sync Pass and Embeddings unchanged. Add the three WI-10 rows to tests/test_docs_contract.py. The upgrade section states that a v0.1-era bundle needs one okf.py reindex after upgrade-bundle (its old root index lists .github/, so validate.py --strict fails with L_INDEX_STALE until then) and a commit."
+        },
+        "items": [
+          {
+            "id": "docs-workflow.ac1",
+            "title": "references/workflow.md contains the headings '## Bundle Layout', '## Bundle Discovery', '## Init' and '## Upgrading Vendored Scripts', names schema.md, references/, answers/, .okf/VERSION, okf.py init and okf.py upgrade-bundle, and the upgrade section contains the reindex-after-upgrade step",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-workflow.ac2",
+            "title": "The Init section states that init never overwrites an existing file, never commits, and that a second run changes nothing, and that --local skips .github/ and CODEOWNERS",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-workflow.ac3",
+            "title": "The Sync Pass section is byte-identical to main and every tests/test_docs_contract.py row for references/workflow.md passes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "docs-skill-readme",
+        "title": "Document init and upgrade-bundle in SKILL.md, README, USAGE and sections.md",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T19:00:44Z",
+        "metadata": {
+          "issueLabel": "okf-4",
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "difficulty": "simple",
+          "kind": "docs",
+          "requiresInspection": false,
+          "files_scope": [
+            "SKILL.md",
+            "README.md",
+            "docs/USAGE.md",
+            "references/sections.md",
+            "tests/test_docs_contract.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py",
+            "bash scripts/selftest.sh"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py passes including test_readme_command_table_matches_skill",
+            "the full pytest suite passes"
+          ],
+          "traces": [
+            "FR-15"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-11. Update SKILL.md (description line 3, command table rows for /okf init and new /okf upgrade-bundle, rewritten '## `/okf init`' section keeping the pinned phrases at test_docs_contract rows 34 and 88-90, new '## `/okf upgrade-bundle`' section), README.md (matching table rows, quickstart step 1 with python3 scripts/okf.py init and what it creates, CLI block lines for init and upgrade-bundle, 'Each command except init finds the bundle'), docs/USAGE.md (init section with --remote and the target rules; new upgrade-bundle section), references/sections.md line 5 ('Refresh them with `okf.py upgrade-bundle`'). Add 'upgrade-bundle' to COMMANDS in tests/test_docs_contract.py:16 and the three WI-11 rows."
+        },
+        "items": [
+          {
+            "id": "docs-skill-readme.ac1",
+            "title": "SKILL.md and README.md command tables both contain a '/okf upgrade-bundle' row and test_readme_command_table_matches_skill passes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-skill-readme.ac2",
+            "title": "SKILL.md contains a '## `/okf upgrade-bundle`' section, and its '## `/okf init`' section contains 'scripts/okf.py init' and no longer mentions a Decision concept",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-skill-readme.ac3",
+            "title": "README.md quickstart names 'python3 scripts/okf.py init' and states it creates schema.md, references/, answers/ and vendored .okf/scripts and is safe to re-run",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-skill-readme.ac4",
+            "title": "references/sections.md no longer contains \"OKF-4's\" and names okf.py upgrade-bundle",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "vendor-core",
+        "to": "validate-version-warning",
+        "type": "blocks"
+      },
+      {
+        "from": "vendor-core",
+        "to": "upgrade-command",
+        "type": "blocks"
+      },
+      {
+        "from": "template-v2",
+        "to": "upgrade-command",
+        "type": "blocks"
+      },
+      {
+        "from": "validate-version-warning",
+        "to": "upgrade-command",
+        "type": "blocks"
+      },
+      {
+        "from": "vendor-core",
+        "to": "init-scaffold",
+        "type": "blocks"
+      },
+      {
+        "from": "template-v2",
+        "to": "init-scaffold",
+        "type": "blocks"
+      },
+      {
+        "from": "init-scaffold",
+        "to": "init-pointer-discovery",
+        "type": "blocks"
+      },
+      {
+        "from": "init-pointer-discovery",
+        "to": "init-remote",
+        "type": "blocks"
+      },
+      {
+        "from": "init-remote",
+        "to": "init-command",
+        "type": "blocks"
+      },
+      {
+        "from": "upgrade-command",
+        "to": "init-command",
+        "type": "blocks"
+      },
+      {
+        "from": "init-command",
+        "to": "init-e2e-tests",
+        "type": "blocks"
+      },
+      {
+        "from": "init-command",
+        "to": "docs-workflow",
+        "type": "blocks"
+      },
+      {
+        "from": "init-command",
+        "to": "docs-skill-readme",
+        "type": "blocks"
+      },
+      {
+        "from": "docs-workflow",
+        "to": "docs-skill-readme",
+        "type": "blocks"
+      },
+      {
+        "from": "template-v2",
+        "to": "validate-version-warning",
+        "type": "blocks"
+      },
+      {
+        "from": "template-v2",
+        "to": "init-e2e-tests",
+        "type": "blocks"
+      },
+      {
+        "from": "validate-version-warning",
+        "to": "init-command",
+        "type": "blocks"
+      },
+      {
+        "from": "init-scaffold",
+        "to": "init-remote",
+        "type": "blocks"
+      }
+    ],
+    "metadata": {
+      "sizeJustification": "About 40 files: 6 code, 12 template, ~10 test including the moved v0.1 fixture, 8 docs. It is one link in the operator-filed OKF v0.2 chain (parent PRD §6, OKF-2 -> OKF-4 -> OKF-6); every slice depends on the template and the single vendored-set definition, and the template files are small, fully specified text. Splitting would create sibling issues that cannot be verified alone (init needs the template and vendoring; the template's CI needs vendoring).",
+      "verify": "bash scripts/selftest.sh",
+      "canonicalFilename": "2026-12-14-OKF-4-scripted-init-bundle-layout-v2-schema-md-upgrade-bundle-template-fixes.xbrief.json",
+      "promotionIntent": "automatic"
+    }
+  },
+  "status": "active"
+}

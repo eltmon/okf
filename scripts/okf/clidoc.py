@@ -24,7 +24,7 @@ Run a command as `python3 scripts/okf.py <command> [arguments]`. `python3 script
 
 ## Bundle resolution
 
-Every command takes `--bundle`. When it is not given, the bundle root is the first of:
+Every command except `init` takes `--bundle`. When it is not given, the bundle root is the first of:
 
 1. the `OKF_BUNDLE` environment variable, when it is set and not empty;
 2. the `bundle:` value of the first `.okf.yml` found in the current directory or its parents, up to and including the nearest directory that contains `.git` (only the current directory is checked when there is no `.git` above it); the value is relative to the `.okf.yml` file;

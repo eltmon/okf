@@ -1,6 +1,6 @@
 ---
 name: okf
-description: Maintain a project knowledge wiki in Open Knowledge Format with /okf init, open, author, convert, sync, study, retro, extract, context, eval, validate, lint, and embed.
+description: Maintain a project knowledge wiki in Open Knowledge Format with /okf init, upgrade-bundle, open, author, convert, sync, study, retro, extract, context, eval, validate, lint, and embed.
 triggers:
   - /okf
   - okf
@@ -25,7 +25,8 @@ The bundle is the source of truth. Keep changes small, cited, and PR-gated. Dete
 
 | Command | Purpose | Primary references |
 | --- | --- | --- |
-| `/okf init` | Create or connect a project knowledge bundle. | `references/workflow.md`, `references/spec.md` |
+| `/okf init` | Create or connect a project knowledge bundle (`okf.py init`). | `references/workflow.md`, `references/spec.md` |
+| `/okf upgrade-bundle` | Refresh a bundle's vendored okf scripts and `.okf/VERSION`. | `references/workflow.md` |
 | `/okf open [--no-install] [--no-browser]` | Open the configured bundle in the local visual knowledge viewer. | `references/overdeck.md` |
 | `/okf author "<topic>"` | Write or refresh one focused concept. | `templates/concept.md`, `references/taxonomy.md`, `references/model-bridges.md` |
 | `/okf convert <path>` | Convert existing docs into OKF concepts without deleting originals. | `references/conversion.md` |
@@ -75,15 +76,33 @@ Under Overdeck, `pan knowledge --model <model>` bypasses this portable ladder an
 
 ## `/okf init`
 
-Create a knowledge bundle and pointer file.
+Create or connect a knowledge bundle and its pointer file. From the code repository, run:
 
-- Default target: a peer directory named `../<project>-knowledge`; initialize it as a git repo and create the remote with `gh repo create` when requested.
-- Overrides: `--dir <path>` for any external directory, or `--local <subdir>` for an in-repo bundle with no companion repo.
-- Copy `templates/repo/` into the bundle, including README, CONTRIBUTING, CODEOWNERS, `.github/workflows/okf.yml`, `index.md`, `log.md`, `.gitignore`, Overview, and the first Decision concept.
+```bash
+python3 <okf-skill-dir>/scripts/okf.py init [--dir <path> | --local <subdir>] [--remote]
+```
+
+- Default target: a peer directory named `../<project>-knowledge`; init runs `git init` in it. `--remote` also creates a private GitHub repo with `gh repo create`, and needs an authenticated `gh`.
+- Overrides: `--dir <path>` for any external directory, or `--local <subdir>` for an in-repo bundle with no companion repo. A local bundle gets no `.github/` and no `CODEOWNERS`.
+- Init copies `templates/repo/`: README, CONTRIBUTING, CODEOWNERS (with `* @<owner>` when git config names a GitHub user), `.github/workflows/okf.yml`, `index.md`, `log.md` with a dated Init entry, `schema.md`, `references/`, `answers/`, `.okf/config.yml`, `.gitignore` and a draft Overview.
+- It vendors `.okf/scripts/` and writes `.okf/VERSION`, so the bundle checks itself with only Python and PyYAML.
 - Embeddings are off by default; run `/okf embed --init` to opt in.
-- Write `.okf.yml` at the code repo root with `bundle: ../<project>-knowledge` and `remote: <created remote>`; for `--local`, point `bundle:` at the local subdirectory and omit companion repo creation.
-- Add exactly one discovery line to `CLAUDE.md` or `AGENTS.md`, preserving it without duplication on repeated init.
-- Future resolution order is host project config `knowledge_repo`, then `.okf.yml`, then a clear error telling the user to run `/okf init`.
+- Write `.okf.yml` at the code repo root with `bundle: ../<project>-knowledge` and, when the bundle has an origin, `remote: <url>`; for `--local`, `bundle:` names the local subdirectory. Init refuses a `.okf.yml` that names another bundle.
+- Add exactly one discovery line to `AGENTS.md` or `CLAUDE.md` (init creates `AGENTS.md` when neither exists), preserving it without duplication on repeated init.
+- Init never overwrites an existing file and never commits; review and commit the scaffold yourself. A second run with the same arguments changes nothing.
+
+## `/okf upgrade-bundle`
+
+Refresh a bundle's vendored scripts from this skill. Run it from the skill checkout, not from the bundle:
+
+```bash
+python3 <okf-skill-dir>/scripts/okf.py upgrade-bundle [--bundle <path>]
+```
+
+- It replaces `.okf/scripts/okf.py`, the `okf` package and the v0.1 shims (`validate.py`, `reindex.py`, `okf_common.py`, `diff_lint.py`), removes package files this okf no longer has, and writes `.okf/VERSION` and `.okf/README`. Other files are left alone.
+- Then run `okf.py reindex --bundle <path>` and commit. A v0.1-era index lists `.github/` and fails `validate.py --strict` until it is regenerated.
+- It refuses a `.okf/VERSION` newer than the skill.
+- `okf.py validate` warns when `.okf/VERSION` is older than the skill.
 
 ## `/okf open [--no-install] [--no-browser]`
 

@@ -2,7 +2,7 @@
 
 Status: a local extension of OKF v0.1. It is not part of the OKF specification ([spec.md](spec.md)). It may be proposed upstream later. Every part is optional: a bundle with no attribute blocks and no `references/inbound.yaml` behaves exactly as before.
 
-Bundles created before this extension run older vendored scripts in .okf/scripts/. Refresh them with OKF-4's upgrade-bundle, which vendors the okf.py package, or the bundle's CI will not run okf.py lint on section IDs or references/inbound.yaml.
+Bundles created before this extension run older vendored scripts in .okf/scripts/. Refresh them with `okf.py upgrade-bundle`, which vendors the okf.py package, or the bundle's CI will not run okf.py lint on section IDs or references/inbound.yaml.
 
 The extension lets a document outside a bundle cite one section of a concept, and keeps that citation stable when the heading text changes. All parsing lives in `scripts/okf_common.py`, so the validator, extraction and the publisher agree on every rule below.
 

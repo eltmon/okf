@@ -42,7 +42,10 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 
    ```bash
    /okf init
+   python3 scripts/okf.py init    # the same, from the code repository
    ```
+
+   It creates `../<project>-knowledge` with `schema.md`, `references/`, `answers/` and vendored `.okf/scripts/`, writes `.okf.yml` and one discovery line in `AGENTS.md` (or `CLAUDE.md`), and is safe to re-run.
 
 2. Document the area you are about to change:
 
@@ -73,7 +76,8 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 
 | Command | Summary |
 | --- | --- |
-| `/okf init` | Create or connect the knowledge bundle and pointer file. |
+| `/okf init` | Create or connect the knowledge bundle and pointer file (`okf.py init`). |
+| `/okf upgrade-bundle` | Refresh a bundle's vendored okf scripts and `.okf/VERSION`. |
 | `/okf open [--no-install] [--no-browser]` | Open the configured bundle in the local visual knowledge viewer. |
 | `/okf author "<topic>"` | Write or update one concept for one idea. |
 | `/okf convert <path>` | Convert existing docs into OKF without destructive edits. |
@@ -93,6 +97,8 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 The scripts behind the commands are also one command-line tool, `scripts/okf.py`. It needs only Python 3.10+ and PyYAML:
 
 ```bash
+python3 scripts/okf.py init                              # scaffold ../<repo>-knowledge and connect it
+python3 scripts/okf.py upgrade-bundle --bundle ../acme-knowledge   # refresh vendored scripts
 python3 scripts/okf.py doctor --json                     # bundle facts and available tools
 python3 scripts/okf.py validate                          # OKF v0.2 conformance (exit 0 or 2)
 python3 scripts/okf.py lint --gate                       # house checks; fails only on gated codes
@@ -105,7 +111,7 @@ python3 scripts/okf.py eval                              # recall@k on .okf/conf
 python3 scripts/okf.py embed --init                      # opt in to embeddings, then: okf.py embed
 ```
 
-Each command finds the bundle from `--bundle`, then the `OKF_BUNDLE` environment variable, then the `bundle:` key of the nearest `.okf.yml` (up to the git root), then the current directory. [docs/CLI.md](docs/CLI.md) lists every command and argument; it is generated from the code.
+Each command except `init` finds the bundle from `--bundle`, then the `OKF_BUNDLE` environment variable, then the `bundle:` key of the nearest `.okf.yml` (up to the git root), then the current directory. [docs/CLI.md](docs/CLI.md) lists every command and argument; it is generated from the code.
 
 `scripts/reindex.py`, `scripts/publish.py`, `scripts/okf_common.py`, `scripts/validate.py`, `scripts/diff_lint.py`, `scripts/search.py`, `scripts/build_index.py` and `scripts/embed.py` still work as before. They are kept as shims until v0.3.
 

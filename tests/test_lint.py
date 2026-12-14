@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -13,6 +14,9 @@ import pytest
 
 from okf import lint as okf_lint
 from okf.lint import DEFAULT_GATE, DEFAULT_OVERSIZED_TOKENS, LintSettings, lint_bundle, load_lint_settings
+
+# okf.py runs git for L_EVIDENCE_CHANGED; keep it off the developer's git config (NFR-3).
+ISOLATED_GIT_ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
 A = "---\ntype: Note\ndescription: A.\n---\n# A\n\nSee [B](/b.md).\n"
 B = "---\ntype: Note\ndescription: B.\n---\n# B\n\nSee [A](/a.md).\n"
@@ -288,6 +292,7 @@ def _prepare(code: str, bundle: Path, git_run, positive: bool) -> None:
 def _okf(scripts_dir: Path, command: str, bundle: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(scripts_dir / "okf.py"), command, "--bundle", str(bundle), *args],
+        env=ISOLATED_GIT_ENV,
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

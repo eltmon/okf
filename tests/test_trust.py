@@ -319,7 +319,7 @@ def test_empty_contested_is_ignored(tmp_path: Path) -> None:
 def _lint(scripts_dir: Path, bundle: Path, now: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(scripts_dir / "okf.py"), "lint", "--bundle", str(bundle)],
-        env={**os.environ, "OKF_NOW": now},
+        env={**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "OKF_NOW": now},
         text=True,
         capture_output=True,
         check=False,

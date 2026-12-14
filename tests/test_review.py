@@ -22,7 +22,7 @@ B = "---\ntype: Note\ndescription: B.\n---\n# B\n\nSee [A](/a.md).\n"
 def _review(scripts_dir: Path, bundle: Path, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(scripts_dir / "okf.py"), "review", *args, "--bundle", str(bundle)],
-        env={**(env or os.environ), "OKF_NOW": NOW},
+        env={**(env or os.environ), "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "OKF_NOW": NOW},
         text=True,
         capture_output=True,
         check=False,

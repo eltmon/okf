@@ -82,6 +82,18 @@ CHECKS = [
     ('SKILL.md', 'Write `.okf.yml` at the code repo root', 'init writes pointer file'),
     ('SKILL.md', 'Add exactly one discovery line', 'init de-duplicates discovery line'),
     ('references/workflow.md', 'validate.py --strict` and `diff_lint.py', 'init CI runs conformance commands'),
+    # OKF-1 CLI and publish-path docs (readme-publish-docs).
+    ("README.md", "^## Command-line interface$", "README has a command-line interface section"),
+    ("README.md", r"\[docs/CLI\.md\]\(docs/CLI\.md\)", "README links the generated CLI reference"),
+    ("README.md", "OKF_BUNDLE", "README states the OKF_BUNDLE resolution step"),
+    ("README.md", r"python3 scripts/okf\.py doctor --json", "README names okf.py doctor --json"),
+    ("README.md", r"scripts/okf\.py reindex", "README names okf.py reindex"),
+    ("README.md", r"scripts/okf\.py log ", "README names okf.py log"),
+    ("README.md", r"scripts/okf\.py publish", "README names okf.py publish"),
+    ("README.md", r"kept as shims until v0\.3", "README says the old scripts are shims until v0.3"),
+    ("references/publish.md", r"python3 scripts/okf\.py publish \[--bundle B\]", "publish reference prefers okf.py publish"),
+    ("references/publish.md", r"`scripts/okf/publish/redact\.py` holds the exact patterns", "publish reference names the moved redact module"),
+    ("docs/USAGE.md", r"scripts/okf\.py publish --bundle \. --check", "usage doc shows okf.py publish --check"),
 ]
 
 COMMAND_ROW = re.compile(r"\| `(/okf [^`]+)` \|")
@@ -108,3 +120,9 @@ def test_readme_command_table_matches_skill():
     )
     mutated = "\n".join(line for line in readme.splitlines() if "`/okf lint`" not in line)
     assert _readme_drifts(skill, mutated), "drift check did not detect a removed /okf lint row"
+
+
+def test_no_doc_names_the_old_redact_module():
+    docs = [REPO_ROOT / "README.md", *sorted((REPO_ROOT / "docs").rglob("*.md")), *sorted((REPO_ROOT / "references").rglob("*.md"))]
+    offenders = [str(path.relative_to(REPO_ROOT)) for path in docs if "scripts/publish_redact.py" in path.read_text(encoding="utf-8")]
+    assert offenders == []

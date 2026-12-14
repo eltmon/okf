@@ -156,9 +156,11 @@ Refresh embeddings and the local search index.
 Build a public static site from the bundle's public concepts.
 
 ```bash
-python3 <okf-skill-dir>/scripts/publish.py --bundle . --check
-python3 <okf-skill-dir>/scripts/publish.py --bundle . --out _site
+python3 <okf-skill-dir>/scripts/okf.py publish --bundle . --check
+python3 <okf-skill-dir>/scripts/okf.py publish --bundle . --out _site
 ```
+
+The older form, `python3 <okf-skill-dir>/scripts/publish.py --bundle . --check`, still works until v0.3.
 
 - Run `--check` first. It exits 2 when a redaction rule matches text in a public concept, and names the rule and line but never the matched text.
 - Only concepts with `x_visibility: public`, or covered by `x_visibility_default: public` in root `schema.md`, are published. The default is private.

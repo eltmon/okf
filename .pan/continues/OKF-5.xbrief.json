@@ -2,9 +2,15 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:13:14.221Z",
+  "updated": "2026-12-14T20:18:05.590Z",
   "gitState": {},
-  "decisions": [],
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: Python project: tests are pytest files tests/test_*.py, not *.test.ts. The issue's end-to-end karpathy_demo test is tests/test_ingest_e2e.py (bd325c286a); 8 new test modules were added (test_readable, test_quotes, test_sources, test_source_command, test_ops_ingest, test_ingest_e2e) plus rows in test_lint.py and test_docs_contract.py.",
+      "recordedAt": "2026-12-14T20:18:05.590Z"
+    }
+  ],
   "hazards": [],
   "resumePoint": null,
   "sessionHistory": [],

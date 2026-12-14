@@ -2,9 +2,15 @@
   "version": "1",
   "issueId": "OKF-2",
   "created": "2026-12-14T17:13:42.446Z",
-  "updated": "2026-12-14T17:27:59.918Z",
+  "updated": "2026-12-14T17:31:02.725Z",
   "gitState": {},
-  "decisions": [],
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: Python project: the gate only scans *.test.ts/*.spec.ts. The requested test is tests/test_docs_contract.py::test_conformance_doc_lists_exactly_emitted_codes (commit 0c582f3ceb); per-code pytest tables are in tests/test_validate.py and tests/test_lint.py (commits 2ee and b5197db8d5).",
+      "recordedAt": "2026-12-14T17:31:02.725Z"
+    }
+  ],
   "hazards": [],
   "resumePoint": null,
   "sessionHistory": [],

@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-6",
   "created": "2026-12-14T22:15:51.918Z",
-  "updated": "2026-12-14T22:17:00.346Z",
+  "updated": "2026-12-14T22:17:05.368Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -26,6 +26,11 @@
     "trust-core.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T22:17:00.346Z"
+    },
+    "lint-trust-checks": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:17:05.368Z"
     }
   }
 }

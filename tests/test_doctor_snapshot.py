@@ -40,6 +40,7 @@ def _doctor(scripts_dir: Path, bundle: Path, tmp_path: Path) -> tuple[int, dict[
     env["PATH"] = str(empty_path)
     env["HOME"] = str(home)
     env.pop("OKF_BUNDLE", None)
+    env.pop("OKF_CODE_REPO", None)
     proc = subprocess.run(
         [sys.executable, str(scripts_dir / "okf.py"), "doctor", "--json", "--bundle", str(bundle)],
         text=True,

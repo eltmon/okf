@@ -377,3 +377,94 @@ def test_invalid_manifest(tmp_path: Path):
     assert (result["profile"], result["provider"], result["reachable"]) == (None, None, None)
     _write(tmp_path / "okf-embeddings.yaml", "default_profile: missing\nprofiles: {}\n")
     assert _embeddings(tmp_path, NoNetworkProbes())["detail"] == "manifest invalid: profile not found: missing"
+
+
+# Trust section (PRD OKF-6 WI-12, D8)
+
+PROTECTED_RUNS = {
+    GIT_REPO: (0, "true\n"),
+    GIT_REMOTE: (0, "git@github.com:o/r.git\n"),
+    ("git", "-C", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"): (0, "origin/main\n"),
+    ("gh", "api", "repos/o/r/branches/main", "--jq", ".protected"): (0, "true\n"),
+    GH_AUTH: (0, ""),
+}
+
+
+def _trust_bundle(tmp_path: Path, config: str | None) -> Path:
+    _write(tmp_path / "a.md", GUIDE.format(title="A"))
+    if config is not None:
+        _write(tmp_path / ".okf" / "config.yml", config)
+    return tmp_path
+
+
+def test_trust_advice_for_direct_on_a_protected_branch(tmp_path: Path):
+    bundle = _trust_bundle(tmp_path, "write_mode: direct\n")
+    report = _report(bundle, FakeProbes(binaries={"git", "gh"}, runs=PROTECTED_RUNS))
+    trust = report["trust"]
+    advice = "write_mode is direct but main is protected; set write_mode: branch or pr in .okf/config.yml"
+    assert (trust["write_mode"], trust["write_mode_valid"], trust["default_branch"], trust["protected"]) == (
+        "direct",
+        True,
+        "main",
+        True,
+    )
+    assert trust["advice"] == advice
+    text = render_text(report)
+    assert "trust:\n  write_mode: direct; default branch: main; protected: yes (main has branch protection)\n" in text
+    assert f"  advice: {advice}\n" in text
+    assert "  code_repo: - (no code_repo in .okf/config.yml)\n" in text
+
+
+def test_trust_pr_mode_has_no_advice(tmp_path: Path):
+    bundle = _trust_bundle(tmp_path, "write_mode: pr\n")
+    trust = _report(bundle, FakeProbes(binaries={"git", "gh"}, runs=PROTECTED_RUNS))["trust"]
+    assert (trust["write_mode"], trust["protected"], trust["advice"]) == ("pr", True, None)
+
+
+def test_trust_invalid_write_mode(tmp_path: Path):
+    bundle = _trust_bundle(tmp_path, "write_mode: merge\n")
+    report = _report(bundle, FakeProbes())
+    assert (report["trust"]["write_mode"], report["trust"]["write_mode_valid"]) == ("merge", False)
+    assert "  write_mode: merge (invalid: must be direct, branch or pr);" in render_text(report)
+
+
+def test_trust_outside_a_repo_and_missing_bundle(tmp_path: Path):
+    bundle = _trust_bundle(tmp_path / "kb", None)
+    trust = _report(bundle, FakeProbes(binaries={"git"}, runs={GIT_REPO: (128, "")}))["trust"]
+    assert (trust["write_mode"], trust["protected"], trust["protection_detail"]) == (
+        "direct",
+        None,
+        "the bundle is not in a git repository",
+    )
+    missing = _report(tmp_path / "missing", FakeProbes())["trust"]
+    assert missing["write_mode_valid"] is False
+    assert missing["code_repo"]["detail"] == "bundle missing"
+    assert [key for key, value in missing.items() if value is not None] == ["write_mode_valid", "code_repo"]
+    assert "  code_repo: - (bundle missing)\n" in render_text(_report(tmp_path / "missing", FakeProbes()))
+
+
+class GitOnlyProbes(FakeProbes):
+    """Real git with the isolated test config; no gh or other binaries (NFR-3: never the real gh)."""
+
+    def __init__(self, git_env: dict[str, str]):
+        super().__init__(binaries={"git"})
+        self.git_env = git_env
+
+    def run(self, argv: list[str], cwd: Path | None = None) -> tuple[int, str] | None:
+        assert argv[0] == "git", argv
+        proc = subprocess.run(argv, cwd=cwd, env=self.git_env, capture_output=True, text=True, check=False)
+        return proc.returncode, proc.stdout
+
+
+def test_trust_code_repo_reachable(tmp_path: Path, git_run, git_env):
+    code = tmp_path / "code"
+    code.mkdir()
+    git = git_run(code)
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "one")
+    bundle = _trust_bundle(tmp_path / "kb", "code_repo: ../code\n")
+    report = build_report(resolve_bundle(str(bundle), cwd=bundle, environ={}), GitOnlyProbes(git_env), environ={})
+    code_repo = report["trust"]["code_repo"]
+    assert (code_repo["configured"], code_repo["value"], code_repo["reachable"]) == (True, "../code", True)
+    assert code_repo["path"] == str(code.resolve())
+    assert f"  code_repo: ../code -> {code.resolve()} (reachable)\n" in render_text(report)

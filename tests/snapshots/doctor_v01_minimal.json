@@ -47,5 +47,20 @@
   "skill": {
     "path": "<SKILL>",
     "version": "<VERSION>"
+  },
+  "trust": {
+    "advice": null,
+    "code_repo": {
+      "configured": false,
+      "detail": "no code_repo in .okf/config.yml",
+      "path": null,
+      "reachable": false,
+      "value": null
+    },
+    "default_branch": null,
+    "protected": null,
+    "protection_detail": "git is not on PATH",
+    "write_mode": "direct",
+    "write_mode_valid": true
   }
 }

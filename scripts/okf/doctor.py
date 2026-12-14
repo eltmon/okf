@@ -22,6 +22,7 @@ import urllib.request
 import yaml
 
 import okf
+from okf.code_evidence import resolve_code_repo
 from okf.config import load_config
 from okf.frontmatter import OkfError, split_frontmatter
 from okf.resolve import Resolution
@@ -252,24 +253,68 @@ def _embeddings(resolution: Resolution, probes: Probes, environ: Mapping[str, st
     return report
 
 
+def _trust(resolution: Resolution, probes: Probes, environ: Mapping[str, str], git: dict[str, Any]) -> dict[str, Any]:
+    """The D8 trust section: write mode, default-branch protection, advice and code repo reachability."""
+    from okf.commit import Protection, branch_protection, protection_advice, write_mode  # okf.commit imports okf.init, which imports this module
+
+    if not resolution.exists:
+        return {
+            "write_mode": None,
+            "write_mode_valid": False,
+            "default_branch": None,
+            "protected": None,
+            "protection_detail": None,
+            "advice": None,
+            "code_repo": {"configured": None, "value": None, "path": None, "reachable": None, "detail": "bundle missing"},
+        }
+    config = load_config(resolution.bundle)
+    mode, error = write_mode(config)
+    if not git["available"]:
+        protection = Protection(None, None, "git is not on PATH")
+    elif not git["repo"]:
+        protection = Protection(None, None, "the bundle is not in a git repository")
+    else:
+        protection = branch_protection(resolution.bundle, probes)
+    code_repo = resolve_code_repo(
+        resolution.bundle, config, environ=environ, pointer=resolution.pointer, cwd=Path.cwd(), probes=probes
+    )
+    return {
+        "write_mode": mode,
+        "write_mode_valid": error is None,
+        "default_branch": protection.default_branch,
+        "protected": protection.protected,
+        "protection_detail": protection.detail,
+        "advice": protection_advice(mode, protection) if error is None else None,
+        "code_repo": {
+            "configured": code_repo.configured,
+            "value": code_repo.value,
+            "path": None if code_repo.path is None else str(code_repo.path),
+            "reachable": code_repo.reachable,
+            "detail": code_repo.detail,
+        },
+    }
+
+
 def build_report(
     resolution: Resolution,
     probes: Probes,
     environ: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     env = os.environ if environ is None else environ
+    git = _git(resolution, probes)
     return {
         "okf_doctor": 1,
         "skill": {"version": okf.__version__, "path": str(skill_dir())},
         "bundle": _bundle_section(resolution),
         "capabilities": {
-            "git": _git(resolution, probes),
+            "git": git,
             "gh": _gh(probes),
             "pan": {"available": probes.which("pan") is not None},
             "ok": {"available": probes.which("ok") is not None},
             "mnemos": {"available": probes.which("mnemos") is not None},
             "embeddings": _embeddings(resolution, probes, env),
         },
+        "trust": _trust(resolution, probes, env, git),
     }
 
 
@@ -304,4 +349,20 @@ def render_text(report: dict[str, Any]) -> str:
         lines.append(f"  {name}: available {_yes_no(caps[name]['available'])}")
     embeddings = caps["embeddings"]
     lines.append(f"  embeddings: {embeddings['detail']}")
+    trust = report["trust"]
+    mode = trust["write_mode"] or "-"
+    if trust["write_mode"] is not None and not trust["write_mode_valid"]:
+        mode += " (invalid: must be direct, branch or pr)"
+    lines.append("trust:")
+    lines.append(
+        f"  write_mode: {mode}; default branch: {trust['default_branch'] or '-'}; "
+        f"protected: {_yes_no(trust['protected'])} ({trust['protection_detail'] or '-'})"
+    )
+    if trust["advice"]:
+        lines.append(f"  advice: {trust['advice']}")
+    code_repo = trust["code_repo"]
+    if code_repo["reachable"]:
+        lines.append(f"  code_repo: {code_repo['value']} -> {code_repo['path']} (reachable)")
+    else:
+        lines.append(f"  code_repo: {code_repo['value'] or '-'} ({code_repo['detail']})")
     return "\n".join(lines) + "\n"

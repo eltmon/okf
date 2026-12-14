@@ -1,0 +1,128 @@
+"""Doc-contract checks ported from the prose greps in scripts/selftest.sh.
+
+Each row is (relative_file, pattern, label). Patterns are the selftest's
+`grep -E` patterns, matched with re.search(pattern, text, re.MULTILINE).
+OKF-9 replaces this table when it rewrites SKILL.md.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+COMMANDS = ["init", "author", "convert", "sync", "study", "retro", "extract", "validate", "lint", "embed", "publish"]
+
+CHECKS = [
+    *[("SKILL.md", f"^## `/okf {command}", f"SKILL.md documents /okf {command}") for command in COMMANDS],
+    ('SKILL.md', 'read `index.md` first', 'reading rule: read index first'),
+    ('SKILL.md', 'load only relevant concepts', 'reading rule: load only relevant concepts'),
+    ('SKILL.md', 'answer only from loaded concepts', 'reading rule: answer only from loaded concepts'),
+    ('SKILL.md', 'cite concept IDs', 'reading rule: cite concept IDs'),
+    ('SKILL.md', 'never invent missing knowledge', 'reading rule: never invent'),
+    ('references/spec.md', 'ee67a5ca27044ebe7c38385f5b6cffc2305a9c1a', 'spec includes upstream source commit SHA'),
+    ('references/spec.md', 'Apache-2.0', 'spec includes Apache-2.0 attribution'),
+    ('references/spec.md', '^# Open Knowledge Format \\(OKF\\)', 'spec includes vendored OKF text'),
+    ('README.md', 'mkdir -p ~/.claude/skills', 'README includes standalone copy-install path'),
+    ('README.md', 'git, gh, Python 3, and PyYAML', 'README names standalone requirements'),
+    ('references/okf-embeddings.md', 'okf_embeddings_version: "0.1"', 'okf-embeddings doc includes manifest schema'),
+    ('references/okf-embeddings.md', '"id":"tables/orders#0"', 'okf-embeddings doc includes shard line format'),
+    ('references/okf-embeddings.md', 'Lines are sorted by `id`', 'okf-embeddings doc includes sorting rule'),
+    ('references/okf-embeddings.md', 'okf_embeddings_version` controls compatibility', 'okf-embeddings doc includes succession clause'),
+    ('templates/okf-embeddings.yaml', 'provider: ollama', 'embedding manifest template uses ollama default'),
+    ('templates/okf-embeddings.yaml', 'model: nomic-embed-text', 'embedding manifest template uses nomic-embed-text'),
+    ('references/lint-prompt.md', 'Contradictions', 'lint prompt patrols contradictions'),
+    ('references/lint-prompt.md', 'Staleness', 'lint prompt patrols staleness'),
+    ('references/lint-prompt.md', 'Orphans', 'lint prompt patrols orphans'),
+    ('references/lint-prompt.md', 'Oversized concepts', 'lint prompt patrols oversized concepts'),
+    ('references/lint-prompt.md', 'never blocks merges', 'lint prompt is advisory only'),
+    ('SKILL.md', 'writes nothing without explicit confirmation', 'SKILL.md says lint writes nothing without confirmation'),
+    ('references/model-bridges.md', 'codex login status', 'model bridges require codex auth check'),
+    ('references/model-bridges.md', 'codex exec -m <model> --sandbox workspace-write --output-last-message <output-file> "<prompt>"', 'model bridges document codex exec invocation shape'),
+    ('references/model-bridges.md', 'gemini -p "<prompt>" -m <model>', 'model bridges document gemini invocation shape'),
+    ('references/model-bridges.md', '/codex:rescue', 'model bridges document codex plugin bridge'),
+    ('references/model-bridges.md', '/gemini:task', 'model bridges document gemini plugin bridge'),
+    ('references/model-bridges.md', 'mcp__codex__\\*', 'model bridges document codex MCP bridge'),
+    ('references/model-bridges.md', 'mcp__gemini__\\*', 'model bridges document gemini MCP bridge'),
+    ('references/model-bridges.md', 'ai-cli-mcp', 'model bridges document generic MCP bridge'),
+    ('references/model-bridges.md', 'ERROR: Requested model \\[model\\] cannot be served by this OKF skill session\\.', 'model bridges include hard error template'),
+    ('references/model-bridges.md', 'Bridge: \\[bridge-name\\]', 'model bridge error names bridge'),
+    ('references/model-bridges.md', 'Install: \\[install-command\\]', 'model bridge error names install command'),
+    ('references/model-bridges.md', 'Auth: \\[auth-step\\]', 'model bridge error names auth step'),
+    ('references/model-bridges.md', 'pan knowledge --model <model>` bypasses this portable ladder', 'model bridges document Overdeck routing bypass'),
+    ('SKILL.md', 'pan knowledge --model <model>` bypasses this portable ladder', 'SKILL.md documents Overdeck routing bypass'),
+    ('SKILL.md', 'Open the knowledge PR with `gh pr create`', 'sync opens PR through gh'),
+    ('SKILL.md', 'validate.py --strict', 'sync runs strict validation'),
+    ('SKILL.md', 'preserve non-matching concepts byte-identically', 'sync topic preserves non-matching concepts'),
+    ('references/workflow.md', 'Append exactly one dated `log.md` entry', 'workflow sync appends one dated log entry'),
+    ('references/workflow.md', 'Run `reindex.py`', 'workflow sync regenerates index'),
+    ('references/workflow.md', 'never pushes directly to the default branch', 'workflow sync is PR-gated'),
+    ('SKILL.md', 'Infer exactly one concept ID and one concept type', 'author infers one concept and type'),
+    ('SKILL.md', 'Include `type`, `title`, `description`, `tags`, and `timestamp`', 'author requires recommended frontmatter'),
+    ('SKILL.md', 'Run `reindex.py`, append a dated `log.md` entry, then run `validate.py --strict`', 'author reindexes logs and validates'),
+    ('SKILL.md', 'dry-run conversion plan', 'convert starts with dry-run plan'),
+    ('SKILL.md', 'Apply renames only after explicit confirmation', 'convert gates renames on confirmation'),
+    ('SKILL.md', 'Never delete or rename a README', 'convert preserves README files'),
+    ('SKILL.md', 'After confirmed edits, run `reindex.py` and `validate.py --strict`', 'convert validates confirmed edits'),
+    ('references/conversion.md', 'Never delete or rename a README or source document during conversion', 'conversion reference preserves README'),
+    ('references/taxonomy.md', 'infer the narrowest useful type', 'taxonomy guides author type inference'),
+    ('SKILL.md', 'pan memory search --issue <id>', 'retro mines Overdeck observations when available'),
+    ('SKILL.md', 'never import Overdeck code', 'retro forbids Overdeck imports'),
+    ('SKILL.md', 'Without Overdeck, use `git diff` plus current transcript/session context', 'retro has standalone fallback'),
+    ('references/overdeck.md', 'Concepts created from them must cite the recorded decision', 'overdeck retro cites recorded decisions'),
+    ('references/overdeck.md', 'The fallback path must still create validating concepts', 'overdeck fallback validates without pan'),
+    ('references/overdeck.md', 'opens a PR', 'overdeck retro is PR-gated'),
+    ('SKILL.md', 'tag produced concepts with it, for example `overtime-calculations`', 'study tags concepts with kebab focus'),
+    ('SKILL.md', 'Enumerate relevant code, tests, and docs before writing', 'study enumerates codebase evidence'),
+    ('SKILL.md', 'one concept per idea', 'study writes one concept per idea'),
+    ('SKILL.md', 'updates existing matching concepts in place', 'study rerun avoids duplicates'),
+    ('SKILL.md', 'open a knowledge-repo PR', 'study is PR-gated'),
+    ('SKILL.md', 'Default target: a peer directory named `../<project>-knowledge`', 'init defaults to peer directory'),
+    ('SKILL.md', 'Write `.okf.yml` at the code repo root', 'init writes pointer file'),
+    ('SKILL.md', 'Add exactly one discovery line', 'init de-duplicates discovery line'),
+    ('references/workflow.md', 'validate.py --strict` and `diff_lint.py', 'init CI runs conformance commands'),
+    # OKF-1 CLI and publish-path docs (readme-publish-docs).
+    ("README.md", "^## Command-line interface$", "README has a command-line interface section"),
+    ("README.md", r"\[docs/CLI\.md\]\(docs/CLI\.md\)", "README links the generated CLI reference"),
+    ("README.md", "OKF_BUNDLE", "README states the OKF_BUNDLE resolution step"),
+    ("README.md", r"python3 scripts/okf\.py doctor --json", "README names okf.py doctor --json"),
+    ("README.md", r"scripts/okf\.py reindex", "README names okf.py reindex"),
+    ("README.md", r"scripts/okf\.py log ", "README names okf.py log"),
+    ("README.md", r"scripts/okf\.py publish", "README names okf.py publish"),
+    ("README.md", r"kept as shims until v0\.3", "README says the old scripts are shims until v0.3"),
+    ("references/publish.md", r"python3 scripts/okf\.py publish \[--bundle B\]", "publish reference prefers okf.py publish"),
+    ("references/publish.md", r"`scripts/okf/publish/redact\.py` holds the exact patterns", "publish reference names the moved redact module"),
+    ("docs/USAGE.md", r"scripts/okf\.py publish --bundle \. --check", "usage doc shows okf.py publish --check"),
+]
+
+COMMAND_ROW = re.compile(r"\| `(/okf [^`]+)` \|")
+
+
+def _read(relative: str) -> str:
+    return (REPO_ROOT / relative).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("relative_file", "pattern", "label"), CHECKS, ids=[row[2] for row in CHECKS])
+def test_doc_contract(relative_file: str, pattern: str, label: str):
+    assert re.search(pattern, _read(relative_file), re.MULTILINE), f"missing {pattern!r} in {relative_file}"
+
+
+def _readme_drifts(skill: str, readme: str) -> bool:
+    return COMMAND_ROW.findall(skill) != COMMAND_ROW.findall(readme)
+
+
+def test_readme_command_table_matches_skill():
+    skill = _read("SKILL.md")
+    readme = _read("README.md")
+    assert not _readme_drifts(skill, readme), (
+        f"README command drift: SKILL={COMMAND_ROW.findall(skill)!r} README={COMMAND_ROW.findall(readme)!r}"
+    )
+    mutated = "\n".join(line for line in readme.splitlines() if "`/okf lint`" not in line)
+    assert _readme_drifts(skill, mutated), "drift check did not detect a removed /okf lint row"
+
+
+def test_no_doc_names_the_old_redact_module():
+    docs = [REPO_ROOT / "README.md", *sorted((REPO_ROOT / "docs").rglob("*.md")), *sorted((REPO_ROOT / "references").rglob("*.md"))]
+    offenders = [str(path.relative_to(REPO_ROOT)) for path in docs if "scripts/publish_redact.py" in path.read_text(encoding="utf-8")]
+    assert offenders == []

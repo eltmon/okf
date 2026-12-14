@@ -8,7 +8,7 @@ import html
 import re
 from typing import Callable, Optional
 
-from okf_common import (
+from okf.sections import (
     FENCE_OPEN,
     HEADING,
     HEADING_CLOSE,

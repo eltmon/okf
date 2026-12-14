@@ -17,3 +17,8 @@ def scripts_dir() -> Path:
 @pytest.fixture
 def fixture_bundle() -> Path:
     return Path(__file__).parent / "fixtures" / "publish_bundle"
+
+
+@pytest.fixture
+def fixtures_dir() -> Path:
+    return Path(__file__).parent / "fixtures"

@@ -85,6 +85,21 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 | `/okf embed [--profile <name>]` | Update embedding shards and rebuild the local index. |
 | `/okf publish --out <dir> [--check]` | Build a public static site from public concepts, with redaction. |
 
+## Command-line interface
+
+The scripts behind the commands are also one command-line tool, `scripts/okf.py`. It needs only Python 3.10+ and PyYAML:
+
+```bash
+python3 scripts/okf.py doctor --json                     # bundle facts and available tools
+python3 scripts/okf.py reindex                           # regenerate index.md listings
+python3 scripts/okf.py log ingest "Added the payroll rules"   # dated log.md entry
+python3 scripts/okf.py publish --check                   # or: publish --out _site
+```
+
+Each command finds the bundle from `--bundle`, then the `OKF_BUNDLE` environment variable, then the `bundle:` key of the nearest `.okf.yml` (up to the git root), then the current directory. [docs/CLI.md](docs/CLI.md) lists every command and argument; it is generated from the code.
+
+`scripts/reindex.py`, `scripts/publish.py` and `scripts/okf_common.py` still work as before. They are kept as shims until v0.3.
+
 ## The Three Loops
 
 ### Study

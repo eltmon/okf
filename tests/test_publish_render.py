@@ -4,8 +4,8 @@ import shutil
 
 import pytest
 
-from publish_model import build_model
-from publish_render import filter_index_markdown, kept_index_lines, relative_href, render_site, site_title
+from okf.publish.model import build_model
+from okf.publish.render import filter_index_markdown, kept_index_lines, relative_href, render_site, site_title
 
 
 @pytest.fixture

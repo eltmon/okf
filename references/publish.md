@@ -1,14 +1,17 @@
 # OKF Publish
 
-`scripts/publish.py` builds a read-only static site from the public concepts of a bundle. It uses only the Python standard library and PyYAML. Deploying the site is outside the skill.
+`python3 scripts/okf.py publish` builds a read-only static site from the public concepts of a bundle. It uses only the Python standard library and PyYAML. Deploying the site is outside the skill.
 
 ## Synopsis
 
 ```text
+python3 scripts/okf.py publish [--bundle B] (--out DIR | --check) [--profile FILE]
 python3 scripts/publish.py [--bundle B] (--out DIR | --check) [--profile FILE]
 ```
 
-- `--bundle B`: the bundle root. The default is the current directory.
+The `okf.py publish` form is preferred. `scripts/publish.py` is a shim with the same arguments, kept until v0.3.
+
+- `--bundle B`: the bundle root. With `okf.py publish` the default is `$OKF_BUNDLE`, then the nearest `.okf.yml`, then the current directory. With `publish.py` the default is the current directory.
 - `--out DIR`: write the site to `DIR`.
 - `--check`: scan published text for redaction matches. Write nothing.
 - `--profile FILE`: use this redaction profile instead of `<bundle>/okf-publish.yaml`.
@@ -102,7 +105,7 @@ Built-in rules apply even with no profile file.
 | `slack-token` | `\bxox[abprs]-[A-Za-z0-9-]{10,}` | `[token]` |
 | `private-key-block` | `-----BEGIN [A-Z ]*PRIVATE KEY-----` | `[private-key]` |
 
-`scripts/publish_redact.py` holds the exact patterns in `DEFAULT_RULES`.
+`scripts/okf/publish/redact.py` holds the exact patterns in `DEFAULT_RULES`.
 
 `ipv4` also matches `127.0.0.1` and four-part version numbers such as `1.2.3.4`. When that happens, rewrite the text or add `ipv4` to `disable_default_rules`. There is no per-match allow list.
 

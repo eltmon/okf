@@ -1,0 +1,1990 @@
+{
+  "xBRIEFInfo": {
+    "version": "0.8",
+    "created": "2026-12-14T15:27:28Z",
+    "author": "overdeck/0.0.0",
+    "description": "Plan for OKF-1: One CLI and library with an OKF v0.2 model, robust bundle walking, and pytest",
+    "updated": "2026-12-14T15:38:27.141Z"
+  },
+  "plan": {
+    "id": "okf-1",
+    "title": "One CLI and library with an OKF v0.2 model, robust bundle walking, and pytest",
+    "status": "running",
+    "uid": "5a43b4f2-4cc4-419a-8e15-2e37035392fa",
+    "author": "agent:claude-opus-5-5",
+    "sequence": 5,
+    "created": "2026-12-14T15:27:28Z",
+    "updated": "2026-12-14T15:38:27.141Z",
+    "references": [
+      {
+        "uri": "https://github.com/eltmon/okf/issues/1",
+        "label": "OKF-1",
+        "type": "issue"
+      },
+      {
+        "uri": ".pan/drafts/OKF-1.md",
+        "label": "OKF-1 PRD",
+        "type": "prd"
+      },
+      {
+        "uri": ".pan/drafts/okf-v0.2-redesign.md",
+        "label": "OKF v0.2 redesign PRD §6",
+        "type": "prd"
+      }
+    ],
+    "tags": [
+      "okf",
+      "cli",
+      "python",
+      "refactor",
+      "okf-v0.2",
+      "testing"
+    ],
+    "metadata": {
+      "sizeJustification": "OKF-1 is one issue in the operator-filed nine-issue OKF v0.2 chain (redesign PRD §6), sized there for one work agent, and the triage comment on #1 adds the publish fold. The surface metric counts every flat scripts/*.py and tests/test_*.py file as its own subsystem; the real subsystems are three (the scripts/okf package, tests/, docs and CI). The work is decomposed into 26 small items with a dependency DAG, characterization tests first, so each item stays reviewable.",
+      "canonicalFilename": "2026-12-14-OKF-1-one-cli-and-library-with-an-okf-v0-2-model-robust-bundle-walking-and-pytest.xbrief.json",
+      "promotionIntent": "automatic"
+    },
+    "narratives": {
+      "Problem": "The OKF mechanics are spread over separate scripts with duplicated argparse, and most verbs have no script. okf_common.iter_concept_paths (scripts/okf_common.py:174) walks every .md including .github, .ok and node_modules, and one file without frontmatter crashes reindex and the search index build. The data model is OKF v0.1 (timestamp, body # Citations). The selftest is mostly greps over prose, and publish (OKF-11) carries its own walker and trust tier.",
+      "Proposal": "Create the scripts/okf/ package (frontmatter, links, model, walk, config, resolve, log, reindex, doctor, cli, clidoc, commands/, publish/) behind a scripts/okf.py launcher with subcommands doctor, log, publish and reindex. Pin today's behaviour with characterization tests, move okf_common, reindex and publish into the package unchanged behind shims, then add the shared walker with ignore rules and collected errors, the v0.2 model with v0.1 fallbacks, bundle resolution, doctor --json with injected probes, newest-first log, and walker-based reindex and index build. Add four fixture bundles with doctor snapshots, an import guard, a selftest.sh that runs pytest, CI on Python 3.10 and 3.12, and a generated docs/CLI.md.",
+      "NonGoals": "- No validate, lint or diff_lint changes, and validate.py does not move to the shared walker (OKF-2).\n- No retrieval changes in search.py or embed.py (OKF-3); embed.py may still fail on a frontmatter-less file.\n- No init, upgrade-bundle or template layout work (OKF-4); templates/repo changes are limited to deleting the .github/ line in templates/repo/index.md; templates/repo/.okf/scripts stays as is.\n- No source add, ingest, verify, review, write modes, query, open, viz or migrate verbs (OKF-5..OKF-9).\n- No SKILL.md rewrite and no v0.2.0 tag (OKF-9).\n- No change to normalized_content_hash (it still excludes only timestamp).\n- No okf_version insertion into indexes that lack it; reindex only preserves existing root frontmatter.\n- No move of publish visibility keys (schema.md x_visibility_default, concept x_visibility) into .okf/config.yml.\n- No shims for publish_markdown, publish_model, publish_redact, publish_render or publish_search.\n- No per-verb fallback list in doctor output.\n- No network calls to remote embedding providers from doctor, and no ollama calls to non-localhost endpoints.\n- No imports outside the stdlib, yaml and the okf package; no dependency on Overdeck or pan.\n- No Overdeck repository changes."
+    },
+    "autoDecisions": [
+      {
+        "summary": "Use the operator-defined scope from the redesign PRD §6 OKF-1 plus the triage comment's publish fold; do not split into sibling issues.",
+        "rationale": "The operator filed OKF-1..OKF-9 as a sized chain and assigned the publish fold to #1 on 2026-12-14; splitting would break the filed order."
+      },
+      {
+        "summary": "scripts/okf.py is a launcher only; all code lives in the scripts/okf/ package and main() is in okf/cli.py.",
+        "rationale": "A planning probe showed import okf resolves to the package when both exist, so okf.py cannot hold importable code."
+      },
+      {
+        "summary": "Move okf_common, reindex and publish now; leave validate, diff_lint, search and embed in place for OKF-2/OKF-3, but switch build_index to the new walker.",
+        "rationale": "The issue's module list has no validate/search/embed modules, and its acceptance criteria require the index build not to crash."
+      },
+      {
+        "summary": "Keep shims for okf_common.py, reindex.py and publish.py with their old --bundle default; delete the internal publish_*.py modules without shims.",
+        "rationale": "The issue keeps old script names for one release; the internal publish modules have no outside importers."
+      },
+      {
+        "summary": "Walker ignores every dot component (directories and files) below the root, node_modules, an exclude dir and .okf/config.yml 'ignore' globs.",
+        "rationale": "Matches the issue's ignore rules and publish's existing walk, so publish behaviour does not change."
+      },
+      {
+        "summary": "Reindex lists a subdirectory only when a valid concept is beneath it, and describes it from the child index.md title or first prose line, else 'Subdirectory'.",
+        "rationale": "The issue asks for child-index descriptions and no dot directories; listing empty asset directories had no value."
+      },
+      {
+        "summary": "Doctor capability probes are injected; remote embedding providers are never contacted; ollama only on localhost.",
+        "rationale": "Snapshot tests need deterministic output, and doctor must never spend API quota or reach non-local hosts."
+      },
+      {
+        "summary": "The v0.2 model stores instants as strings (Z for zero offset) and reads v0.1 '# Citations' into legacy sources c<n>.",
+        "rationale": "PyYAML returns datetime objects; strings make snapshots stable and avoid the Python 3.10 fromisoformat 'Z' gap; OKF-9 migrate reuses the citations parser."
+      },
+      {
+        "summary": "Port selftest checks that test repo code or docs to pytest before moving code; delete the codex stub check and the init block's own scaffold logic.",
+        "rationale": "Characterization tests prove the move changes no behaviour; the deleted checks test only themselves (lesson M15)."
+      },
+      {
+        "summary": "Generate docs/CLI.md from parser structure rather than argparse help output.",
+        "rationale": "argparse help formatting differs across Python versions and terminal widths, which would make the drift test flaky on the 3.10/3.12 matrix."
+      },
+      {
+        "summary": "Delete only the .github/ line from templates/repo/index.md; leave the rest of templates/repo to OKF-4.",
+        "rationale": "The new listing drops .github/, and the ported template test requires validate --strict on the template to keep exiting 0."
+      }
+    ],
+    "items": [
+      {
+        "id": "characterize-core-scripts",
+        "title": "Characterization tests for okf_common, reindex, validate, diff_lint and the bundle template",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "test",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "tests/conftest.py",
+            "tests/test_okf_common.py",
+            "tests/test_legacy_reindex.py",
+            "tests/test_legacy_validate.py",
+            "tests/test_templates.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_okf_common.py tests/test_legacy_reindex.py tests/test_legacy_validate.py tests/test_templates.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for the four new test files with no script changes in the diff"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-13",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-1. Before any code moves, port the selftest.sh Python blocks that test okf_common (selftest.sh:185-246), reindex (:496-547), validate and diff_lint (:549-604) and the template part of the init block (:606-664) into pytest files, running the unchanged scripts. Add a fixtures_dir fixture to tests/conftest.py. Use tmp_path, not tempfile. Do not port the init block's append_discovery helper or its .okf.yml writes (they test only themselves, PRD D15). Change no script."
+        },
+        "items": [
+          {
+            "id": "characterize-core-scripts.ac1",
+            "title": "Given the unchanged scripts, tests/test_okf_common.py passes and asserts the round-trip keeps x_custom, the hash ignores a timestamp change, and fenced links are skipped",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "characterize-core-scripts.ac2",
+            "title": "tests/test_legacy_reindex.py runs scripts/reindex.py by subprocess and asserts reindex preserves prose outside markers, drops a deleted concept from the listing, and creates '## 2026-07-07' as line 3 for --log-entry with --date 2026-07-07",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "characterize-core-scripts.ac3",
+            "title": "tests/test_legacy_validate.py asserts validate.py exits 2 with E_TYPE_MISSING, exits 1 loose and 2 --strict for L_DESCRIPTION_MISSING, and diff_lint.py prints 'NEW ERROR E_TYPE_MISSING' and exits 2",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "characterize-core-scripts.ac4",
+            "title": "tests/test_templates.py copies templates/repo to tmp_path and validate.py --strict exits 0 on the copy; the test contains no append_discovery function",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "characterize-retrieval-scripts",
+        "title": "Characterization tests for embed, build_index and search",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "test",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "tests/test_legacy_embed.py",
+            "tests/test_legacy_search.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_legacy_embed.py tests/test_legacy_search.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for both new test files with no script changes in the diff"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-13",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-2. Port selftest.sh:248-369 (embed fake-provider shards, x_embed exclusions, ollama localhost guard, manifest errors), :371-457 (BM25, hybrid, budget, rebuild after deleting .okf-index, mnemos stub) and :459-494 (prompt output within budget) into pytest files that run the unchanged scripts by subprocess. Stub binaries use the shebang #!{sys.executable}. Change no script."
+        },
+        "items": [
+          {
+            "id": "characterize-retrieval-scripts.ac1",
+            "title": "tests/test_legacy_embed.py asserts shard ids ['a#0', 'b#0'], that an unchanged concept keeps its shard line after an edit to another, and that a non-localhost ollama endpoint exits 2 with 'ollama endpoint must be localhost'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "characterize-retrieval-scripts.ac2",
+            "title": "tests/test_legacy_search.py asserts tier 'bm25-only' then 'hybrid' after embed plus build_index, budgeted results sum to at most 2 tokens, and the mnemos stub on PATH returns tier 'mnemos'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "characterize-retrieval-scripts.ac3",
+            "title": "Given --format prompt with --budget 500, the output starts with 'tier: ' and every '## <id>' line names an existing concept file",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "docs-contract-tests",
+        "title": "Move the selftest prose greps into one parametrized pytest table",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "test",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_docs_contract.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-13"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-3. Create tests/test_docs_contract.py with a CHECKS list of (relative_file, pattern, label) for every require_grep call in selftest.sh:27-93 and :154-183 (the per-command loop expands to 11 rows), parametrized and matched with re.search(pattern, text, re.MULTILINE). Port the README/SKILL command-table drift block (selftest.sh:41-62) with its negative check. The module docstring says OKF-9 replaces this table when it rewrites SKILL.md."
+        },
+        "items": [
+          {
+            "id": "docs-contract-tests.ac1",
+            "title": "tests/test_docs_contract.py contains one parametrized case per require_grep call in selftest.sh lines 27-93 and 154-183, and all cases pass",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-contract-tests.ac2",
+            "title": "The command-table drift test passes, and its negative check fails when the /okf lint row is removed from a copy of the README text",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "pkg-core-move",
+        "title": "Create the scripts/okf package and move okf_common logic into it unchanged",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "refactor",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/__init__.py",
+            "scripts/okf/frontmatter.py",
+            "scripts/okf/links.py",
+            "scripts/okf/model.py",
+            "scripts/okf/walk.py",
+            "scripts/okf_common.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests"
+          ],
+          "expected_outputs": [
+            "compileall on Python 3.10 exits 0",
+            "full pytest run exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-2",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-4 and §4.2. Create scripts/okf/__init__.py (docstring, __version__ = '0.2.0.dev0'), frontmatter.py, links.py, model.py and walk.py, moving each okf_common function verbatim per the §4.2 table (iter_concept_paths moves unchanged into walk.py; WI-6 rewrites it). Replace scripts/okf_common.py with the §4.2 re-export shim, including _body_without_fenced_code and _is_external_link. Package imports are absolute (from okf.frontmatter import ...)."
+        },
+        "items": [
+          {
+            "id": "pkg-core-move.ac1",
+            "title": "Given the move, the characterization tests from characterize-core-scripts and characterize-retrieval-scripts and all 82 pre-existing tests pass unchanged",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "pkg-core-move.ac2",
+            "title": "scripts/okf_common.py contains no function bodies and re-exports every name listed in PRD §4.2 from the okf package",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "pkg-core-move.ac3",
+            "title": "python -c 'import okf; print(okf.__version__)' run with scripts/ on PYTHONPATH prints 0.2.0.dev0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "config-loader",
+        "title": "Bundle config loader for .okf/config.yml",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/config.py",
+            "tests/test_config.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_config.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_config.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-4"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-5 and §4.4. Add scripts/okf/config.py with BundleConfig and load_config(bundle_root) that never raises: absent file gives path None; YAML errors, a non-mapping top level, and a non-list-of-strings ignore are reported in errors with the exact §4.4 messages; unknown keys stay in data."
+        },
+        "items": [
+          {
+            "id": "config-loader.ac1",
+            "title": "Given no .okf/config.yml, load_config returns path None, data {}, ignore () and errors ()",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "config-loader.ac2",
+            "title": "Given ignore: [drafts, '*.tmp.md'], load_config returns ignore ('drafts', '*.tmp.md') and keeps write_mode in data",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "config-loader.ac3",
+            "title": "Given invalid YAML, a top-level list, or ignore: 'x', load_config returns the matching §4.4 error string and does not raise",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "walk-bundle",
+        "title": "Shared bundle walker with ignore rules and collected per-file errors",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-1",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/walk.py",
+            "tests/test_walk.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_walk.py tests/test_okf_common.py tests/test_legacy_embed.py tests/test_legacy_search.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for the walker and characterization test files"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-3"
+          ],
+          "foundationFor": [
+            "reindex-behaviour",
+            "build-index-walk",
+            "doctor-core",
+            "publish-shared-walk",
+            "fixtures-v01-v02"
+          ],
+          "parallelSafeReason": "Touches only scripts/okf/walk.py and its new test file; dependents wait on the DAG edge."
+        },
+        "narrative": {
+          "Action": "PRD WI-6, §4.3, PRD D6-D8. Rewrite scripts/okf/walk.py: WalkError, BundleWalk, is_ignored, iter_markdown, iter_concept_paths, walk_bundle, using os.walk(followlinks=False) with in-place pruning. Ignore any bundle-relative component starting with '.', any node_modules component, the exclude directory, and config ignore globs (fnmatchcase on the file path and each ancestor). Collect E_FRONTMATTER_PARSE (OkfError, yaml.YAMLError), E_ENCODING (UnicodeDecodeError), E_READ (OSError); never raise. Every function resolves bundle_root first; returned paths are absolute under the resolved root and concept ids are relative to it."
+        },
+        "items": [
+          {
+            "id": "walk-bundle.ac1",
+            "title": "Given .github/x.md, .ok/x.md, node_modules/p/x.md and .hidden.md, iter_markdown returns none of them, and a bundle root named .kb is still walked",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "walk-bundle.ac2",
+            "title": "Given notes/raw.md without frontmatter, walk_bundle returns exactly one WalkError('E_FRONTMATTER_PARSE', 'notes/raw.md', 'concept is missing YAML frontmatter') and still returns the valid concepts",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "walk-bundle.ac3",
+            "title": "Given bad YAML, list frontmatter, unclosed frontmatter and a latin-1 file, walk_bundle records one error each with the PRD D8 code and raises nothing",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "walk-bundle.ac4",
+            "title": "Given .okf/config.yml ignore ['drafts'] or ['*.tmp.md'] or exclude=<dir>, the matching files are excluded and the result is sorted by relative POSIX path",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "walk-bundle.ac5",
+            "title": "Given a relative bundle root such as '.' with cwd inside the bundle, walk_bundle returns absolute paths under the resolved root and the same concept ids as an absolute root",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "model-v02",
+        "title": "OKF v0.2 concept model with v0.1 fallbacks",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-1",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/model.py",
+            "tests/test_model.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_model.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_model.py",
+            "compileall on Python 3.10 exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-6"
+          ],
+          "foundationFor": [
+            "fixtures-v01-v02",
+            "publish-shared-walk"
+          ],
+          "parallelSafeReason": "Adds code to scripts/okf/model.py only after pkg-core-move; no other item edits model.py."
+        },
+        "narrative": {
+          "Action": "PRD WI-7 and §4.7, PRD D12 and D13. Add Stamp, SourceRef, Concept, to_instant, trust_tier, legacy_citations and concept_from_document to scripts/okf/model.py, following the §4.7 normalisation table exactly: timestamp falls back into generated.at, a bare verified mapping becomes a one-element tuple, a missing sources key reads the body # Citations list as legacy sources c<n>, instants are strings with Z for zero-offset datetimes."
+        },
+        "items": [
+          {
+            "id": "model-v02.ac1",
+            "title": "Given timestamp: 2026-07-07T00:00:00Z and no generated, concept_from_document returns generated == Stamp(None, '2026-07-07T00:00:00Z')",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "model-v02.ac2",
+            "title": "Given a bare verified mapping with by human:a, the concept has a one-element verified tuple and trust_tier 'human-reviewed'; verified ['human:a'] gives () and 'unverified'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "model-v02.ac3",
+            "title": "Given no sources key and a body '# Citations' list with '[1] [T](https://x)' and '[2] src/a.py', sources equals the two legacy SourceRefs c1 and c2 from PRD WI-7, and a Citations heading inside a fenced block yields ()",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "model-v02.ac4",
+            "title": "to_instant returns '...Z' for aware UTC, isoformat with +02:00 for that offset, isoformat for naive datetimes and dates, and strings unchanged",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "resolve-bundle",
+        "title": "Bundle resolution from --bundle, OKF_BUNDLE, .okf.yml and the current directory",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/resolve.py",
+            "tests/test_resolve.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_resolve.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_resolve.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-5"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-8 and §4.5. Add scripts/okf/resolve.py with Resolution and resolve_bundle(flag, cwd=None, environ=None): flag, then OKF_BUNDLE, then the first .okf.yml from cwd upward to the first directory holding .git (only cwd when no .git ancestor), then cwd. Invalid pointers add an error and fall through to cwd. Relative values resolve against cwd; pointer bundle values against the pointer directory."
+        },
+        "items": [
+          {
+            "id": "resolve-bundle.ac1",
+            "title": "Given both a flag and OKF_BUNDLE, resolve_bundle returns source 'flag'; given only OKF_BUNDLE and a pointer, it returns source 'env'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "resolve-bundle.ac2",
+            "title": "Given a .okf.yml two levels above cwd inside a .git root, resolve_bundle returns source 'okf.yml' with bundle resolved against the pointer directory; a pointer above the .git root is ignored",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "resolve-bundle.ac3",
+            "title": "Given an invalid .okf.yml, resolve_bundle records one error and falls back to source 'cwd'; a missing bundle path returns exists False",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "cli-entry",
+        "title": "okf.py launcher, argparse root parser and command registry",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-1",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf.py",
+            "scripts/okf/cli.py",
+            "scripts/okf/commands/__init__.py",
+            "tests/test_cli.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_cli.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_cli.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-1"
+          ],
+          "foundationFor": [
+            "log-command",
+            "reindex-behaviour",
+            "doctor-core",
+            "publish-command",
+            "cli-reference-doc"
+          ],
+          "parallelSafeReason": "Creates new files only; command items add their own modules without editing cli.py."
+        },
+        "narrative": {
+          "Action": "PRD WI-9 and §4.6, PRD D1 and D16. Add scripts/okf.py (launcher calling okf.cli.main), scripts/okf/cli.py (build_parsers, main, resolve_or_report) and scripts/okf/commands/__init__.py (iter_commands via pkgutil, sorted, skipping names starting with '_'). Every subparser gets --bundle. Command modules define NAME, HELP, DESCRIPTION, add_arguments(parser), run(args)."
+        },
+        "items": [
+          {
+            "id": "cli-entry.ac1",
+            "title": "Running scripts/okf.py --version prints 'okf 0.2.0.dev0' and exits 0; running it with no command or with 'nosuch' exits 2",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "cli-entry.ac2",
+            "title": "Given a test command module injected through monkeypatch of okf.commands.iter_commands, main dispatches to its run and the subparser accepts --bundle",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "cli-entry.ac3",
+            "title": "resolve_or_report on a missing bundle prints 'ERROR E_BUNDLE_MISSING <path>: bundle directory not found' to stderr and the command exits 2",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "log-command",
+        "title": "okf.py log appends newest-first operation entries to log.md",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/log.py",
+            "scripts/okf/commands/log.py",
+            "tests/test_log.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_log.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_log.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-9"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-10, §4.9, PRD D10. Add scripts/okf/log.py (format_op_entry, append_log_entry with exact-line heading match and newest-first insertion for back-dated days) and scripts/okf/commands/log.py (positional op and text, --date). Bad input prints 'ERROR E_LOG_ARGS: <reason>' to stderr and exits 2."
+        },
+        "items": [
+          {
+            "id": "log-command.ac1",
+            "title": "Given no log.md, 'okf.py log ingest \"Added X\" --date 2026-09-29' creates '# Directory Update Log', '## 2026-09-29', '* **Ingest**: Added X'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "log-command.ac2",
+            "title": "Given a second entry for the same day, it lands directly under the existing heading above the first entry, and a back-dated --date lands below newer headings and above older ones",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "log-command.ac3",
+            "title": "Given a log whose first line is '## 2026-01-01' or which contains '## 2026-07-07 extra', the entry is inserted under a new exact '## <day>' heading without corrupting other lines",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "log-command.ac4",
+            "title": "Given an empty op, multi-line text or --date 29-09-2026, the command exits 2 with E_LOG_ARGS and leaves log.md unchanged",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reindex-move",
+        "title": "Move reindex logic into okf/reindex.py and make scripts/reindex.py a shim",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "refactor",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/reindex.py",
+            "scripts/reindex.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_legacy_reindex.py tests/test_legacy_validate.py tests/test_templates.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for the legacy reindex, validate and template tests"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-2",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-11. Move BEGIN, END, relative_link, listing_for_directory, replace_marked_section, reindex_directory and directories_to_index unchanged into scripts/okf/reindex.py and add reindex_bundle(bundle_root) -> ReindexResult(changed, errors) that runs the old loop over directories_to_index with errors always (). scripts/reindex.py keeps its argparse (--bundle default '.', --log-entry, --date) and output line, calls only reindex_bundle, prints each result error line to stderr, appends with okf.log.append_log_entry (the PRD D10 writer, so only the index code is unchanged), and re-exports BEGIN, END, listing_for_directory for validate.py."
+        },
+        "items": [
+          {
+            "id": "reindex-move.ac1",
+            "title": "Given the move, tests/test_legacy_reindex.py and tests/test_legacy_validate.py pass unchanged",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "reindex-move.ac2",
+            "title": "scripts/reindex.py contains no listing or marker logic, calls okf.reindex.reindex_bundle, and 'from reindex import BEGIN, END, listing_for_directory' still resolves",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "reindex-move.ac3",
+            "title": "Given two --log-entry calls with the same --date, scripts/reindex.py writes one heading with the second entry above the first",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reindex-behaviour",
+        "title": "Walker-based reindex with directory descriptions and okf.py reindex",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/reindex.py",
+            "scripts/okf/commands/reindex.py",
+            "templates/repo/index.md",
+            "tests/test_reindex.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_reindex.py tests/test_legacy_reindex.py tests/test_legacy_validate.py tests/test_templates.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for reindex, legacy reindex, legacy validate and template tests"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-8"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-12, §4.9, PRD D9 and D19. Rewrite reindex_bundle (so scripts/reindex.py, which already calls it, gets the new behaviour with no edit), add describe_directory and the walk= parameter in scripts/okf/reindex.py; index only the root and directories holding valid concepts, deepest first; list a child directory only when a valid concept is beneath it; print walk errors to stderr and exit 0. Add scripts/okf/commands/reindex.py. Delete the .github/ line from templates/repo/index.md."
+        },
+        "items": [
+          {
+            "id": "reindex-behaviour.ac1",
+            "title": "Given .github/notes.md and node_modules/x.md in a bundle, no generated index.md contains '.github/' or 'node_modules'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "reindex-behaviour.ac2",
+            "title": "Given notes/raw.md without frontmatter, okf.py reindex exits 0, stderr holds exactly one 'ERROR E_FRONTMATTER_PARSE notes/raw.md:' line, and valid concepts are listed",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "reindex-behaviour.ac3",
+            "title": "Given a child index.md titled '# Frontend Modules', the parent lists '* [frontend/](frontend/) - Frontend Modules'; a child titled '# Index' followed by 'Prose line.' gives '- Prose line.'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "reindex-behaviour.ac4",
+            "title": "Given a root index.md with okf_version frontmatter, reindex preserves the frontmatter byte-identically and a second run prints 'reindexed 0 index file(s)'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "reindex-behaviour.ac5",
+            "title": "validate.py --strict on a copy of templates/repo exits 0 and templates/repo/index.md contains no '.github/' line",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "build-index-walk",
+        "title": "build_index.py skips files that do not parse instead of crashing",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/build_index.py",
+            "tests/test_build_index.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_build_index.py tests/test_legacy_search.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_build_index.py and tests/test_legacy_search.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-10"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-13. In scripts/build_index.py iterate walk_bundle(bundle_root).concepts, add rebuild_index_with_errors(bundle_root) returning (path, errors), keep rebuild_index returning the path so search.py is untouched, and print each WalkError.line() to stderr from main. Regression test for the crash reproduced 2026-09-29."
+        },
+        "items": [
+          {
+            "id": "build-index-walk.ac1",
+            "title": "Given good.md and notes/raw.md without frontmatter, build_index.py exits 0, stderr names notes/raw.md, and the database holds the concept 'good'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "build-index-walk.ac2",
+            "title": "Given the same bundle, search.py with --backend builtin --format json exits 0 and returns 'good' for a word from its body",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "build-index-walk.ac3",
+            "title": "Given .github/x.md with valid frontmatter, the built database contains no concept starting with '.github'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "doctor-core",
+        "title": "okf.py doctor reports bundle facts and binary capabilities",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/doctor.py",
+            "scripts/okf/commands/doctor.py",
+            "tests/test_doctor.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_doctor.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_doctor.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-7",
+            "NFR-4"
+          ],
+          "parallelSafeReason": "Creates new files only; doctor-embeddings waits on the DAG edge for doctor.py."
+        },
+        "narrative": {
+          "Action": "PRD WI-14 and §4.8, PRD D11. Add scripts/okf/doctor.py (Probes protocol, SystemProbes with 5 s subprocess and 2 s HTTP timeouts that never raise, build_report, render_text) and scripts/okf/commands/doctor.py (--json). Emit every §4.8 key; embeddings rows use the no-manifest shape or 'manifest invalid: not yet probed' until doctor-embeddings. Exit 0 when the bundle exists, else 2."
+        },
+        "items": [
+          {
+            "id": "doctor-core.ac1",
+            "title": "Given FakeProbes with all binaries present and a git remote, build_report returns git {available: true, repo: true, remote: <url>} and gh authenticated true",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "doctor-core.ac2",
+            "title": "Given gh auth status exiting 1, authenticated is false; given the run probe returning None, authenticated is null",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "doctor-core.ac3",
+            "title": "Given a missing bundle, okf.py doctor --json prints a report with exists false and counts 0 and exits 2",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "doctor-core.ac4",
+            "title": "Given a bundle with root okf_version '0.2', .okf/VERSION '0.2.0' and one bad file, the report contains okf_version '0.2', vendored_version '0.2.0' and one walk_errors entry",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "doctor-core.ac5",
+            "title": "Given stub git and gh scripts as the whole PATH (env copied from os.environ with PATH replaced and OKF_BUNDLE removed), the subprocess run of okf.py doctor --json reports both as available",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "doctor-embeddings",
+        "title": "Doctor reports embedding provider reachability and model presence",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/doctor.py",
+            "tests/test_doctor.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_doctor.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_doctor.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-7",
+            "NFR-4"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-15 and the §4.8 embeddings table. Parse okf-embeddings.yaml minimally inside scripts/okf/doctor.py (no import of scripts/embed.py). fake: reachable true. ollama: only localhost endpoints, GET /api/tags, model listed by name or name:latest. openai/voyage/custom: never contacted, report whether the API-key variable is set. Test with a local http.server, never sleep."
+        },
+        "items": [
+          {
+            "id": "doctor-embeddings.ac1",
+            "title": "Given a local http.server listing nomic-embed-text:latest, the report has reachable true, model_present true and detail 'ollama reachable; model present'; without it, model_present false",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "doctor-embeddings.ac2",
+            "title": "Given a closed localhost port, the report has reachable false and a detail starting 'ollama unreachable:' and the call returns without raising",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "doctor-embeddings.ac3",
+            "title": "Given an ollama endpoint on example.com, the report has detail 'ollama endpoint must be localhost' and the get_json probe is never called",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "doctor-embeddings.ac4",
+            "title": "Given an openai profile, the detail ends 'OPENAI_API_KEY set' or 'OPENAI_API_KEY missing' according to the environment and no request is made",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "fixtures-v01-v02",
+        "title": "Fixture bundles v01_minimal and v02_full",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "test",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "tests/fixtures/v01_minimal/*",
+            "tests/fixtures/v01_minimal/systems/*",
+            "tests/fixtures/v01_minimal/policies/*",
+            "tests/fixtures/v02_full/*",
+            "tests/fixtures/v02_full/llm/*",
+            "tests/fixtures/v02_full/references/*",
+            "tests/fixtures/v02_full/drafts/*",
+            "tests/fixtures/v02_full/.okf/*",
+            "tests/fixtures/v02_full/.github/*",
+            "tests/test_fixtures_v01_v02.py"
+          ],
+          "files_scope_confidence": "medium",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_fixtures_v01_v02.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_fixtures_v01_v02.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-12",
+            "NFR-5"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-16 and §4.10. Author tests/fixtures/v01_minimal and tests/fixtures/v02_full exactly as listed, generate their index.md files with 'python3 scripts/okf.py reindex --bundle <fixture>', compute the Source captured.sha256 from the body, and add tests/test_fixtures_v01_v02.py. Tests copy fixtures to tmp_path before writing."
+        },
+        "items": [
+          {
+            "id": "fixtures-v01-v02.ac1",
+            "title": "Given a tmp_path copy of either fixture, okf.py reindex prints 'reindexed 0 index file(s)'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "fixtures-v01-v02.ac2",
+            "title": "walk_bundle on v01_minimal returns 2 concepts, 3 index files, 1 log file and 0 errors; on v02_full 5 concepts, 3 index files, 1 log file and 0 errors",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "fixtures-v01-v02.ac3",
+            "title": "The v01 payroll concept returns generated.at '2026-07-07T00:00:00Z' and legacy sources with ids c1 and c2",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "fixtures-v01-v02.ac4",
+            "title": "The v02 lifecycle concept returns a one-element verified tuple, trust tier 'human-reviewed' and stale_after '2027-03-29T00:00:00Z'; drafts/scratch-1 and .github/notes are absent from the walk",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "fixtures-broken-karpathy",
+        "title": "Fixture bundles broken and karpathy_demo",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "test",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "tests/fixtures/broken/*",
+            "tests/fixtures/broken/notes/*",
+            "tests/fixtures/broken/.github/*",
+            "tests/fixtures/karpathy_demo/*",
+            "tests/fixtures/karpathy_demo/llm/*",
+            "tests/fixtures/karpathy_demo/references/*",
+            "tests/test_fixtures_broken_karpathy.py"
+          ],
+          "files_scope_confidence": "medium",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_fixtures_broken_karpathy.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_fixtures_broken_karpathy.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-12",
+            "NFR-5"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-17 and §4.10. Author tests/fixtures/broken (one file per walk-error mode plus good.md and an ignored .github/notes.md) and tests/fixtures/karpathy_demo (schema, a Source capturing 'Good answers can be filed back into the wiki as new pages.', three llm concepts with footnotes), generate index files with okf.py reindex, and add tests/test_fixtures_broken_karpathy.py."
+        },
+        "items": [
+          {
+            "id": "fixtures-broken-karpathy.ac1",
+            "title": "walk_bundle on broken returns 1 concept and exactly four errors for bad-yaml.md, list-frontmatter.md, notes/raw.md and unclosed.md with the PRD §4.10 messages",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "fixtures-broken-karpathy.ac2",
+            "title": "okf.py reindex on a tmp_path copy of broken exits 0 and prints four ERROR lines to stderr",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "fixtures-broken-karpathy.ac3",
+            "title": "The karpathy_demo lifecycle footnote quote is an exact substring of the Source body, and reindex of a copy prints 'reindexed 0 index file(s)'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "doctor-snapshots",
+        "title": "Doctor JSON snapshot test for each fixture bundle",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "test",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "tests/test_doctor_snapshot.py",
+            "tests/snapshots/*"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_doctor_snapshot.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_doctor_snapshot.py with four snapshot files committed"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-7",
+            "FR-12"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-18 and §4.11. Add tests/test_doctor_snapshot.py: copy each fixture to tmp_path, run okf.py doctor --json --bundle <copy> with env = a copy of os.environ where PATH is an empty tmp dir, HOME is a tmp dir and OKF_BUNDLE is removed, normalise the copy path to <BUNDLE>, scripts/ to <SKILL> and the version to <VERSION>, and compare with tests/snapshots/doctor_<fixture>.json. OKF_UPDATE_SNAPSHOTS=1 rewrites them; check each file against §4.11 before committing."
+        },
+        "items": [
+          {
+            "id": "doctor-snapshots.ac1",
+            "title": "tests/snapshots/doctor_v01_minimal.json equals the JSON printed in PRD §4.11, and the snapshot test passes for all four fixtures",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "doctor-snapshots.ac2",
+            "title": "doctor_v02_full.json records config '.okf/config.yml', okf_version '0.2', vendored_version '0.2.0', 5 concepts and a fake embeddings provider with reachable true",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "doctor-snapshots.ac3",
+            "title": "doctor_broken.json contains four walk_errors sorted by path, and the snapshot comparison fails when a fixture copy gains a concept",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "publish-move",
+        "title": "Move the publish modules into scripts/okf/publish/ without behaviour change",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "refactor",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/publish/*",
+            "scripts/okf/publish/assets/*",
+            "scripts/publish.py",
+            "scripts/publish_*.py",
+            "scripts/publish_assets/*",
+            "tests/test_publish_*.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_publish_cli.py tests/test_publish_markdown.py tests/test_publish_model.py tests/test_publish_redact.py tests/test_publish_render.py tests/test_publish_search.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for all six publish test files"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-11",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-19 and PRD D5. git mv publish.py to scripts/okf/publish/cli.py, publish_markdown/model/redact/render/search.py to scripts/okf/publish/<name>.py and publish_assets/* to scripts/okf/publish/assets/. Rewrite imports to okf.publish.* and okf.frontmatter/okf.links/okf.model, set ASSETS_DIR to the assets folder beside render.py, make scripts/publish.py a shim, and update test imports and tests/test_publish_search.py SEARCH_JS. Delete the old publish_*.py modules; no logic changes."
+        },
+        "items": [
+          {
+            "id": "publish-move.ac1",
+            "title": "Given the move, every pre-existing publish test passes with only import-path and SEARCH_JS path edits in the test diff",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-move.ac2",
+            "title": "scripts/publish.py --bundle <fixture copy> --out <dir> produces assets/search.js and assets/style.css copied from scripts/okf/publish/assets/",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-move.ac3",
+            "title": "scripts/ contains no publish_*.py module and no publish_assets directory after the move",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "publish-shared-walk",
+        "title": "Publish uses the shared walker and trust tier",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "refactor",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/publish/model.py",
+            "tests/test_publish_model.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_publish_model.py tests/test_publish_cli.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_publish_model.py and tests/test_publish_cli.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-11"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-20. In scripts/okf/publish/model.py make walk_markdown(bundle_root, exclude=None) return okf.walk.iter_markdown(bundle_root, exclude=exclude) and import trust_tier from okf.model, keeping both names importable from okf.publish.model. Existing assertions stay unchanged; add one test that a bundle .okf/config.yml ignore ['ops'] keeps ops/incident-42 out of build_model."
+        },
+        "items": [
+          {
+            "id": "publish-shared-walk.ac1",
+            "title": "scripts/okf/publish/model.py contains no os.walk or rglob call and no trust_tier function body of its own",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-shared-walk.ac2",
+            "title": "Given the publish fixture, the existing test_publish_model.py assertions pass unchanged",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-shared-walk.ac3",
+            "title": "Given .okf/config.yml with ignore ['ops'] in a fixture copy, build_model returns no concept 'ops/incident-42'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "publish-command",
+        "title": "okf.py publish subcommand",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/publish/cli.py",
+            "scripts/okf/commands/publish.py",
+            "tests/test_publish_command.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_publish_command.py tests/test_publish_cli.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_publish_command.py and tests/test_publish_cli.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-11"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-21. Split scripts/okf/publish/cli.py main into argument parsing plus run(bundle, shown_bundle, out, check, profile) with the old --bundle default '.'. Add scripts/okf/commands/publish.py with mutually exclusive required --out/--check and --profile that resolves the bundle through okf.resolve and calls run."
+        },
+        "items": [
+          {
+            "id": "publish-command.ac1",
+            "title": "Given a publish fixture copy, okf.py publish --check and scripts/publish.py --check produce the same stdout and exit code",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-command.ac2",
+            "title": "okf.py publish --bundle <copy> --out <dir> creates index.html and assets/style.css",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-command.ac3",
+            "title": "Given OKF_BUNDLE=<copy> and no --bundle, okf.py publish --check checks that bundle and exits 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "import-guard",
+        "title": "Test that scripts import only stdlib, yaml and the okf package",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "test",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "tests/test_imports.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_imports.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_imports.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "NFR-2"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-22. Add tests/test_imports.py: ast-parse scripts/okf.py, scripts/*.py and every scripts/okf/ module, collect top-level imported names (Import and level-0 ImportFrom), and allow only sys.stdlib_module_names, yaml, okf and the stems of scripts/*.py. Port selftest.sh:672-676 as a regex check that no .py, .js or .sh file under scripts/ imports or requires overdeck or pan. This item lands before the package exists (selftest-wrapper needs it), so the scan must enumerate files at test time and cover scripts/okf/ once it appears."
+        },
+        "items": [
+          {
+            "id": "import-guard.ac1",
+            "title": "Given the repo tree, the import check reports no violations",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "import-guard.ac2",
+            "title": "Given the synthetic sources 'import requests' and 'from overdeck import x', the same helper flags both",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "import-guard.ac3",
+            "title": "Given the scripts tree, no .py, .js or .sh file matches the overdeck/pan import pattern from selftest.sh:672",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "selftest-wrapper",
+        "title": "selftest.sh becomes a wrapper that runs pytest",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "infra",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/selftest.sh"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 --with pyyaml --with pytest bash scripts/selftest.sh",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest bash scripts/selftest.sh"
+          ],
+          "expected_outputs": [
+            "selftest exits 0 on Python 3.10 and on Python 3.12"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-13"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-23 part 1. Replace scripts/selftest.sh with a wrapper: #!/usr/bin/env bash, set -euo pipefail, ROOT=..., then exec \"${PYTHON:-python3}\" -m pytest -q \"$ROOT/tests\" \"$@\". This item must land before pkg-core-move: selftest.sh:666-670 greps okf_common.py imports against a fixed list and would reject the shim, failing the test quality gate."
+        },
+        "items": [
+          {
+            "id": "selftest-wrapper.ac1",
+            "title": "scripts/selftest.sh contains no require_grep and no inline Python, and 'bash scripts/selftest.sh' exits 0 by running pytest",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "selftest-wrapper.ac2",
+            "title": "Given Python 3.10 via uv, 'bash scripts/selftest.sh' exits 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "selftest-wrapper.ac3",
+            "title": "Given an extra argument such as '-k model', selftest.sh passes it through to pytest",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "ci-matrix",
+        "title": "CI runs the selftest wrapper on Python 3.10 and 3.12",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "infra",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            ".github/workflows/ci.yml"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml python -c \"import yaml; d=yaml.safe_load(open('.github/workflows/ci.yml')); print(d['jobs']['test']['strategy']['matrix']['python-version'])\""
+          ],
+          "expected_outputs": [
+            "the command prints ['3.10', '3.12']"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "NFR-1"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-23 part 2. Change .github/workflows/ci.yml to one job named test with strategy.matrix.python-version ['3.10', '3.12'], fail-fast false, setup-python with the matrix version, pip install pyyaml pytest, and bash scripts/selftest.sh. The HTTPS token lacks workflow scope (checked 2026-12-14), so commit this item last and push over SSH: git push git@github.com:eltmon/okf.git HEAD:feature/okf-1."
+        },
+        "items": [
+          {
+            "id": "ci-matrix.ac1",
+            "title": "The CI workflow parses as YAML and its matrix contains exactly '3.10' and '3.12' with fail-fast false",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "ci-matrix.ac2",
+            "title": "The workflow contains one test step that runs 'bash scripts/selftest.sh' after installing pyyaml and pytest",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "ci-matrix.ac3",
+            "title": "Given the pushed branch, the GitHub Actions run of the workflow passes on both matrix entries",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "cli-reference-doc",
+        "title": "Generated docs/CLI.md command reference with a drift test",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/clidoc.py",
+            "docs/CLI.md",
+            "tests/test_cli_docs.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_cli_docs.py",
+            "uv run --no-project --python 3.10 --with pyyaml --with pytest python -m pytest -q tests/test_cli_docs.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_cli_docs.py on Python 3.12 and 3.10"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-14"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-24, PRD D17. Add scripts/okf/clidoc.py render_markdown() built from okf.cli.build_parsers() parser structure (not format_help), runnable as 'PYTHONPATH=scripts python3 -m okf.clidoc > docs/CLI.md', with the header text, per-command sections and argument tables described in the PRD. Commit the generated docs/CLI.md and tests/test_cli_docs.py."
+        },
+        "items": [
+          {
+            "id": "cli-reference-doc.ac1",
+            "title": "Given Python 3.10 or 3.12, render_markdown() returns text identical to the committed docs/CLI.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "cli-reference-doc.ac2",
+            "title": "docs/CLI.md contains a '## `<name>`' section for each of doctor, log, publish and reindex, and states the bundle resolution order and the walk ignore rules",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "cli-reference-doc.ac3",
+            "title": "Given any registered command, no argument help string contains '%'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "readme-publish-docs",
+        "title": "README command-line section and publish path updates in references and usage docs",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:27:28Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-1",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "README.md",
+            "references/publish.md",
+            "docs/USAGE.md",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "pytest exits 0 for tests/test_docs_contract.py"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-14",
+            "FR-11"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-25. Add '## Command-line interface' to README.md naming okf.py doctor --json, reindex, log and publish, linking docs/CLI.md, stating the bundle resolution order and that reindex.py, publish.py and okf_common.py remain shims until v0.3. In references/publish.md add the okf.py publish form and name scripts/okf/publish/redact.py; in docs/USAGE.md add the okf.py publish form. Add rows to tests/test_docs_contract.py that assert these strings."
+        },
+        "items": [
+          {
+            "id": "readme-publish-docs.ac1",
+            "title": "README.md contains a '## Command-line interface' section with a link to docs/CLI.md and the text 'OKF_BUNDLE'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "readme-publish-docs.ac2",
+            "title": "references/publish.md names scripts/okf/publish/redact.py, and no file under README.md, docs/ or references/ contains 'scripts/publish_redact.py'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "readme-publish-docs.ac3",
+            "title": "tests/test_docs_contract.py includes rows for the new README and publish strings and every row passes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "characterize-core-scripts",
+        "to": "pkg-core-move",
+        "type": "blocks"
+      },
+      {
+        "from": "characterize-retrieval-scripts",
+        "to": "pkg-core-move",
+        "type": "blocks"
+      },
+      {
+        "from": "pkg-core-move",
+        "to": "config-loader",
+        "type": "blocks"
+      },
+      {
+        "from": "pkg-core-move",
+        "to": "walk-bundle",
+        "type": "blocks"
+      },
+      {
+        "from": "config-loader",
+        "to": "walk-bundle",
+        "type": "blocks"
+      },
+      {
+        "from": "pkg-core-move",
+        "to": "model-v02",
+        "type": "blocks"
+      },
+      {
+        "from": "pkg-core-move",
+        "to": "resolve-bundle",
+        "type": "blocks"
+      },
+      {
+        "from": "resolve-bundle",
+        "to": "cli-entry",
+        "type": "blocks"
+      },
+      {
+        "from": "cli-entry",
+        "to": "log-command",
+        "type": "blocks"
+      },
+      {
+        "from": "log-command",
+        "to": "reindex-move",
+        "type": "blocks"
+      },
+      {
+        "from": "pkg-core-move",
+        "to": "reindex-move",
+        "type": "blocks"
+      },
+      {
+        "from": "reindex-move",
+        "to": "reindex-behaviour",
+        "type": "blocks"
+      },
+      {
+        "from": "walk-bundle",
+        "to": "reindex-behaviour",
+        "type": "blocks"
+      },
+      {
+        "from": "cli-entry",
+        "to": "reindex-behaviour",
+        "type": "blocks"
+      },
+      {
+        "from": "walk-bundle",
+        "to": "build-index-walk",
+        "type": "blocks"
+      },
+      {
+        "from": "walk-bundle",
+        "to": "doctor-core",
+        "type": "blocks"
+      },
+      {
+        "from": "cli-entry",
+        "to": "doctor-core",
+        "type": "blocks"
+      },
+      {
+        "from": "doctor-core",
+        "to": "doctor-embeddings",
+        "type": "blocks"
+      },
+      {
+        "from": "reindex-behaviour",
+        "to": "fixtures-v01-v02",
+        "type": "blocks"
+      },
+      {
+        "from": "model-v02",
+        "to": "fixtures-v01-v02",
+        "type": "blocks"
+      },
+      {
+        "from": "reindex-behaviour",
+        "to": "fixtures-broken-karpathy",
+        "type": "blocks"
+      },
+      {
+        "from": "doctor-embeddings",
+        "to": "doctor-snapshots",
+        "type": "blocks"
+      },
+      {
+        "from": "fixtures-v01-v02",
+        "to": "doctor-snapshots",
+        "type": "blocks"
+      },
+      {
+        "from": "fixtures-broken-karpathy",
+        "to": "doctor-snapshots",
+        "type": "blocks"
+      },
+      {
+        "from": "pkg-core-move",
+        "to": "publish-move",
+        "type": "blocks"
+      },
+      {
+        "from": "publish-move",
+        "to": "publish-shared-walk",
+        "type": "blocks"
+      },
+      {
+        "from": "walk-bundle",
+        "to": "publish-shared-walk",
+        "type": "blocks"
+      },
+      {
+        "from": "model-v02",
+        "to": "publish-shared-walk",
+        "type": "blocks"
+      },
+      {
+        "from": "publish-move",
+        "to": "publish-command",
+        "type": "blocks"
+      },
+      {
+        "from": "cli-entry",
+        "to": "publish-command",
+        "type": "blocks"
+      },
+      {
+        "from": "selftest-wrapper",
+        "to": "pkg-core-move",
+        "type": "blocks"
+      },
+      {
+        "from": "characterize-core-scripts",
+        "to": "selftest-wrapper",
+        "type": "blocks"
+      },
+      {
+        "from": "characterize-retrieval-scripts",
+        "to": "selftest-wrapper",
+        "type": "blocks"
+      },
+      {
+        "from": "docs-contract-tests",
+        "to": "selftest-wrapper",
+        "type": "blocks"
+      },
+      {
+        "from": "import-guard",
+        "to": "selftest-wrapper",
+        "type": "blocks"
+      },
+      {
+        "from": "selftest-wrapper",
+        "to": "ci-matrix",
+        "type": "blocks"
+      },
+      {
+        "from": "log-command",
+        "to": "cli-reference-doc",
+        "type": "blocks"
+      },
+      {
+        "from": "reindex-behaviour",
+        "to": "cli-reference-doc",
+        "type": "blocks"
+      },
+      {
+        "from": "doctor-embeddings",
+        "to": "cli-reference-doc",
+        "type": "blocks"
+      },
+      {
+        "from": "publish-command",
+        "to": "cli-reference-doc",
+        "type": "blocks"
+      },
+      {
+        "from": "cli-reference-doc",
+        "to": "readme-publish-docs",
+        "type": "blocks"
+      },
+      {
+        "from": "publish-move",
+        "to": "readme-publish-docs",
+        "type": "blocks"
+      },
+      {
+        "from": "docs-contract-tests",
+        "to": "readme-publish-docs",
+        "type": "blocks"
+      }
+    ]
+  },
+  "status": "active"
+}

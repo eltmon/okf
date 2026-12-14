@@ -1,0 +1,12 @@
+okf_embeddings_version: "0.1"
+default_profile: test
+profiles:
+  test:
+    provider: fake
+    model: fake-embed
+    dim: 4
+chunking:
+  strategy: concept
+  max_tokens: 512
+hash: sha256
+vectors_dir: embeddings

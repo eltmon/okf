@@ -1,0 +1,51 @@
+{
+  "bundle": {
+    "concepts": 5,
+    "config": ".okf/config.yml",
+    "config_errors": [],
+    "exists": true,
+    "index_files": 3,
+    "log_files": 1,
+    "okf_version": "0.2",
+    "path": "<BUNDLE>",
+    "pointer": null,
+    "resolution_errors": [],
+    "source": "flag",
+    "vendored_version": "0.2.0",
+    "walk_errors": []
+  },
+  "capabilities": {
+    "embeddings": {
+      "configured": true,
+      "detail": "fake provider (no network)",
+      "model": "fake-embed",
+      "model_present": true,
+      "profile": "test",
+      "provider": "fake",
+      "reachable": true
+    },
+    "gh": {
+      "authenticated": null,
+      "available": false
+    },
+    "git": {
+      "available": false,
+      "remote": null,
+      "repo": false
+    },
+    "mnemos": {
+      "available": false
+    },
+    "ok": {
+      "available": false
+    },
+    "pan": {
+      "available": false
+    }
+  },
+  "okf_doctor": 1,
+  "skill": {
+    "path": "<SKILL>",
+    "version": "<VERSION>"
+  }
+}

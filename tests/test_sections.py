@@ -236,7 +236,10 @@ def test_load_inbound_error_order(tmp_path):
     )
 
 
-@pytest.mark.parametrize("name", ["okf_common.py", "validate.py", "reindex.py", "diff_lint.py"])
+# okf_common.py and reindex.py are shims over the scripts/okf package since OKF-1, and the
+# template does not vendor that package yet, so its copies stay full single-file scripts.
+# OKF-4 (eltmon/okf#4) vendors the package and restores them to this list.
+@pytest.mark.parametrize("name", ["validate.py", "diff_lint.py"])
 def test_vendored_scripts_match(name):
     source = (REPO_ROOT / "scripts" / name).read_bytes()
     vendored = (REPO_ROOT / "templates" / "repo" / ".okf" / "scripts" / name).read_bytes()

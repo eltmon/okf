@@ -3,8 +3,8 @@ import shutil
 import subprocess
 import sys
 
-from publish_render import first_heading
-from publish_search import search_text
+from okf.publish.render import first_heading
+from okf.publish.search import search_text
 
 
 def run_publish(scripts_dir: Path, *args: str) -> subprocess.CompletedProcess:

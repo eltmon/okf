@@ -1,0 +1,51 @@
+{
+  "bundle": {
+    "concepts": 2,
+    "config": null,
+    "config_errors": [],
+    "exists": true,
+    "index_files": 3,
+    "log_files": 1,
+    "okf_version": null,
+    "path": "<BUNDLE>",
+    "pointer": null,
+    "resolution_errors": [],
+    "source": "flag",
+    "vendored_version": null,
+    "walk_errors": []
+  },
+  "capabilities": {
+    "embeddings": {
+      "configured": false,
+      "detail": "no okf-embeddings.yaml",
+      "model": null,
+      "model_present": null,
+      "profile": null,
+      "provider": null,
+      "reachable": null
+    },
+    "gh": {
+      "authenticated": null,
+      "available": false
+    },
+    "git": {
+      "available": false,
+      "remote": null,
+      "repo": false
+    },
+    "mnemos": {
+      "available": false
+    },
+    "ok": {
+      "available": false
+    },
+    "pan": {
+      "available": false
+    }
+  },
+  "okf_doctor": 1,
+  "skill": {
+    "path": "<SKILL>",
+    "version": "<VERSION>"
+  }
+}

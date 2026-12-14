@@ -7,7 +7,7 @@ from urllib.parse import unquote
 
 import pytest
 
-from publish_redact import load_profile, scan
+from okf.publish.redact import load_profile, scan
 
 EXPECTED_PAGES = {
     "index.html",

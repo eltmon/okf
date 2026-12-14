@@ -1,0 +1,3 @@
+---
+type: Guide
+title: Unclosed

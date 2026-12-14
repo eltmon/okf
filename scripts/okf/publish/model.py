@@ -9,19 +9,11 @@ from typing import Any
 
 import yaml
 
-from okf_common import (
-    INBOUND_FILE,
-    InboundDocument,
-    OkfError,
-    body_sections,
-    concept_id_for_path,
-    load_inbound,
-    markdown_links,
-    normalize_newlines,
-    parse_address,
-    read_text,
-    split_frontmatter,
-)
+from okf.frontmatter import OkfError, normalize_newlines, read_text, split_frontmatter
+from okf.links import markdown_links
+from okf.model import concept_id_for_path, trust_tier
+from okf.sections import INBOUND_FILE, InboundDocument, body_sections, load_inbound, parse_address
+from okf.walk import iter_markdown
 
 VISIBILITY_KEY = "x_visibility"
 DEFAULT_KEY = "x_visibility_default"
@@ -196,41 +188,8 @@ def classify_link(source_dir: str, target: str) -> LinkTarget:
 
 
 def walk_markdown(bundle_root: Path, exclude: Path | None = None) -> list[Path]:
-    """Return sorted ``*.md`` files, skipping dot-components, ``node_modules`` and ``exclude``."""
-    root = bundle_root.resolve()
-    excluded: Path | None = None
-    if exclude is not None:
-        candidate = exclude.resolve()
-        if candidate != root and root in candidate.parents:
-            excluded = candidate
-    paths: list[Path] = []
-    for path in root.rglob("*.md"):
-        if not path.is_file():
-            continue
-        relative = path.relative_to(root)
-        if any(part.startswith(".") or part == "node_modules" for part in relative.parts):
-            continue
-        if excluded is not None and (path == excluded or excluded in path.parents):
-            continue
-        paths.append(path)
-    return sorted(paths, key=lambda item: item.relative_to(root).as_posix())
-
-
-def trust_tier(frontmatter: dict) -> str:
-    verified = frontmatter.get("verified")
-    if verified is None:
-        entries: list[Any] = []
-    elif isinstance(verified, dict):
-        entries = [verified]
-    elif isinstance(verified, list):
-        entries = [entry for entry in verified if isinstance(entry, dict)]
-    else:
-        entries = []
-    if any(isinstance(entry.get("by"), str) and entry["by"].startswith("human:") for entry in entries):
-        return "human-reviewed"
-    if entries:
-        return "machine-confirmed"
-    return "unverified"
+    """Return the bundle's walked ``*.md`` files from the shared walker (``okf.walk``)."""
+    return iter_markdown(bundle_root, exclude=exclude)
 
 
 def _text(value: Any) -> str:

@@ -3,7 +3,7 @@ import shutil
 
 import pytest
 
-from publish_model import Finding, InboundRef, build_model
+from okf.publish.model import Finding, InboundRef, build_model
 
 
 @pytest.fixture

@@ -3,7 +3,7 @@ import shutil
 
 import pytest
 
-from publish_model import LinkTarget, build_model, classify_link, trust_tier, walk_markdown
+from okf.publish.model import LinkTarget, build_model, classify_link, trust_tier, walk_markdown
 
 
 @pytest.fixture
@@ -156,3 +156,11 @@ def test_concept_fields(fixture_bundle):
     ]
     assert model.concepts["rules/old-spoiler-rule"].trust_tier == "machine-confirmed"
     assert model.concepts["schema"].status == "stable"
+
+
+def test_config_ignore_keeps_concepts_out_of_the_model(bundle_copy):
+    assert "ops/incident-42" in build_model(bundle_copy)[0].concepts
+    (bundle_copy / ".okf").mkdir()
+    (bundle_copy / ".okf" / "config.yml").write_text('ignore: ["ops"]\n', encoding="utf-8")
+    model, _findings = build_model(bundle_copy)
+    assert "ops/incident-42" not in model.concepts

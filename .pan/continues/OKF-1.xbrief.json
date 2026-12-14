@@ -1,0 +1,527 @@
+{
+  "version": "1",
+  "issueId": "OKF-1",
+  "created": "2026-12-14T15:39:21.584Z",
+  "updated": "2026-12-14T16:07:09.950Z",
+  "gitState": {},
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: Python repo: tests are pytest files under tests/, not *.test.ts. Coverage for the issue's test asks: snapshot test tests/test_doctor_snapshot.py (c4e7dbbf91); frontmatter-less notes/ regression tests/test_reindex.py (f45a39d2f5) and tests/test_build_index.py (a3e61605f2); import test tests/test_imports.py (ddcf0b4843); selftest replaced by pytest (aa17bb0413). CI run 49329571520: 336 passed on 3.10 and 3.12.",
+      "recordedAt": "2026-12-14T16:07:09.950Z"
+    }
+  ],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "characterize-core-scripts": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:39:21.584Z",
+      "doneAt": "2026-12-14T15:39:31.342Z"
+    },
+    "characterize-core-scripts.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:39:31.342Z"
+    },
+    "characterize-core-scripts.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:39:31.342Z"
+    },
+    "characterize-core-scripts.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:39:31.342Z"
+    },
+    "characterize-core-scripts.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:39:31.342Z"
+    },
+    "characterize-retrieval-scripts": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:39:38.088Z",
+      "doneAt": "2026-12-14T15:40:40.464Z"
+    },
+    "characterize-retrieval-scripts.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:40:40.464Z"
+    },
+    "characterize-retrieval-scripts.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:40:40.464Z"
+    },
+    "characterize-retrieval-scripts.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:40:40.464Z"
+    },
+    "docs-contract-tests": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:40:41.399Z",
+      "doneAt": "2026-12-14T15:41:13.291Z"
+    },
+    "docs-contract-tests.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:41:13.291Z"
+    },
+    "docs-contract-tests.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:41:13.291Z"
+    },
+    "import-guard": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:41:14.107Z",
+      "doneAt": "2026-12-14T15:41:36.108Z"
+    },
+    "import-guard.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:41:36.108Z"
+    },
+    "import-guard.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:41:36.108Z"
+    },
+    "import-guard.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:41:36.108Z"
+    },
+    "selftest-wrapper": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:41:41.609Z",
+      "doneAt": "2026-12-14T15:42:07.125Z"
+    },
+    "selftest-wrapper.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:42:07.125Z"
+    },
+    "selftest-wrapper.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:42:07.125Z"
+    },
+    "selftest-wrapper.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:42:07.125Z"
+    },
+    "pkg-core-move": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:42:22.254Z",
+      "doneAt": "2026-12-14T15:45:30.308Z"
+    },
+    "pkg-core-move.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:45:30.308Z"
+    },
+    "pkg-core-move.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:45:30.308Z"
+    },
+    "pkg-core-move.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:45:30.308Z"
+    },
+    "config-loader": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:45:45.717Z",
+      "doneAt": "2026-12-14T15:45:52.969Z"
+    },
+    "config-loader.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:45:52.969Z"
+    },
+    "config-loader.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:45:52.969Z"
+    },
+    "config-loader.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:45:52.969Z"
+    },
+    "walk-bundle": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:46:33.975Z",
+      "doneAt": "2026-12-14T15:47:21.360Z"
+    },
+    "walk-bundle.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:47:21.360Z"
+    },
+    "walk-bundle.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:47:21.360Z"
+    },
+    "walk-bundle.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:47:21.360Z"
+    },
+    "walk-bundle.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:47:21.360Z"
+    },
+    "walk-bundle.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:47:21.360Z"
+    },
+    "model-v02": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:47:56.482Z",
+      "doneAt": "2026-12-14T15:48:35.078Z"
+    },
+    "model-v02.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:48:35.078Z"
+    },
+    "model-v02.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:48:35.078Z"
+    },
+    "model-v02.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:48:35.078Z"
+    },
+    "model-v02.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:48:35.078Z"
+    },
+    "resolve-bundle": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:48:59.967Z",
+      "doneAt": "2026-12-14T15:49:28.061Z"
+    },
+    "resolve-bundle.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:49:28.061Z"
+    },
+    "resolve-bundle.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:49:28.061Z"
+    },
+    "resolve-bundle.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:49:28.061Z"
+    },
+    "cli-entry": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:49:54.137Z",
+      "doneAt": "2026-12-14T15:50:01.780Z"
+    },
+    "cli-entry.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:50:01.780Z"
+    },
+    "cli-entry.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:50:01.780Z"
+    },
+    "cli-entry.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:50:01.780Z"
+    },
+    "log-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:50:27.980Z",
+      "doneAt": "2026-12-14T15:50:54.460Z"
+    },
+    "log-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:50:54.460Z"
+    },
+    "log-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:50:54.460Z"
+    },
+    "log-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:50:54.460Z"
+    },
+    "log-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:50:54.460Z"
+    },
+    "reindex-move": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:51:13.125Z",
+      "doneAt": "2026-12-14T15:51:25.155Z"
+    },
+    "reindex-move.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:51:25.155Z"
+    },
+    "reindex-move.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:51:25.155Z"
+    },
+    "reindex-move.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:51:25.155Z"
+    },
+    "reindex-behaviour": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:51:33.939Z",
+      "doneAt": "2026-12-14T15:52:54.979Z"
+    },
+    "reindex-behaviour.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:52:54.979Z"
+    },
+    "reindex-behaviour.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:52:54.979Z"
+    },
+    "reindex-behaviour.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:52:54.979Z"
+    },
+    "reindex-behaviour.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:52:54.979Z"
+    },
+    "reindex-behaviour.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:52:54.979Z"
+    },
+    "build-index-walk": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:52:59.152Z",
+      "doneAt": "2026-12-14T15:53:27.065Z"
+    },
+    "build-index-walk.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:53:27.065Z"
+    },
+    "build-index-walk.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:53:27.065Z"
+    },
+    "build-index-walk.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:53:27.065Z"
+    },
+    "doctor-core": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:54:06.778Z",
+      "doneAt": "2026-12-14T15:54:47.051Z"
+    },
+    "doctor-core.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:54:47.051Z"
+    },
+    "doctor-core.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:54:47.051Z"
+    },
+    "doctor-core.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:54:47.051Z"
+    },
+    "doctor-core.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:54:47.051Z"
+    },
+    "doctor-core.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:54:47.051Z"
+    },
+    "doctor-embeddings": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:54:51.053Z",
+      "doneAt": "2026-12-14T15:55:52.628Z"
+    },
+    "doctor-embeddings.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:55:52.628Z"
+    },
+    "doctor-embeddings.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:55:52.628Z"
+    },
+    "doctor-embeddings.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:55:52.628Z"
+    },
+    "doctor-embeddings.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:55:52.628Z"
+    },
+    "fixtures-v01-v02": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:55:56.972Z",
+      "doneAt": "2026-12-14T15:56:58.878Z"
+    },
+    "fixtures-v01-v02.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:56:58.878Z"
+    },
+    "fixtures-v01-v02.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:56:58.878Z"
+    },
+    "fixtures-v01-v02.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:56:58.878Z"
+    },
+    "fixtures-v01-v02.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:56:58.878Z"
+    },
+    "fixtures-broken-karpathy": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:57:07.117Z",
+      "doneAt": "2026-12-14T15:57:45.216Z"
+    },
+    "fixtures-broken-karpathy.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:57:45.216Z"
+    },
+    "fixtures-broken-karpathy.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:57:45.216Z"
+    },
+    "fixtures-broken-karpathy.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:57:45.216Z"
+    },
+    "doctor-snapshots": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:58:03.402Z",
+      "doneAt": "2026-12-14T15:58:16.568Z"
+    },
+    "doctor-snapshots.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:58:16.568Z"
+    },
+    "doctor-snapshots.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:58:16.568Z"
+    },
+    "doctor-snapshots.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:58:16.568Z"
+    },
+    "publish-move": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:58:22.249Z",
+      "doneAt": "2026-12-14T15:59:07.780Z"
+    },
+    "publish-move.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:59:07.780Z"
+    },
+    "publish-move.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:59:07.780Z"
+    },
+    "publish-move.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:59:07.780Z"
+    },
+    "publish-shared-walk": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:59:16.478Z",
+      "doneAt": "2026-12-14T15:59:35.512Z"
+    },
+    "publish-shared-walk.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:59:35.512Z"
+    },
+    "publish-shared-walk.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:59:35.512Z"
+    },
+    "publish-shared-walk.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:59:35.512Z"
+    },
+    "publish-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:59:38.794Z",
+      "doneAt": "2026-12-14T16:00:21.173Z"
+    },
+    "publish-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:00:21.173Z"
+    },
+    "publish-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:00:21.173Z"
+    },
+    "publish-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:00:21.173Z"
+    },
+    "cli-reference-doc": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T16:00:43.693Z",
+      "doneAt": "2026-12-14T16:01:05.153Z"
+    },
+    "cli-reference-doc.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:01:05.153Z"
+    },
+    "cli-reference-doc.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:01:05.153Z"
+    },
+    "cli-reference-doc.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:01:05.153Z"
+    },
+    "readme-publish-docs": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T16:01:09.779Z",
+      "doneAt": "2026-12-14T16:01:45.442Z"
+    },
+    "readme-publish-docs.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:01:45.442Z"
+    },
+    "readme-publish-docs.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:01:45.442Z"
+    },
+    "readme-publish-docs.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:01:45.442Z"
+    },
+    "ci-matrix": {
+      "status": "completed",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T16:02:38.034Z",
+      "doneAt": "2026-12-14T16:05:59.416Z"
+    },
+    "ci-matrix.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:05:59.416Z"
+    },
+    "ci-matrix.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:05:59.416Z"
+    },
+    "ci-matrix.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T16:05:59.416Z"
+    }
+  }
+}

@@ -175,3 +175,83 @@ def iter_concept_paths(bundle_root: Path) -> Iterable[Path]:
     for path in sorted(bundle_root.rglob("*.md")):
         if path.name not in RESERVED_FILENAMES:
             yield path
+
+
+# Moved verbatim from publish_markdown.py lines 15, 17, 18, 38-39 and 99-101.
+FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)")
+HEADING = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$")
+HEADING_CLOSE = re.compile(r"(?:^|[ \t]+)#+$")
+SECTION_ATTRIBUTE = re.compile(r"(?:^|[ \t]+)\{#([^\s{}]*)\}$")
+SECTION_ID = re.compile(r"^(?!fn-|fnref-)[a-z][a-z0-9-]*$")
+
+
+def slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def closes_fence(line: str, fence: str) -> bool:
+    stripped = line.strip()
+    return len(stripped) >= len(fence) and set(stripped) == {fence[0]} and len(line) - len(line.lstrip(" ")) <= 3
+
+
+def is_valid_section_id(value: str) -> bool:
+    return SECTION_ID.match(value) is not None
+
+
+def parse_heading_text(raw: str) -> tuple[str, str | None, str | None]:
+    """Return (display text, section ID or None, invalid attribute content or None) for heading text."""
+    text = HEADING_CLOSE.sub("", raw).strip()
+    match = SECTION_ATTRIBUTE.search(text)
+    if match is None:
+        return text, None, None
+    candidate = match.group(1)
+    if not is_valid_section_id(candidate):
+        return text, None, candidate
+    return HEADING_CLOSE.sub("", text[: match.start()]).strip(), candidate, None
+
+
+@dataclass(frozen=True)
+class Section:
+    level: int  # 1-6
+    text: str  # display text, attribute block removed
+    section_id: str | None  # valid explicit ID, else None
+    invalid_id: str | None  # attribute content that failed the grammar, else None
+    line: int  # 1-based body line of the heading
+    end_line: int  # 1-based last body line of the section, inclusive
+
+
+def body_sections(body: str) -> list[Section]:
+    """Return every top-level ATX heading of ``body`` as a Section, in order."""
+    lines = normalize_newlines(body).split("\n")
+    headings: list[tuple[int, int, str, str | None, str | None]] = []
+    fence: str | None = None
+    for number, line in enumerate(lines, start=1):
+        if fence is not None:
+            if closes_fence(line, fence):
+                fence = None
+            continue
+        fence_match = FENCE_OPEN.match(line)
+        if fence_match:
+            fence = fence_match.group(1)
+            continue
+        heading_match = HEADING.match(line)
+        if heading_match:
+            text, section_id, invalid_id = parse_heading_text(heading_match.group(2) or "")
+            headings.append((len(heading_match.group(1)), number, text, section_id, invalid_id))
+
+    sections: list[Section] = []
+    for index, (level, number, text, section_id, invalid_id) in enumerate(headings):
+        end = len(lines)
+        for next_level, next_number, *_ in headings[index + 1 :]:
+            if next_level <= level:
+                end = next_number - 1
+                break
+        while end > number and not lines[end - 1].strip():
+            end -= 1
+        sections.append(Section(level, text, section_id, invalid_id, number, end))
+    return sections
+
+
+def section_text(body: str, section: Section) -> str:
+    lines = normalize_newlines(body).split("\n")
+    return "\n".join(lines[section.line - 1 : section.end_line]) + "\n"

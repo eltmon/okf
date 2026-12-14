@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-8",
   "created": "2026-12-14T23:22:26.634Z",
-  "updated": "2026-12-14T23:39:04.915Z",
+  "updated": "2026-12-14T23:42:14.389Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -120,9 +120,26 @@
       "doneAt": "2026-12-14T23:38:58.802Z"
     },
     "skill-readme-open": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-8",
-      "claimedAt": "2026-12-14T23:39:04.915Z"
+      "claimedAt": "2026-12-14T23:39:04.915Z",
+      "doneAt": "2026-12-14T23:42:14.389Z"
+    },
+    "skill-readme-open.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:42:14.389Z"
+    },
+    "skill-readme-open.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:42:14.389Z"
+    },
+    "skill-readme-open.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:42:14.389Z"
+    },
+    "skill-readme-open.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:42:14.389Z"
     }
   }
 }

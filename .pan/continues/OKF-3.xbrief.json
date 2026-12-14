@@ -1,0 +1,18 @@
+{
+  "version": "1",
+  "issueId": "OKF-3",
+  "created": "2026-12-14T18:07:45.112Z",
+  "updated": "2026-12-14T18:07:45.112Z",
+  "gitState": {},
+  "decisions": [],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "embed-library": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:07:45.112Z"
+    }
+  }
+}

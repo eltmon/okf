@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-14",
   "created": "2026-12-14T15:27:07.512Z",
-  "updated": "2026-12-14T15:30:54.872Z",
+  "updated": "2026-12-14T15:30:56.277Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -140,6 +140,11 @@
     "renderer-section-anchors.ac5": {
       "status": "completed",
       "doneAt": "2026-12-14T15:30:54.872Z"
+    },
+    "published-heading-text": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:30:56.277Z"
     }
   }
 }

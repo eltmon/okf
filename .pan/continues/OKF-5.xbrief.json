@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:10:45.718Z",
+  "updated": "2026-12-14T20:11:13.717Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -178,9 +178,18 @@
       "doneAt": "2026-12-14T20:10:41.097Z"
     },
     "wi9-templates-v02": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-5",
-      "claimedAt": "2026-12-14T20:10:45.718Z"
+      "claimedAt": "2026-12-14T20:10:45.718Z",
+      "doneAt": "2026-12-14T20:11:13.717Z"
+    },
+    "wi9-templates-v02.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:11:13.717Z"
+    },
+    "wi9-templates-v02.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:11:13.717Z"
     }
   }
 }

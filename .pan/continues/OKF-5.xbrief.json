@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:05:21.948Z",
+  "updated": "2026-12-14T20:05:55.377Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -72,9 +72,22 @@
       "doneAt": "2026-12-14T20:05:17.302Z"
     },
     "wi5-lint-source-exemptions": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-5",
-      "claimedAt": "2026-12-14T20:05:21.948Z"
+      "claimedAt": "2026-12-14T20:05:21.948Z",
+      "doneAt": "2026-12-14T20:05:55.376Z"
+    },
+    "wi5-lint-source-exemptions.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:55.376Z"
+    },
+    "wi5-lint-source-exemptions.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:55.376Z"
+    },
+    "wi5-lint-source-exemptions.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:55.376Z"
     }
   }
 }

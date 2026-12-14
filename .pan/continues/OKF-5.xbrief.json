@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:05:55.377Z",
+  "updated": "2026-12-14T20:05:59.388Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -88,6 +88,11 @@
     "wi5-lint-source-exemptions.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T20:05:55.376Z"
+    },
+    "wi4-source-command": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:05:59.388Z"
     }
   }
 }

@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-4",
   "created": "2026-12-14T19:09:21.893Z",
-  "updated": "2026-12-14T19:17:51.318Z",
+  "updated": "2026-12-14T19:17:52.152Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -152,6 +152,11 @@
     "init-pointer-discovery.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T19:17:51.318Z"
+    },
+    "init-remote": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:17:52.151Z"
     }
   }
 }

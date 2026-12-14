@@ -1,0 +1,13 @@
+parts:
+  - title: Why this wiki exists
+    intro: >-
+      The problem this project solves, and the terms it uses.
+    concepts:
+      - wiki/why
+      - wiki/terms
+  - title: How it is built
+    intro: >-
+      The design, and the diagrams that explain it.
+    concepts:
+      - wiki/design
+      - wiki/diagrams

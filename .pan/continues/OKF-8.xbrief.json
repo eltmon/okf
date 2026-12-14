@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-8",
   "created": "2026-12-14T23:22:26.634Z",
-  "updated": "2026-12-14T23:26:49.037Z",
+  "updated": "2026-12-14T23:27:05.646Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -36,9 +36,10 @@
       "doneAt": "2026-12-14T23:25:56.508Z"
     },
     "snapshot": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-8",
-      "claimedAt": "2026-12-14T23:26:01.546Z"
+      "claimedAt": "2026-12-14T23:26:01.546Z",
+      "doneAt": "2026-12-14T23:27:05.646Z"
     },
     "snapshot.ac1": {
       "status": "completed",

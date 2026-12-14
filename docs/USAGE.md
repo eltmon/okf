@@ -115,29 +115,33 @@ Return cited prompt context.
 - Includes concept IDs and citations.
 - An address query (concept-id#section-id) returns only that section.
 
-## `/okf validate [--strict]`
+## `/okf validate`
 
-Run deterministic validation.
+Check OKF v0.2 conformance: parseable frontmatter with a non-empty `type` in every concept, and `index.md` and `log.md` structure.
 
 ```bash
 /okf validate
-/okf validate --strict
+python3 scripts/okf.py validate --bundle .
 ```
 
-- Exit 0: conformant.
-- Exit 1: lint findings.
+- Exit 0: the bundle conforms.
 - Exit 2: conformance errors.
+- Broken links, missing descriptions and unknown types never fail validate; they are lint findings.
 
 ## `/okf lint`
 
-Run advisory semantic patrol.
+Run the deterministic house checks, then the optional semantic patrol.
 
 ```bash
 /okf lint
+python3 scripts/okf.py lint --bundle . --gate --base origin/main
 ```
 
-- Finds contradictions, stale concepts, orphaned links, missing citations, and oversized concepts.
-- Does not replace deterministic validation.
+- The deterministic pass reports descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs and inbound references. Its findings are advisory.
+- Exit 0 when nothing is reported and 1 when anything is. With `--gate`, exit 2 only when a finding's code is in `.okf/config.yml` `lint.gate` (default: the section ID and inbound codes), otherwise 0.
+- `--base <ref>` reports only findings that are new since the merge base of `<ref>` and `HEAD`.
+- The semantic patrol finds contradictions, stale concepts, orphaned links, missing citations, and oversized concepts. It is advisory and does not replace `okf.py validate`.
+- See [references/conformance.md](../references/conformance.md) for every code.
 
 ## `/okf embed [--profile <name>]`
 

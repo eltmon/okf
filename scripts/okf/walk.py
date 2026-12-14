@@ -140,6 +140,11 @@ def _parse(root: Path, path: Path) -> ConceptDocument | WalkError:
     return ConceptDocument(path=path, concept_id=concept_id, frontmatter=frontmatter, body=body)
 
 
+def parse_file(bundle_root: Path, path: Path) -> ConceptDocument | WalkError:
+    """Parse one concept file; return a WalkError instead of raising (public form of _parse)."""
+    return _parse(bundle_root.resolve(), path)
+
+
 def walk_bundle(
     bundle_root: Path,
     *,

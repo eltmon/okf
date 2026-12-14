@@ -8,7 +8,17 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 
-from okf_common import OkfError, markdown_links, parse_concept, resolve_concept_link, split_frontmatter
+from okf_common import (
+    INBOUND_FILE,
+    OkfError,
+    body_sections,
+    load_inbound,
+    markdown_links,
+    parse_concept,
+    resolve_address,
+    resolve_concept_link,
+    split_frontmatter,
+)
 from reindex import BEGIN, END, listing_for_directory
 
 
@@ -81,6 +91,28 @@ def validate_concept(path: Path, bundle_root: Path) -> list[Finding]:
         if not (bundle_root / f"{target}.md").exists():
             findings.append(Finding(LINT, "L_BROKEN_LINK", relative, f"broken link to {target}"))
 
+    sections = body_sections(concept.body)
+    id_counts: dict[str, int] = {}
+    for section in sections:
+        if section.section_id is not None:
+            id_counts[section.section_id] = id_counts.get(section.section_id, 0) + 1
+    for section_id, count in id_counts.items():
+        if count > 1:
+            findings.append(
+                Finding(LINT, "L_SECTION_ID_DUPLICATE", relative, f"section ID {section_id} is used by {count} headings")
+            )
+    for section in sections:
+        if section.invalid_id is not None:
+            findings.append(
+                Finding(
+                    LINT,
+                    "L_SECTION_ID_INVALID",
+                    relative,
+                    f'heading "{section.text}" has invalid section ID "{section.invalid_id}"; use a lowercase letter, '
+                    "then lowercase letters, digits or hyphens, and do not start with fn- or fnref-",
+                )
+            )
+
     return findings
 
 
@@ -93,6 +125,25 @@ def validate_bundle(bundle_root: Path) -> list[Finding]:
             findings.extend(validate_reserved(path, bundle_root))
         else:
             findings.extend(validate_concept(path, bundle_root))
+    findings.extend(validate_inbound(bundle_root))
+    return findings
+
+
+def validate_inbound(bundle_root: Path) -> list[Finding]:
+    documents, errors = load_inbound(bundle_root)
+    findings = [Finding(LINT, "L_INBOUND_INVALID", INBOUND_FILE, error) for error in errors]
+    for document in documents:
+        for address in document.cites:
+            resolution = resolve_address(bundle_root, address)
+            if resolution.status != "ok":
+                findings.append(
+                    Finding(
+                        LINT,
+                        "L_INBOUND_UNRESOLVED",
+                        INBOUND_FILE,
+                        f'"{document.title}" cites {address}, which does not resolve: {resolution.reason}',
+                    )
+                )
     return findings
 
 

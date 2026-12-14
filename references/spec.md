@@ -6,6 +6,8 @@ Upstream commit SHA: `ee67a5ca27044ebe7c38385f5b6cffc2305a9c1a`
 
 Attribution: Open Knowledge Format specification by GoogleCloudPlatform/knowledge-catalog contributors, licensed under Apache-2.0.
 
+Local extension: this skill adds optional section IDs (`## Heading {#section-id}`), the `concept-id#section-id` address format and `references/inbound.yaml`. They are not part of OKF v0.1. See [sections.md](sections.md).
+
 ---
 
 # Open Knowledge Format (OKF)

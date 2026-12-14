@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 
+from okf_common import body_sections, normalize_newlines
 from publish_markdown import strip_links
 from publish_model import PublishModel
 from publish_render import concept_page_path, copy_asset, page_shell, relative_href, write_file
@@ -18,8 +19,11 @@ SEARCH_BODY = '<h1>Search</h1><p id="okf-status"></p><ol id="okf-results"></ol>'
 
 
 def search_text(body: str) -> str:
-    """Return plain searchable text: no fence lines, link targets or footnote markers."""
-    text = FENCE_LINE.sub("", body)
+    """Return plain searchable text: no fence lines, link targets, footnote markers or section ID blocks."""
+    lines = normalize_newlines(body).split("\n")
+    for section in body_sections(body):
+        lines[section.line - 1] = "#" * section.level + " " + section.text
+    text = FENCE_LINE.sub("", "\n".join(lines))
     text = strip_links(text)
     text = FOOTNOTE_MARK.sub("", text)
     return WHITESPACE.sub(" ", text).strip()

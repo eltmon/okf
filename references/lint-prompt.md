@@ -10,12 +10,13 @@ Review the resolved OKF bundle and surface:
 - Staleness: concepts whose citations, timestamps, referenced files, or described behavior appear out of date.
 - Orphans: concepts with no inbound links, no useful tags, no index path, or links pointing to missing concepts.
 - Oversized concepts: concepts likely to exceed embedding `max_tokens`; suggest split candidates that preserve citation anchors and concept IDs.
+- Unpinned citations: headings that inbound references or other concepts cite by a derived anchor; suggest an explicit {#section-id}. The L_INBOUND_UNRESOLVED hint names such headings.
 
 ## Output
 
 Return advisory findings only. For each finding, include:
 
-- Category: `contradiction`, `staleness`, `orphan`, or `oversized`.
+- Category: `contradiction`, `staleness`, `orphan`, `oversized`, or `unpinned`.
 - Concept IDs involved.
 - Evidence from loaded concept text or cited files.
 - Suggested follow-up edit or `/okf author` topic.

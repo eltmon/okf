@@ -17,6 +17,7 @@ import yaml
 
 import build_index
 from embed import EmbedError, profile_config, provider_embed
+from okf_common import parse_address, resolve_address, section_text
 
 
 RRF_K = 60
@@ -177,7 +178,31 @@ def mnemos_results(bundle_root: Path, query: str, limit: int) -> list[dict[str, 
     return results
 
 
+def address_payload(bundle_root: Path, address: str) -> dict[str, Any]:
+    """Return the one cited section of ``address`` (``concept-id#section-id``), or the reason it does not resolve."""
+    resolution = resolve_address(bundle_root, address)
+    if resolution.status != "ok" or resolution.concept is None or resolution.section is None:
+        return {"tier": "address-unresolved", "results": [], "error": resolution.reason}
+    frontmatter = resolution.concept.frontmatter
+    body = section_text(resolution.concept.body, resolution.section)
+    result = {
+        "id": address,
+        "path": f"{resolution.concept_id}.md",
+        "type": str(frontmatter.get("type") or ""),
+        "title": build_index.concept_title(frontmatter, resolution.concept_id),
+        "description": build_index.concept_description(frontmatter),
+        "body": body,
+        "tokens": len(body.split()),
+        "source": "address",
+        "rank": 1,
+        "section": resolution.section.section_id,
+    }
+    return {"tier": "address", "results": [result]}
+
+
 def search(bundle_root: Path, query: str, profile: str | None, limit: int, budget: int | None, backend: str) -> dict[str, Any]:
+    if "#" in query and parse_address(query) is not None:
+        return address_payload(bundle_root, query)
     if backend in {"auto", "mnemos"}:
         mnemos = mnemos_results(bundle_root, query, limit)
         if mnemos is not None:
@@ -202,12 +227,17 @@ def search(bundle_root: Path, query: str, profile: str | None, limit: int, budge
 
 def prompt_output(payload: dict[str, Any]) -> str:
     lines = [f"tier: {payload['tier']}"]
+    if payload["tier"] == "address-unresolved":
+        lines.append(f"error: {payload['error']}")
     for result in payload["results"]:
         lines.append("")
         lines.append(f"## {result['id']}")
         if result.get("description"):
             lines.append(str(result["description"]))
         lines.append(f"citation: {result['path']}")
+        if payload["tier"] == "address":
+            lines.append("")
+            lines.append(str(result["body"]).rstrip("\n"))
     return "\n".join(lines)
 
 
@@ -227,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(payload, sort_keys=True))
     else:
         print(prompt_output(payload))
-    return 0
+    return 2 if payload["tier"] == "address-unresolved" else 0
 
 
 if __name__ == "__main__":

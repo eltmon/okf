@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -44,6 +45,14 @@ CASES: dict[str, tuple[dict[str, object], dict[str, object]]] = {
     "E_TYPE_EMPTY": (
         {"a.md": '---\ntype: "  "\n---\n# A\n'},
         {"a.md": "---\ntype: 3\n---\n# A\n"},
+    ),
+    "E_INDEX_FRONTMATTER": (
+        {"a.md": GOOD, "sub/index.md": "---\nokf_version: 0.2\n---\n# Sub\n"},
+        {"a.md": GOOD, "index.md": "---\nokf_version: 0.2\n---\n# Index\n\n* [A](a.md)\n"},
+    ),
+    "E_INDEX_STRUCTURE": (
+        {"a.md": GOOD, "index.md": "* [A](a.md)\n\n# Index\n"},
+        {"a.md": GOOD, "index.md": "# Index\n\n* [A](a.md) - a note\n"},
     ),
 }
 
@@ -209,3 +218,105 @@ def test_findings_are_sorted(tmp_path):
     findings = validate_bundle(tmp_path)
     assert [(f.path, f.code) for f in findings] == [("a.md", "E_TYPE_MISSING"), ("b.md", "E_FRONTMATTER_PARSE")]
     assert set(CODES) >= {f.code for f in findings}
+
+
+def _index_findings(tmp_path: Path, files: dict[str, object]) -> list[str]:
+    _write(tmp_path, files)
+    return [finding.line() for finding in validate_bundle(tmp_path) if finding.code.startswith("E_INDEX_")]
+
+
+def test_root_index_okf_version_passes(tmp_path):
+    assert _index_findings(tmp_path, {"index.md": "---\nokf_version: '0.2'\n---\n# Index\n"}) == []
+
+
+def test_root_index_extra_key_fails_naming_it(tmp_path):
+    assert _index_findings(tmp_path, {"index.md": "---\nokf_version: '0.2'\ntitle: X\n---\n# Index\n"}) == [
+        "ERROR E_INDEX_FRONTMATTER index.md: root index.md frontmatter may hold only okf_version; found: okf_version, title"
+    ]
+
+
+def test_root_index_frontmatter_that_does_not_parse(tmp_path):
+    assert _index_findings(tmp_path, {"index.md": "---\n- a list\n---\n# Index\n"}) == [
+        "ERROR E_INDEX_FRONTMATTER index.md: index.md frontmatter does not parse as a YAML mapping"
+    ]
+    assert _index_findings(tmp_path, {"index.md": "---\nkey: [unclosed\n---\n# Index\n"}) == [
+        "ERROR E_INDEX_FRONTMATTER index.md: index.md frontmatter does not parse as a YAML mapping"
+    ]
+
+
+def test_subdirectory_index_frontmatter_fails(tmp_path):
+    assert _index_findings(tmp_path, {"sub/index.md": "---\nokf_version: '0.2'\n---\n# Sub\n"}) == [
+        "ERROR E_INDEX_FRONTMATTER sub/index.md: index.md frontmatter is allowed only at the bundle root, and only for okf_version"
+    ]
+
+
+def test_unclosed_dashes_are_not_frontmatter(tmp_path):
+    assert _index_findings(tmp_path, {"sub/index.md": "---\n# Sub\n"}) == []
+
+
+def test_index_without_heading_fails(tmp_path):
+    assert _index_findings(tmp_path, {"index.md": "Just prose.\n* [A](a.md)\n"}) == [
+        "ERROR E_INDEX_STRUCTURE index.md: index.md has no section heading; group entries under a # heading (OKF v0.2 §8)"
+    ]
+
+
+def test_entry_before_first_heading_fails(tmp_path):
+    assert _index_findings(tmp_path, {"index.md": "- [A](a.md)\n# Index\n"}) == [
+        "ERROR E_INDEX_STRUCTURE index.md: index entry comes before the first heading: - [A](a.md)"
+    ]
+
+
+def test_entries_in_fences_and_comments_before_heading_are_ignored(tmp_path):
+    text = (
+        "```\n* [A](a.md)\n```\n"
+        "<!-- * [B](b.md) -->\n"
+        "<!--\n* [C](c.md)\n-->\n"
+        "<!-- OKF:INDEX:BEGIN -->\n"
+        "# Index\n\n* [A](a.md)\n"
+    )
+    assert _index_findings(tmp_path, {"index.md": text}) == []
+
+
+def test_broken_entry_link_under_heading_fails(tmp_path):
+    assert _index_findings(tmp_path, {"index.md": "# Index\n\n* [Broken(x.md)\n"}) == [
+        "ERROR E_INDEX_STRUCTURE index.md: index entry does not start with a [title](link): * [Broken(x.md)"
+    ]
+
+
+def test_long_entry_line_is_cut(tmp_path):
+    line = "* [" + "x" * 100
+    findings = _index_findings(tmp_path, {"index.md": f"# Index\n{line}\n"})
+    assert findings == [f"ERROR E_INDEX_STRUCTURE index.md: index entry does not start with a [title](link): {line[:80]}"]
+
+
+def test_prose_indented_items_and_empty_listing_pass(tmp_path):
+    text = (
+        "# Index\n\nSome prose about the bundle.\n\n"
+        "## Empty section\n\n"
+        "## Concepts\n\n* [A](a.md) - a note\n  * [nested broken(x\n* [B](b.md \"Title\")\n"
+    )
+    assert _index_findings(tmp_path, {"index.md": text}) == []
+    assert _index_findings(tmp_path, {"index.md": "# Index\n"}) == []
+
+
+def test_unreadable_index_is_reported(tmp_path):
+    (tmp_path / "index.md").write_bytes(b"# Index\n\xff\n")
+    findings = validate_bundle(tmp_path)
+    assert [(f.code, f.path) for f in findings] == [("E_ENCODING", "index.md")]
+
+
+def _fixture_bundles() -> list[Path]:
+    root = Path(__file__).parent / "fixtures"
+    return sorted(path for path in root.iterdir() if path.is_dir())
+
+
+TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "repo"
+
+
+@pytest.mark.parametrize("bundle", [*_fixture_bundles(), TEMPLATE], ids=lambda path: path.name)
+def test_fixture_and_template_indexes_conform(bundle, tmp_path, scripts_dir):
+    copy = tmp_path / "bundle"
+    shutil.copytree(bundle, copy)
+    result = _okf_validate(scripts_dir, copy)
+    index_lines = [line for line in result.stdout.splitlines() if " E_INDEX_" in line]
+    assert index_lines == []

@@ -79,13 +79,18 @@ class SearchResult:
     skipped_files: int = 0  # walk errors in the index
 
 
-def fts_match(query: str) -> str | None:
-    """Quote each word as an FTS5 string, drop stopwords unless that leaves none, join with OR (D8)."""
+def query_terms(query: str) -> list[str]:
+    """The query's words with stopwords dropped, unless that leaves none (D8)."""
     terms = re.findall(r"\w+", query)
+    return [term for term in terms if term.lower() not in STOPWORDS] or terms
+
+
+def fts_match(query: str) -> str | None:
+    """Quote each query term as an FTS5 string and join with OR; None when the query has no word."""
+    terms = query_terms(query)
     if not terms:
         return None
-    kept = [term for term in terms if term.lower() not in STOPWORDS] or terms
-    return " OR ".join('"' + term.replace('"', '""') + '"' for term in kept)
+    return " OR ".join('"' + term.replace('"', '""') + '"' for term in terms)
 
 
 def navigation_text(bundle_root: Path) -> str:

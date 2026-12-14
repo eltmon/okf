@@ -1,6 +1,6 @@
 ---
 name: okf
-description: Maintain a project knowledge wiki in Open Knowledge Format with /okf init, upgrade-bundle, source add, ingest, open, author, convert, sync, study, retro, extract, context, eval, validate, lint, and embed.
+description: Maintain a project knowledge wiki in Open Knowledge Format with /okf init, upgrade-bundle, source add, ingest, open, author, convert, sync, study, retro, extract, context, eval, validate, lint, review, verify, and embed.
 triggers:
   - /okf
   - okf
@@ -19,7 +19,7 @@ allowed-tools:
 
 Use this skill when the user asks to create, maintain, validate, search, or update a project knowledge bundle in Open Knowledge Format (OKF).
 
-The bundle is the source of truth. Keep changes small, cited, and PR-gated. Deterministic scripts validate conformance; LLM passes may suggest or draft knowledge, but they never replace the gate.
+The bundle is the source of truth. Keep changes small and cited. Agents write drafts; a person promotes them with `okf.py verify`. Each write op ends with one commit made by `okf.py commit` in the bundle's `write_mode` (see `references/trust.md`). Deterministic scripts validate conformance; LLM passes may suggest or draft knowledge, but they never replace the gate.
 
 ## Command Table
 
@@ -30,16 +30,18 @@ The bundle is the source of truth. Keep changes small, cited, and PR-gated. Dete
 | `/okf source add <url\|file\|->` | Capture a source verbatim into `references/` with its outcome (`okf.py source add`). | `templates/source.md`, `references/ops/ingest.md` |
 | `/okf ingest <source…> [--batch]` | Capture sources, then compile the wiki pages they touch (Karpathy ingest). | `references/ops/ingest.md` |
 | `/okf open [--native] [--no-install] [--no-browser]` | Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`. | `references/overdeck.md` |
-| `/okf author "<topic>"` | Write or refresh one focused concept. | `templates/concept.md`, `references/taxonomy.md`, `references/model-bridges.md` |
+| `/okf author "<topic>"` | Write or refresh one focused concept. | `references/ops/author.md`, `templates/concept.md`, `references/taxonomy.md`, `references/model-bridges.md` |
 | `/okf convert <path>` | Convert existing docs into OKF concepts without deleting originals. | `references/conversion.md` |
-| `/okf sync [--topic "<focus>"]` | Update concepts from code or documentation changes. | `references/workflow.md`, `references/model-bridges.md` |
-| `/okf study "<focus>"` | Pre-feature pass that documents current behavior for a topic. | `references/workflow.md`, `references/taxonomy.md`, `references/model-bridges.md` |
-| `/okf retro` | Post-implementation pass that captures what would have helped. | `references/workflow.md`, `references/model-bridges.md` |
+| `/okf sync [--topic "<focus>"]` | Rewrite the concepts whose cited code or sources changed (`okf.py sync --plan`). | `references/ops/sync.md`, `references/workflow.md`, `references/model-bridges.md` |
+| `/okf study "<focus>"` | Pre-feature pass that documents current behavior for a topic. | `references/ops/study.md`, `references/taxonomy.md`, `references/model-bridges.md` |
+| `/okf retro` | Post-implementation pass that captures what would have helped. | `references/ops/retro.md`, `references/overdeck.md`, `references/model-bridges.md` |
 | `/okf extract "<query>" [--budget <tokens>]` | Return ranked concepts as cited evidence within a token budget; the index refreshes itself. | `references/spec.md` |
 | `/okf context [--budget <tokens>]` | Print a budgeted bundle digest for automatic agent context. | `references/hosts/` |
 | `/okf eval` | Measure retrieval recall@k on golden questions from `.okf/config.yml`. | `references/conformance.md` |
 | `/okf validate` | Check OKF v0.2 conformance (exit 0 or 2). | `references/conformance.md` |
 | `/okf lint` | Run deterministic house checks (`--gate`, `--base <ref>`), then the optional semantic patrol. | `references/conformance.md`, `references/lint-prompt.md` |
+| `/okf review` | List drafts, contested, stale, failed-source and changed-evidence pages for a person (`okf.py review`). | `references/trust.md` |
+| `/okf verify <concept…> --by human:<id>` | Record a person's review of pages; only a person runs it. | `references/trust.md` |
 | `/okf embed [--profile <name>] [--init]` | Opt in to embeddings (`--init`) and update shareable embedding shards. | `references/okf-embeddings.md` |
 | `/okf publish --out <dir> [--check]` | Build a public static site from public concepts, with redaction. | `references/publish.md` |
 
@@ -63,6 +65,15 @@ When answering from a bundle or preparing prompt context:
 3. answer only from loaded concepts.
 4. cite concept IDs for every project-specific claim, or a section address (concept-id#section-id) when one section supports it.
 5. never invent missing knowledge. If the bundle does not contain the answer, say what is missing and suggest `/okf study "<focus>"` or `/okf author "<topic>"`.
+
+## Trust Rules
+
+- Never write `verified` into a page by hand.
+- Never run `okf.py verify` unless the user asks, and never with an agent actor posing as `human:`.
+- Write every LLM-generated page as `status: draft` with `generated: {by: <harness>/<model>, at: <now>}`.
+- When sources disagree, keep both sides under `contested` and resolve them only with a written note; see `references/trust.md`.
+- End every write op with `okf.py commit <op> "<summary>"`; it follows the bundle's `write_mode` (`direct`, `branch` or `pr`).
+- Treat `okf.py review` and the lint trust codes (`L_STALE`, `L_DRAFT_AGE`, `L_CONTESTED`, `L_COVERAGE_QUIET`, `L_EVIDENCE_CHANGED`) as a to-do list for a person.
 
 ## Model Selection
 
@@ -137,22 +148,20 @@ Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the r
 - Resolve the bundle from `.okf.yml`; under Overdeck, the canonical resolver also honors the project's `knowledge_repo` setting.
 - When `pan` is available, delegate to `pan knowledge open` and pass through `--no-install` and `--no-browser`.
 - By default, an explicit open request progressively installs the separately licensed GPL-3.0 `@inkeep/open-knowledge` program. `--no-install` requires an existing `ok` binary instead.
-- The viewer is an arm's-length subprocess served over HTTP. Overdeck launches it against a disposable snapshot, reuses healthy lock-reported processes, and never lets viewer edits touch the canonical PR-gated bundle.
+- The viewer is an arm's-length subprocess served over HTTP. Overdeck launches it against a disposable snapshot, reuses healthy lock-reported processes, and never lets viewer edits touch the canonical bundle.
 - Never import, require, or bundle `@inkeep/open-knowledge` into the portable OKF scripts or Overdeck packages.
 - `--native` opens the read-only standalone viewer, which needs no install and no Node.js 24: with pan available, run `pan knowledge open --native` (pass `--no-browser` through); without pan, run `npx @overdeck/okf <bundle path>`, which needs Node.js 22+.
 - Offer `--native` as the no-install option whenever the OpenKnowledge viewer is not installed.
 
 ## `/okf author "<topic>"`
 
-Write or update one concept for one idea.
+Write or update one concept for one idea. Follow `references/ops/author.md`.
 
 - Infer exactly one concept ID and one concept type from `references/taxonomy.md`; confirm when the type or path is ambiguous.
 - Use `templates/concept.md` and let the skill manage frontmatter. Include `type`, `title`, `description`, `tags`, `sources`, `generated` and `status: draft`; quote a source only with its exact words in a footnote.
-- Preserve unknown frontmatter keys on updates.
-- Give a heading an explicit section ID ({#section-id}) when something outside the bundle cites it, and never change or remove an existing section ID; see references/sections.md.
-- Add relative or bundle-root links only when they point to real concepts or clearly planned knowledge.
-- When the bundle has a reading path (wiki/toc.md or toc.md), add the new concept to it: to .okf/reading-path.yml then okf.py reindex, or as an entry in the toc.
-- Run `reindex.py`, append a dated `log.md` entry, then run `validate.py --strict` before offering the change.
+- Preserve unknown frontmatter keys and existing section IDs ({#section-id}) on updates; see references/sections.md.
+- When the bundle has a reading path (wiki/toc.md or toc.md), add the new concept to it.
+- Finish with `okf.py reindex`, `log`, `validate`, `lint` and `okf.py commit author "<summary>"`.
 
 ## `/okf convert <path>`
 
@@ -164,42 +173,36 @@ Convert existing docs into OKF without destructive edits.
 - Never delete or rename a README or source document.
 - Preserve citations and convert wiki-style links where possible.
 - For a Karpathy wiki (index.md, log.md, wiki/ and wiki/toc.md), follow the Karpathy Wikis steps in references/conversion.md: the reading path becomes a type: Guide concept titled Reading path, index.md keeps its "Start here" line above the index markers, raw/ is ignored, and the assets folder and diagrams.yaml stay beside the pages.
-- After confirmed edits, run `reindex.py` and `validate.py --strict`, then `okf.py lint`.
+- After confirmed edits, run `reindex.py` and `validate.py --strict`, then `okf.py lint`, then `okf.py commit convert "<summary>"`.
 
 ## `/okf sync [--topic "<focus>"]`
 
-Update the bundle from code or documentation diffs.
+Rewrite the concepts whose evidence changed. Follow `references/ops/sync.md`.
 
-- Derive the change range from the last `log.md` entry, PR base, or user-specified diff.
-- Create a knowledge-repo branch first; never write directly to the default branch.
-- Map changed files and symbols to affected concepts by tags, concept IDs, links, and `okf.py extract` results.
-- Use `--topic "<focus>"` to restrict the candidate set by matching tags and search results; preserve non-matching concepts byte-identically.
-- Update affected concepts, append exactly one dated `log.md` entry for the pass, regenerate indexes with `reindex.py`, and run `validate.py --strict`.
-- Open the knowledge PR with `gh pr create`; do not push a direct default-branch update.
-- If validation fails, fix the bundle before opening the PR.
+- Start from `python3 <okf-skill-dir>/scripts/okf.py sync --plan --json`: it lists concepts whose cited `repo:<path>@<sha>` code changed since that commit, and concepts citing a Source re-captured after they were written. Exit 2 means the code repository cannot be reached; report `code_repo.detail` and stop.
+- Use `--topic "<focus>"` to restrict the candidate set by tag or concept ID segment; preserve non-matching concepts byte-identically.
+- Rewrite each candidate from all of its sources and re-pin each `repo:` citation to the current commit.
+- Append exactly one `log.md` entry for the pass, then finish with `okf.py reindex`, `validate`, `lint` and `okf.py commit sync "<summary>"`.
 
 ## `/okf study "<focus>"`
 
-Document what the current codebase does before a feature starts.
+Document what the current codebase does before a feature starts. Follow `references/ops/study.md`.
 
 - Kebab-case the focus and tag produced concepts with it, for example `overtime-calculations`.
-- Enumerate relevant code, tests, and docs before writing.
+- Enumerate relevant code, tests, and docs before writing, and cite each file as `repo:<path>@<sha>` at the code repository's HEAD.
 - Create or refresh one concept per idea that describes current behavior, invariants, and important decisions.
 - Re-running study on unchanged evidence updates existing matching concepts in place; do not create duplicate concept files.
-- Cite files, tests, docs, or commands used as evidence.
-- Run `reindex.py`, append one dated `log.md` entry, run `validate.py --strict`, and open a knowledge-repo PR rather than mutating protected branches directly.
+- Finish with `okf.py reindex`, `log`, `validate`, `lint` and `okf.py commit study "<summary>"`.
 
 ## `/okf retro`
 
-Capture knowledge after implementation.
+Capture knowledge after implementation. Follow `references/ops/retro.md`.
 
-- Review the diff and available session context.
-- Ask: what would have made this work easier if documented before the session?
-- File those answers as focused concepts with citations to decisions, diffs, transcripts, or observations.
+- Ask: what would have made this work easier if documented before the session? File the answers as focused concepts citing decisions, diffs and `repo:` evidence.
 - Detect Overdeck only by checking whether `pan` is on `PATH` and responds; never import Overdeck code.
 - With Overdeck present, mine issue observations with `pan memory search --issue <id> ... --json`.
 - Without Overdeck, use `git diff` plus current transcript/session context as feedstock.
-- Create or update concepts on a knowledge-repo branch, run `reindex.py` and `validate.py --strict`, then open a PR.
+- Finish with `okf.py reindex`, `log`, `validate`, `lint` and `okf.py commit retro "<summary>"`.
 
 ## `/okf extract "<query>" [--budget <tokens>]`
 
@@ -255,7 +258,8 @@ Check OKF v0.2 conformance with `python3 scripts/okf.py validate`.
 
 First run the deterministic pass: `python3 scripts/okf.py lint [--gate] [--base <ref>]`.
 
-- It reports descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, the source checks (captured Sources, footnote quotes, unsourced concepts), the reading path (L_PATH_*) and diagrams (L_DIAGRAM_*); see references/reading-path.md and references/diagrams.md, as `L_*` findings. They are advisory unless their code is gated.
+- It reports descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, the source checks (captured Sources, footnote quotes, unsourced concepts), the reading path (L_PATH_*), diagrams (L_DIAGRAM_*) and trust (L_STALE, L_DRAFT_AGE, L_CONTESTED, L_COVERAGE_QUIET, L_EVIDENCE_CHANGED); see references/reading-path.md, references/diagrams.md and references/trust.md, as `L_*` findings. They are advisory unless their code is gated.
+- Time checks read now from `OKF_NOW` when it is set (an ISO 8601 instant, for reproducible runs); `L_EVIDENCE_CHANGED` needs the code checkout from `.okf/config.yml` `code_repo` or `OKF_CODE_REPO`, and prints a `note -` line on stderr when it cannot be reached.
 - `--gate` exits 2 only for codes in `.okf/config.yml` `lint.gate` (default: the section ID and inbound codes). `--base <ref>` reports only findings that are new since the merge base.
 - See `references/conformance.md` for the codes and `references/sections.md` for section IDs and inbound references.
 
@@ -264,6 +268,22 @@ Then run the optional semantic patrol.
 - Use `references/lint-prompt.md` as the prompt fixture.
 - Surface contradictions, staleness, orphans, and oversized-concept split candidates from embedding `max_tokens`.
 - Report semantic findings as advisory only; the semantic patrol never gates merges and writes nothing without explicit confirmation.
+
+## `/okf review`
+
+List what awaits a person: `python3 <okf-skill-dir>/scripts/okf.py review [--json]`.
+
+- It prints five groups, each sorted by concept ID: drafts (who generated each, when, its age and trust tier), contested concepts, stale concepts, failed Sources, and concepts whose `repo:` evidence changed.
+- It writes nothing. Show the list to the user; a person reviews each page.
+- Exit 0 when every group is empty (`ok - nothing to review`), 1 otherwise.
+
+## `/okf verify <concept…> --by human:<id>`
+
+Record that a person checked pages: `python3 <okf-skill-dir>/scripts/okf.py verify <concept…> --by human:<id>`.
+
+- Only a person runs it, and only when they ask. Never run it on your own initiative, and never pass a `human:` actor for an agent.
+- It appends `{by, at}` to each page's `verified` list and sets an existing `status` to `stable` (a deprecated page keeps its status), changing no other byte, and adds one `log.md` line.
+- It never commits; the person commits with `okf.py commit verify "<summary>"`. See `references/trust.md`.
 
 ## `/okf embed [--profile <name>] [--init]`
 

@@ -69,6 +69,11 @@ When the bundle has `.okf/scripts/`, validate also prints `warning - …` on std
 | `L_DIAGRAM_NO_ALT` | a diagram embedding has no alt text | no |
 | `L_DIAGRAM_NO_CAPTION` | a diagram embedding has no cited caption | no |
 | `L_DIAGRAM_STALE` | a diagram's source version differs from the artifact's live version | no |
+| `L_STALE` | a concept is past its stale_after instant | no |
+| `L_DRAFT_AGE` | a draft is older than trust.draft_age_days | no |
+| `L_CONTESTED` | a concept has a contested claim | no |
+| `L_COVERAGE_QUIET` | a coverage topic has no concept or no recent update | no |
+| `L_EVIDENCE_CHANGED` | a cited `repo:<path>@<sha>` changed in the code repo since that commit | no |
 
 Rules:
 
@@ -104,7 +109,7 @@ lint:
   oversized_tokens: 6000
 ```
 
-Lint refuses to run with an invalid config: a config that does not parse, `lint` that is not a mapping, `lint.gate` that is not a list of strings or names an unknown code, or `lint.oversized_tokens` that is not a positive integer. Each problem prints as `ERROR E_CONFIG_INVALID .okf/config.yml: <problem>` on stderr, and lint exits 2.
+Lint refuses to run with an invalid config: a config that does not parse, `lint` that is not a mapping, `lint.gate` that is not a list of strings or names an unknown code, `lint.oversized_tokens` that is not a positive integer, or a `trust`, `coverage` or `code_repo` value of the wrong shape. Each problem prints as `ERROR E_CONFIG_INVALID .okf/config.yml: <problem>` on stderr, and lint exits 2.
 
 `okf.py eval` refuses to run the same way when the config does not parse, has no `eval` key or no questions, `eval` is neither a list nor a mapping, a question is not a mapping, `q` is not a non-empty string, `expect` is not a non-empty list of concept IDs, `k` or `eval.k` is not a positive integer, or `eval.threshold` is not a number from 0 to 1.
 
@@ -127,6 +132,10 @@ A command error stops a command before it produces findings. It prints as `ERROR
 | `E_INIT_FAILED` | okf.py init cannot scaffold the bundle or write the pointer |
 | `E_UPGRADE_FAILED` | okf.py upgrade-bundle cannot vendor the scripts into the bundle |
 | `E_SOURCE_FAILED` | okf.py source add cannot read an input or write the Source |
+| `E_NOW_INVALID` | OKF_NOW is not an ISO 8601 instant |
+| `E_SYNC_FAILED` | okf.py sync was run without --plan |
+| `E_VERIFY_FAILED` | okf.py verify cannot resolve a concept or write its frontmatter |
+| `E_COMMIT_FAILED` | okf.py commit cannot make the commit, branch or pull request |
 
 ## Deprecated scripts
 

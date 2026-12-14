@@ -13,7 +13,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-COMMANDS = ["init", "upgrade-bundle", "source add", "ingest", "author", "convert", "sync", "study", "retro", "extract", "context", "eval", "validate", "lint", "embed", "publish"]
+COMMANDS = ["init", "upgrade-bundle", "source add", "ingest", "author", "convert", "sync", "study", "retro", "extract", "context", "eval", "validate", "lint", "review", "verify", "embed", "publish"]
 
 CHECKS = [
     *[("SKILL.md", f"^## `/okf {command}", f"SKILL.md documents /okf {command}") for command in COMMANDS],
@@ -23,6 +23,20 @@ CHECKS = [
     ('SKILL.md', 'cite concept IDs', 'reading rule: cite concept IDs'),
     ('SKILL.md', 'never invent missing knowledge', 'reading rule: never invent'),
     ('references/spec.md', '0b87c52c6ef999286c745e19998fdfcd03d5dbee', 'spec includes upstream source commit SHA'),
+    ('SKILL.md', r'^## Trust Rules$', 'SKILL.md has the trust rules'),
+    ('SKILL.md', r'references/ops/sync\.md', 'sync points to its playbook'),
+    ('SKILL.md', r'okf\.py commit', 'SKILL.md ends write ops with okf.py commit'),
+    ('references/workflow.md', r'okf\.py sync --plan', 'workflow sync starts from okf.py sync --plan'),
+    ('references/workflow.md', r'okf\.py commit sync', 'workflow sync ends with okf.py commit sync'),
+    ('references/overdeck.md', r'^## Write Boundary$', 'overdeck retro states the write boundary'),
+    ('README.md', r'^### Review$', 'README describes review'),
+    ('references/trust.md', r'^## Write modes and okf\.py commit$', 'trust doc describes write modes and okf.py commit'),
+    ('references/trust.md', r'^## Code evidence$', 'trust doc describes code evidence'),
+    ('references/trust.md', 'OKF_NOW', 'trust doc names the OKF_NOW clock'),
+    ('references/trust.md', 'Okf-Op:', 'trust doc names the Okf-Op trailer'),
+    ('references/trust.md', 'resolved by a written note, never by recency', 'contested claims are resolved by a note, not recency'),
+    ('templates/repo/.okf/config.yml', r'^# code_repo:', 'config template shows a commented code_repo'),
+    ('templates/repo/.okf/config.yml', r'okf\.py commit', 'config template ties write_mode to okf.py commit'),
     ('references/spec.md', r'^\*\*Version 0\.2\*\*$', 'spec is OKF v0.2'),
     ('NOTICE', 'https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/0b87c52c6ef999286c745e19998fdfcd03d5dbee/SPEC.md', 'NOTICE names the vendored v0.2 spec'),
     ('references/spec.md', 'Apache-2.0', 'spec includes Apache-2.0 attribution'),
@@ -59,15 +73,12 @@ CHECKS = [
     ('references/model-bridges.md', 'Auth: \\[auth-step\\]', 'model bridge error names auth step'),
     ('references/model-bridges.md', 'pan knowledge --model <model>` bypasses this portable ladder', 'model bridges document Overdeck routing bypass'),
     ('SKILL.md', 'pan knowledge --model <model>` bypasses this portable ladder', 'SKILL.md documents Overdeck routing bypass'),
-    ('SKILL.md', 'Open the knowledge PR with `gh pr create`', 'sync opens PR through gh'),
     ('SKILL.md', 'validate.py --strict', 'sync runs strict validation'),
     ('SKILL.md', 'preserve non-matching concepts byte-identically', 'sync topic preserves non-matching concepts'),
     ('references/workflow.md', 'Append exactly one dated `log.md` entry', 'workflow sync appends one dated log entry'),
     ('references/workflow.md', 'Run `reindex.py`', 'workflow sync regenerates index'),
-    ('references/workflow.md', 'never pushes directly to the default branch', 'workflow sync is PR-gated'),
     ('SKILL.md', 'Infer exactly one concept ID and one concept type', 'author infers one concept and type'),
     ('SKILL.md', 'Include `type`, `title`, `description`, `tags`, `sources`, `generated`', 'author requires v0.2 frontmatter'),
-    ('SKILL.md', 'Run `reindex.py`, append a dated `log.md` entry, then run `validate.py --strict`', 'author reindexes logs and validates'),
     ('SKILL.md', 'dry-run conversion plan', 'convert starts with dry-run plan'),
     ('SKILL.md', 'Apply renames only after explicit confirmation', 'convert gates renames on confirmation'),
     ('SKILL.md', 'Never delete or rename a README', 'convert preserves README files'),
@@ -79,12 +90,10 @@ CHECKS = [
     ('SKILL.md', 'Without Overdeck, use `git diff` plus current transcript/session context', 'retro has standalone fallback'),
     ('references/overdeck.md', 'Concepts created from them must cite the recorded decision', 'overdeck retro cites recorded decisions'),
     ('references/overdeck.md', 'The fallback path must still create validating concepts', 'overdeck fallback validates without pan'),
-    ('references/overdeck.md', 'opens a PR', 'overdeck retro is PR-gated'),
     ('SKILL.md', 'tag produced concepts with it, for example `overtime-calculations`', 'study tags concepts with kebab focus'),
     ('SKILL.md', 'Enumerate relevant code, tests, and docs before writing', 'study enumerates codebase evidence'),
     ('SKILL.md', 'one concept per idea', 'study writes one concept per idea'),
     ('SKILL.md', 'updates existing matching concepts in place', 'study rerun avoids duplicates'),
-    ('SKILL.md', 'open a knowledge-repo PR', 'study is PR-gated'),
     ('SKILL.md', 'Default target: a peer directory named `../<project>-knowledge`', 'init defaults to peer directory'),
     ('SKILL.md', 'Write `.okf.yml` at the code repo root', 'init writes pointer file'),
     ('SKILL.md', 'Add exactly one discovery line', 'init de-duplicates discovery line'),
@@ -179,6 +188,9 @@ CODE_SOURCES = [
     "scripts/okf/lint.py",
     "scripts/okf/reading_path.py",
     "scripts/okf/diagrams.py",
+    "scripts/okf/trust.py",
+    "scripts/okf/coverage.py",
+    "scripts/okf/code_evidence.py",
     "scripts/okf/gitbase.py",
     "scripts/okf/walk.py",
     "scripts/okf/cli.py",
@@ -190,6 +202,13 @@ CODE_SOURCES = [
     "scripts/okf/commands/context.py",
     "scripts/okf/sources.py",
     "scripts/okf/commands/source.py",
+    "scripts/okf/commands/sync.py",
+    "scripts/okf/commands/verify.py",
+    "scripts/okf/verify.py",
+    "scripts/okf/commit.py",
+    "scripts/okf/commands/commit.py",
+    "scripts/okf/review.py",
+    "scripts/okf/commands/review.py",
 ]
 
 
@@ -207,4 +226,13 @@ def test_conformance_doc_lists_exactly_emitted_codes():
 
 def test_no_index_guided_tier_documented():
     offenders = [relative for relative in ("SKILL.md", "README.md", "docs/USAGE.md") if "index-guided" in _read(relative)]
+    assert offenders == []
+
+
+PR_GATE_WORDING = ("PR-gated", "never write directly to the default branch", "Open the knowledge PR")
+
+
+def test_no_doc_requires_a_pr_per_write():
+    paths = ["SKILL.md", "README.md", "docs/USAGE.md", *sorted(p.relative_to(REPO_ROOT).as_posix() for p in (REPO_ROOT / "references").glob("*.md"))]
+    offenders = [(path, phrase) for path in paths for phrase in PR_GATE_WORDING if phrase in _read(path)]
     assert offenders == []

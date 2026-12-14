@@ -65,7 +65,7 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
    /okf retro
    ```
 
-5. Check conformance and run the gated house checks before opening or merging the knowledge PR:
+5. Check conformance and run the gated house checks before committing with `okf.py commit`:
 
    ```bash
    /okf validate
@@ -83,7 +83,7 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 | `/okf open [--native] [--no-install] [--no-browser]` | Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`. |
 | `/okf author "<topic>"` | Write or update one concept for one idea. |
 | `/okf convert <path>` | Convert existing docs into OKF without destructive edits. |
-| `/okf sync [--topic "<focus>"]` | Update concepts from code or documentation diffs. |
+| `/okf sync [--topic "<focus>"]` | Rewrite the concepts whose cited code or sources changed. |
 | `/okf study "<focus>"` | Pre-feature pass that documents current behavior. |
 | `/okf retro` | Post-implementation pass that captures rediscovered knowledge. |
 | `/okf extract "<query>" [--budget <tokens>]` | Return ranked concepts as cited evidence within a token budget. |
@@ -91,6 +91,8 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 | `/okf eval` | Measure retrieval recall@k on golden questions from `.okf/config.yml`. |
 | `/okf validate` | Check OKF v0.2 conformance (exit 0 or 2). |
 | `/okf lint` | Run deterministic house checks (`--gate`, `--base <ref>`), then the optional semantic patrol. |
+| `/okf review` | List what awaits a person: drafts, contested, stale, failed sources, changed evidence. |
+| `/okf verify <concept…> --by human:<id>` | Record a person's review of pages; only a person runs it. |
 | `/okf embed [--profile <name>] [--init]` | Opt in to embeddings and update the shareable shards. |
 | `/okf publish --out <dir> [--check]` | Build a public static site from public concepts, with redaction. |
 
@@ -144,11 +146,15 @@ Run `/okf ingest <url|file>`. `okf.py source add` stores the source verbatim in 
 
 ### Study, sync and retro
 
-Code is the other raw layer. Run `/okf study "<focus>"` before work to document current behavior, `/okf sync [--topic "<focus>"]` after code or docs change, and `/okf retro` after implementation to file what would have helped.
+Code is the other raw layer. Run `/okf study "<focus>"` before work to document current behavior, `/okf sync [--topic "<focus>"]` after code or docs change, and `/okf retro` after implementation to file what would have helped. Study cites code as `repo:<path>@<sha>`, so `okf.py lint` reports `L_EVIDENCE_CHANGED` when that file changes and `okf.py sync --plan` lists the concepts to rewrite.
 
 ### Check
 
-Every pass ends with `okf.py reindex`, a dated `log.md` entry, `okf.py validate` and `okf.py lint`.
+Every pass ends with `okf.py reindex`, a dated `log.md` entry, `okf.py validate`, `okf.py lint` and one commit made by `okf.py commit <op> "<summary>"`.
+
+### Review
+
+Agents write every page as a draft (`status: draft`, with `generated.by` naming the harness and model). `okf.py review` lists what awaits a person: drafts, contested claims, stale pages, failed sources and changed code evidence. A person reads a page and promotes it with `okf.py verify <concept> --by human:<id>`; agents never run it on their own. `.okf/config.yml` `write_mode` decides where `okf.py commit` puts each write op: `direct` commits on the current branch, `branch` commits on a new `okf/<op>-<date>` branch, and `pr` also pushes it and opens a pull request. `okf.py doctor` warns when `direct` would hit a protected branch. See [references/trust.md](references/trust.md).
 
 ## Publishing a bundle
 

@@ -21,7 +21,7 @@ State facts as facts. Put attribution in `sources`, not in the prose. Hedge in p
 
 ## Coverage topics {#coverage-topics}
 
-List the topics this bundle must cover, one per line. `okf.py lint` will use this list to report topics with no concept.
+List the topics this bundle must cover, one bullet each (`- billing`). `okf.py lint` reports a topic with no concept, or with no update in `coverage.quiet_days` days (default 90), as `L_COVERAGE_QUIET`.
 
 ## Visibility {#visibility}
 

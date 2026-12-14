@@ -1,6 +1,6 @@
 # OKF Workflow
 
-Write modes (direct, branch, pull request) arrive with OKF-6. Until then, review knowledge changes as ordinary commits or pull requests in the bundle repository, and let CI run the deterministic checks.
+Write modes: `.okf/config.yml` `write_mode` is `direct` (default), `branch` or `pr`; every write op ends with `okf.py commit <op>`. See [trust.md](trust.md).
 
 ## Bundle Layout
 
@@ -74,6 +74,9 @@ python3 <okf skill>/scripts/okf.py upgrade-bundle --bundle <bundle>
 ## Branches And Gates
 
 - Keep the knowledge bundle in its own repo by default.
+- Every write op ends with one `okf.py commit <op> "<summary>"`. `write_mode: direct` commits on the current branch and never pushes; `branch` commits on a new `okf/<op>-<date>` branch; `pr` also pushes that branch and opens a pull request with `gh pr create`.
+- Agents write drafts. A person runs `okf.py review` and promotes pages with `okf.py verify <concept> --by human:<id>`.
+- `okf.py doctor` reports whether GitHub protects the default branch. When it does and `write_mode` is `direct`, its `trust.advice` says to switch to `branch` or `pr`, and `okf.py commit` refuses before committing.
 - Run `okf.py validate` and `okf.py lint --gate` in CI.
 - Use CODEOWNERS or repository branch protection when available.
 - `okf.py reindex` regenerates the marker-delimited `index.md` sections.
@@ -81,25 +84,23 @@ python3 <okf skill>/scripts/okf.py upgrade-bundle --bundle <bundle>
 ## Loop Timing
 
 - `study`: before planning or implementing a feature.
-- `sync`: during normal maintenance or before a knowledge PR.
+- `sync`: during normal maintenance, or when `okf.py lint` reports `L_EVIDENCE_CHANGED`.
 - `retro`: after implementation or merge.
 - `extract`: before prompt augmentation or handoff.
 
 ## Sync Pass
 
-`/okf sync [--topic "<focus>"]` is the diff-driven maintenance loop.
+`/okf sync [--topic "<focus>"]` rewrites the concepts whose evidence changed. The playbook is [ops/sync.md](ops/sync.md).
 
-1. Resolve the bundle and create a new branch in the knowledge repo.
-2. Determine the code/doc change range from the latest relevant `log.md` entry, the PR base, or an explicit user-provided diff.
-3. Map changes to concepts by path references, tags, concept IDs, links, and `okf.py extract` results.
-4. If `--topic "<focus>"` is present, keep only concepts matching the focus by tag or search. Concepts outside that set must remain byte-identical.
-5. Update affected concepts with cited evidence.
-6. Append exactly one dated `log.md` entry for the sync pass.
-7. Run `reindex.py` so marker-delimited `index.md` sections reflect the updated concepts.
-8. Run `okf.py validate` and `okf.py lint --gate`.
-9. Open a knowledge PR with `gh pr create`.
+1. Run `okf.py sync --plan --json`. It lists the concepts whose cited `repo:<path>@<sha>` code changed since that commit, and the concepts citing a Source re-captured after they were generated. Exit 2 means the code repository cannot be reached, so the plan is incomplete.
+2. If `--topic "<focus>"` is present, keep only candidates matching the focus by tag or concept ID segment. Concepts outside that set must remain byte-identical.
+3. Rewrite each candidate from all of its sources, and re-pin each `repo:` citation to the current commit.
+4. Append exactly one dated `log.md` entry for the sync pass.
+5. Run `reindex.py` (or `okf.py reindex`) so marker-delimited `index.md` sections reflect the updated concepts.
+6. Run `okf.py validate` and `okf.py lint`.
+7. Run `okf.py commit sync "<summary>"`.
 
-Sync never pushes directly to the default branch. A failed validation run blocks the PR until the bundle is fixed.
+Sync commits through `okf.py commit sync`, so the bundle's `write_mode` decides whether it lands directly, on a branch, or as a pull request. A failed validation run blocks the commit until the bundle is fixed.
 
 ## Embeddings
 

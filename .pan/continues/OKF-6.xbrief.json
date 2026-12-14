@@ -1,0 +1,341 @@
+{
+  "version": "1",
+  "issueId": "OKF-6",
+  "created": "2026-12-14T22:15:51.918Z",
+  "updated": "2026-12-14T22:53:09.619Z",
+  "gitState": {},
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: Python project: tests are pytest files under tests/, not *.test.ts. This branch adds 2312 test lines across 23 files in tests/. The verify YAML list and bare-mapping round trip are in tests/test_verify.py (158cfc77c4); the playbook verify-rule lint is in tests/test_ops_playbooks.py (ea2e2b3b50). Full suite: 1143 passed, 1 skipped.",
+      "recordedAt": "2026-12-14T22:53:09.619Z"
+    }
+  ],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "trust-core": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:15:51.918Z",
+      "doneAt": "2026-12-14T22:17:00.346Z"
+    },
+    "trust-core.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:17:00.346Z"
+    },
+    "trust-core.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:17:00.346Z"
+    },
+    "trust-core.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:17:00.346Z"
+    },
+    "lint-trust-checks": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:17:05.368Z",
+      "doneAt": "2026-12-14T22:20:40.611Z"
+    },
+    "lint-trust-checks.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:20:40.611Z"
+    },
+    "lint-trust-checks.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:20:40.611Z"
+    },
+    "lint-trust-checks.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:20:40.611Z"
+    },
+    "lint-trust-checks.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:20:40.611Z"
+    },
+    "lint-coverage-quiet": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:20:47.587Z",
+      "doneAt": "2026-12-14T22:22:25.363Z"
+    },
+    "lint-coverage-quiet.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:22:25.363Z"
+    },
+    "lint-coverage-quiet.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:22:25.363Z"
+    },
+    "lint-coverage-quiet.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:22:25.363Z"
+    },
+    "lint-coverage-quiet.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:22:25.363Z"
+    },
+    "code-evidence-core": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:22:30.322Z",
+      "doneAt": "2026-12-14T22:24:53.610Z"
+    },
+    "code-evidence-core.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:24:53.610Z"
+    },
+    "code-evidence-core.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:24:53.610Z"
+    },
+    "code-evidence-core.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:24:53.610Z"
+    },
+    "code-evidence-core.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:24:53.610Z"
+    },
+    "lint-evidence-changed": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:24:58.516Z",
+      "doneAt": "2026-12-14T22:26:31.254Z"
+    },
+    "lint-evidence-changed.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:26:31.254Z"
+    },
+    "lint-evidence-changed.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:26:31.254Z"
+    },
+    "lint-evidence-changed.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:26:31.254Z"
+    },
+    "lint-evidence-changed.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:26:31.254Z"
+    },
+    "sync-plan-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:26:36.315Z",
+      "doneAt": "2026-12-14T22:27:51.010Z"
+    },
+    "sync-plan-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:27:51.010Z"
+    },
+    "sync-plan-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:27:51.010Z"
+    },
+    "sync-plan-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:27:51.010Z"
+    },
+    "sync-plan-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:27:51.010Z"
+    },
+    "verify-writer": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:28:24.325Z",
+      "doneAt": "2026-12-14T22:29:38.972Z"
+    },
+    "verify-writer.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:29:38.972Z"
+    },
+    "verify-writer.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:29:38.972Z"
+    },
+    "verify-writer.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:29:38.972Z"
+    },
+    "verify-writer.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:29:38.972Z"
+    },
+    "verify-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:32:38.830Z",
+      "doneAt": "2026-12-14T22:34:05.480Z"
+    },
+    "verify-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:34:05.480Z"
+    },
+    "verify-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:34:05.480Z"
+    },
+    "verify-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:34:05.480Z"
+    },
+    "verify-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:34:05.480Z"
+    },
+    "commit-protection": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:34:11.717Z",
+      "doneAt": "2026-12-14T22:35:09.469Z"
+    },
+    "commit-protection.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:35:09.469Z"
+    },
+    "commit-protection.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:35:09.469Z"
+    },
+    "commit-protection.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:35:09.469Z"
+    },
+    "commit-protection.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:35:09.469Z"
+    },
+    "commit-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:35:32.405Z",
+      "doneAt": "2026-12-14T22:37:48.327Z"
+    },
+    "commit-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:37:48.327Z"
+    },
+    "commit-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:37:48.327Z"
+    },
+    "commit-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:37:48.327Z"
+    },
+    "commit-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:37:48.327Z"
+    },
+    "commit-command.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:37:48.327Z"
+    },
+    "review-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:37:53.040Z",
+      "doneAt": "2026-12-14T22:40:10.230Z"
+    },
+    "review-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:40:10.230Z"
+    },
+    "review-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:40:10.230Z"
+    },
+    "review-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:40:10.230Z"
+    },
+    "review-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:40:10.230Z"
+    },
+    "doctor-trust": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:40:14.774Z",
+      "doneAt": "2026-12-14T22:41:50.205Z"
+    },
+    "doctor-trust.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:41:50.205Z"
+    },
+    "doctor-trust.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:41:50.205Z"
+    },
+    "doctor-trust.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:41:50.205Z"
+    },
+    "playbooks": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:41:55.290Z",
+      "doneAt": "2026-12-14T22:43:10.218Z"
+    },
+    "playbooks.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:43:10.218Z"
+    },
+    "playbooks.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:43:10.218Z"
+    },
+    "playbooks.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:43:10.218Z"
+    },
+    "playbooks.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:43:10.218Z"
+    },
+    "trust-doc": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:43:11.059Z",
+      "doneAt": "2026-12-14T22:44:25.545Z"
+    },
+    "trust-doc.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:44:25.545Z"
+    },
+    "trust-doc.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:44:25.545Z"
+    },
+    "trust-doc.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:44:25.545Z"
+    },
+    "skill-readme-docs": {
+      "status": "completed",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:44:26.378Z",
+      "doneAt": "2026-12-14T22:50:17.039Z"
+    },
+    "skill-readme-docs.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:50:17.039Z"
+    },
+    "skill-readme-docs.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:50:17.039Z"
+    },
+    "skill-readme-docs.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:50:17.039Z"
+    },
+    "skill-readme-docs.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:50:17.039Z"
+    }
+  }
+}

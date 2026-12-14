@@ -30,6 +30,16 @@ Each glob is matched with Python's `fnmatch.fnmatchcase` against the file's bund
 
 Symlinked directories are not followed. A file that does not parse is reported and skipped; it never stops a command.
 
+## `commit`
+
+Make one commit of the bundle directory only, with subject 'okf <op>: <summary>' and an 'Okf-Op: <op>' trailer. Every write playbook ends with it, and no other okf command commits. .okf/config.yml write_mode picks where the commit goes: direct (the default) commits on the current branch and never pushes, but refuses first when GitHub reports that branch as the protected default branch; branch commits on a new branch okf/<op>-<date> and switches back; pr does the same, pushes the branch and opens a pull request with gh. It refuses outside a git work tree, on a detached HEAD, and while okf.py validate reports errors. Nothing to commit prints 'ok - nothing to commit'. Exit 0 on success, 2 on any error.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `<op>` | yes | - | the write op: ingest, author, study, sync, retro, convert or verify |
+| `<summary>` | yes | - | one line, at most 200 characters, for the commit subject |
+
 ## `context`
 
 Print the evidence header, how to search with okf.py extract, the concepts that are not Sources, drafts or deprecated (one line each with its trust tier, in ID order) and the 5 newest log.md entries. The whole output stays within --budget estimated tokens when the budget covers the header. Files that do not parse are left out silently.
@@ -95,7 +105,7 @@ One of --dir, --local may be given.
 
 ## `lint`
 
-Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, captured Sources, footnote quotes, unsourced concepts, the reading path, diagrams). Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.
+Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, captured Sources, footnote quotes, unsourced concepts, the reading path, diagrams, staleness, draft age, contested claims, coverage topics, changed code evidence). OKF_NOW (an ISO 8601 instant) replaces the clock; OKF_CODE_REPO names the code checkout. Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.
 
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |
@@ -136,6 +146,15 @@ Regenerate the marker-delimited listing in the root index.md and in every direct
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
 
+## `review`
+
+List, each sorted by concept ID: every draft with who generated it, when and its trust tier; concepts with contested claims (any status); stale concepts (past stale_after, or past trust.stale_after_days after their latest generated or verified time); Sources whose capture did not succeed; and concepts whose repo:<path>@<sha> evidence changed in the code repo. It writes nothing. A person reviews each page and only a person runs okf.py verify with a human: actor. OKF_NOW (an ISO 8601 instant) replaces the clock; OKF_CODE_REPO names the code checkout. Exit 0 when every group is empty, 1 otherwise, 2 on a config or OKF_NOW error.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--json` | no | - | print the five groups as one JSON object |
+
 ## `source`
 
 `source add` stores each input verbatim as a Source concept references/<slug>.md, with a captured block that records the body's SHA-256 and the outcome (ok, silent, unreadable or skipped:<reason>); HTML, PDF and unsupported originals are also kept under references/assets/. Only http and https URLs are fetched, with a 30 s timeout, and an original over 50 MiB is recorded as skipped:too-large. Re-adding a source with the same resource writes nothing when its text is unchanged, keeps an earlier ok capture when the new one fails, and otherwise rewrites the Source; every input adds one log.md line. Exit 0 when every input was captured ok, 1 when any was recorded non-ok or kept, 2 on a bad argument or a write error (nothing is written for a bad argument). It never commits and never reindexes.
@@ -150,6 +169,16 @@ Regenerate the marker-delimited listing in the root index.md and in every direct
 | `--description DESCRIPTION` | no | - | Source description (one input only) |
 | `--resource RESOURCE` | no | - | resource string that identifies the source (one input only) |
 | `--json` | no | - | print one JSON list of capture results |
+
+## `sync`
+
+With --plan, list the concepts to rewrite: each concept whose repo:<path>@<sha> evidence changed in the code repo since that commit (the L_EVIDENCE_CHANGED messages), and each concept that cites a Source re-captured after the concept was generated. Sources and deprecated concepts are never candidates. It never writes or commits; the /okf sync playbook (references/ops/sync.md) does the rewrite. Exit 0 with no candidates, 1 with candidates, 2 without --plan, on a config or OKF_NOW error, or when a concept cites repo: evidence and the code repo cannot be reached (the plan is then incomplete, but the Source-based candidates are still listed).
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--plan` | no | - | list the sync candidates and change nothing |
+| `--json` | no | - | print the candidates and the code repo state as JSON |
 
 ## `upgrade-bundle`
 
@@ -167,3 +196,14 @@ Check the bundle against OKF v0.2 §11: parseable frontmatter with a non-empty t
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
 | `--json` | no | - | print findings as a JSON list |
+
+## `verify`
+
+Append {by: ACTOR, at: now} to the verified list of each named concept and add one log.md line. A human: actor also sets an existing status to stable, except on a deprecated concept; an absent status stays absent, and any other actor leaves status unchanged. Only the verified and status keys change; every other frontmatter byte and the body are kept. Only a person runs it with a human: actor; agents never run it unprompted. Concept IDs may carry a leading / and a trailing .md. Nothing is written when any concept is unknown, reserved, a Source, outside the bundle or unparseable. It never commits; commit with okf.py commit verify. OKF_NOW (an ISO 8601 instant) replaces the clock. Exit 0 on success, 2 on any error.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `<concepts>` | yes | - | concept IDs, such as llm/lifecycle |
+| `--by ACTOR` | yes | - | who checked the concepts: human:&lt;id&gt;, process:&lt;id&gt; or &lt;producer&gt;/&lt;version&gt; |
+| `--json` | no | - | print one JSON list of verified concepts |

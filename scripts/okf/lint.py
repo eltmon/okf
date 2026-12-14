@@ -8,6 +8,9 @@ otherwise DEFAULT_GATE.
 
 Settings come from the optional `lint` mapping in `.okf/config.yml`:
 `gate` (a list of lint codes) and `oversized_tokens` (a positive integer).
+The optional `trust`, `coverage` and `code_repo` keys are read by
+`okf.trust.load_trust_settings` (PRD OKF-6 D11), and the time-dependent checks
+use `now` from `okf.trust.now_utc` (`OKF_NOW`).
 A `lint:` key with no value counts as absent. load_lint_settings never raises;
 it returns the default settings together with the problems it found, and
 okf.py lint refuses to run while there are any.
@@ -16,11 +19,16 @@ okf.py lint refuses to run while there are any.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
+import os
 from pathlib import Path
 import re
 from typing import Any
 
+from okf.code_evidence import CodeRepo, changed_evidence, resolve_code_repo
 from okf.config import CONFIG_PATH, load_config
+from okf.coverage import coverage_findings
+from okf.doctor import SystemProbes
 from okf.diagrams import diagram_findings
 from okf.findings import LINT, Finding, sort_findings
 from okf.index import is_source
@@ -31,6 +39,7 @@ from okf.readable import body_digest
 from okf.reading_path import path_findings, reading_path_id
 from okf.reindex import BEGIN, END, listing_for_directory
 from okf.sections import INBOUND_FILE, body_sections, load_inbound, resolve_address
+from okf.trust import TrustSettings, load_trust_settings, now_utc, trust_findings
 from okf.walk import BundleWalk, walk_bundle
 
 CODES: dict[str, str] = {
@@ -57,6 +66,11 @@ CODES: dict[str, str] = {
     "L_DIAGRAM_NO_ALT": "a diagram embedding has no alt text",
     "L_DIAGRAM_NO_CAPTION": "a diagram embedding has no cited caption",
     "L_DIAGRAM_STALE": "a diagram's source version differs from the artifact's live version",
+    "L_STALE": "a concept is past its stale_after instant",
+    "L_DRAFT_AGE": "a draft is older than trust.draft_age_days",
+    "L_CONTESTED": "a concept has a contested claim",
+    "L_COVERAGE_QUIET": "a coverage topic has no concept or no recent update",
+    "L_EVIDENCE_CHANGED": "a cited repo:<path>@<sha> changed in the code repo since that commit",
 }
 DEFAULT_GATE = frozenset({"L_INBOUND_INVALID", "L_INBOUND_UNRESOLVED", "L_SECTION_ID_DUPLICATE", "L_SECTION_ID_INVALID"})
 DEFAULT_OVERSIZED_TOKENS = 4000
@@ -71,12 +85,14 @@ class LintSettings:
     gate: frozenset[str] = DEFAULT_GATE
     oversized_tokens: int = DEFAULT_OVERSIZED_TOKENS
     ignore: tuple[str, ...] = ()
+    trust: TrustSettings = TrustSettings()
 
 
 @dataclass(frozen=True)
 class LintResult:
     findings: list[Finding] = field(default_factory=list)
     skipped: int = 0  # walked files that do not parse (okf.py validate reports them)
+    notes: tuple[str, ...] = ()  # `note - …` lines for stderr, such as an unchecked L_EVIDENCE_CHANGED
 
 
 def _parse_gate(raw: Any, errors: list[str]) -> frozenset[str] | None:
@@ -112,9 +128,11 @@ def load_lint_settings(bundle_root: Path) -> tuple[LintSettings, list[str]]:
             gate = _parse_gate(raw_lint["gate"], errors)
         if "oversized_tokens" in raw_lint:
             oversized = _parse_oversized(raw_lint["oversized_tokens"], errors)
+    trust, trust_errors = load_trust_settings(config)
+    errors.extend(trust_errors)
     if errors or gate is None or oversized is None:
         return LintSettings(ignore=config.ignore), errors
-    return LintSettings(gate=gate, oversized_tokens=oversized, ignore=config.ignore), errors
+    return LintSettings(gate=gate, oversized_tokens=oversized, ignore=config.ignore, trust=trust), errors
 
 
 def _relative(root: Path, path: Path) -> str:
@@ -328,8 +346,19 @@ def _check_inbound(root: Path) -> list[Finding]:
     return findings
 
 
-def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
-    """Walk the bundle once and return its sorted lint findings."""
+def lint_bundle(
+    bundle_root: Path,
+    settings: LintSettings,
+    *,
+    now: datetime | None = None,
+    code_repo: CodeRepo | None = None,
+) -> LintResult:
+    """Walk the bundle once and return its sorted lint findings.
+
+    `now` defaults to `okf.trust.now_utc()`, which reads `OKF_NOW` and raises NowError on a bad value.
+    `code_repo` defaults to resolving the bundle's own `code_repo` (PRD OKF-6 D15, D17); okf.py lint
+    resolves it once and passes it for both trees of `--base`.
+    """
     walk = walk_bundle(bundle_root, ignore_globs=settings.ignore)
     findings: list[Finding] = []
     sources_by_id = {concept.concept_id: concept for concept in walk.concepts if is_source(concept.frontmatter)}
@@ -349,4 +378,15 @@ def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
     findings += _check_inbound(walk.root)
     findings += path_findings(walk)
     findings += diagram_findings(walk)
-    return LintResult(findings=sort_findings(findings), skipped=len(walk.errors))
+    moment = now if now is not None else now_utc()
+    findings += trust_findings(walk, settings.trust, moment)
+    findings += coverage_findings(walk, settings.trust, moment)
+    probes = SystemProbes()
+    if code_repo is None:
+        code_repo = resolve_code_repo(
+            bundle_root, load_config(bundle_root), environ=os.environ, pointer=None, cwd=Path.cwd(), probes=probes
+        )
+    evidence = changed_evidence(walk, code_repo, probes)
+    findings += evidence.findings
+    notes = (evidence.note,) if evidence.note else ()
+    return LintResult(findings=sort_findings(findings), skipped=len(walk.errors), notes=notes)

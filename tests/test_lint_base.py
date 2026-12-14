@@ -120,3 +120,34 @@ def test_no_merge_base_prints_note(tmp_path, git_run, git_env, scripts_dir):
     assert "note - no merge base between other and HEAD; comparing with other itself" in result.stderr.splitlines()
     assert result.returncode == 1
     assert "L_DESCRIPTION_MISSING c.md" in result.stdout
+
+
+def test_base_uses_the_head_code_repo(tmp_path, git_run, git_env, scripts_dir):
+    """D17: the base tree is a temp extract, so its relative code_repo is resolved from the real bundle."""
+    code = tmp_path / "code"
+    code.mkdir()
+    code_git = git_run(code)
+    code_git("init", "-q")
+    _write(code, {"main.txt": "one\n"})
+    code_git("add", "-A")
+    code_git("commit", "-q", "-m", "one")
+    sha = code_git("rev-parse", "HEAD").stdout.strip()
+    _write(code, {"main.txt": "two\n"})
+    code_git("commit", "-q", "-am", "two")
+
+    bundle = tmp_path / "knowledge"
+    bundle.mkdir()
+    run = git_run(bundle)
+    run("init", "-q")
+    cited = A.replace("description: A.\n", f"description: A.\nsources: ['repo:main.txt@{sha}']\n")
+    _write(bundle, {"a.md": cited, "b.md": B, "c.md": C, ".okf/config.yml": "code_repo: ../code\n"})
+    run("add", "-A")
+    run("commit", "-q", "-m", "one")
+    _write(bundle, {"b.md": B + "\nMore.\n"})
+    run("commit", "-q", "-am", "two")
+
+    full = _okf(scripts_dir, bundle, git_env, "lint")
+    assert any(line.startswith("LINT L_EVIDENCE_CHANGED a.md: ") for line in full.stdout.splitlines()), full.stdout
+    result = _okf(scripts_dir, bundle, git_env, "lint", "--base", "HEAD~1")
+    assert not any(line.startswith("LINT L_EVIDENCE_CHANGED") for line in result.stdout.splitlines()), result.stdout
+    assert "not checked" not in result.stderr

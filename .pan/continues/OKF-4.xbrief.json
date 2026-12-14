@@ -1,0 +1,18 @@
+{
+  "version": "1",
+  "issueId": "OKF-4",
+  "created": "2026-12-14T19:09:21.893Z",
+  "updated": "2026-12-14T19:09:21.893Z",
+  "gitState": {},
+  "decisions": [],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "vendor-core": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:09:21.893Z"
+    }
+  }
+}

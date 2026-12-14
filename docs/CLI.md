@@ -130,7 +130,7 @@ One of --out, --check is required.
 
 ## `reindex`
 
-Regenerate the marker-delimited listing in the root index.md and in every directory that holds a concept. Files that do not parse are reported on stderr and skipped.
+Regenerate the marker-delimited listing in the root index.md and in every directory that holds a concept. Files that do not parse are reported on stderr and skipped. When .okf/reading-path.yml exists, it also writes the reading path (wiki/toc.md or toc.md) between the OKF:PATH markers.
 
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |

@@ -1,7 +1,11 @@
-"""okf.reading_path: grammar, order file and renderer (PRD OKF-13 WI-1)."""
+"""okf.reading_path: grammar, order file and renderer (PRD OKF-13 WI-1, WI-2)."""
 
 from __future__ import annotations
 
+import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 from okf.model import ConceptDocument
@@ -208,3 +212,151 @@ def test_parse_matches_overdeck_grammar_on_rendered_text():
 
     assert [entry.number for entry in entries] == [1, 2, 3]
     assert [entry.href for entry in entries] == ["a.md", "b.md", "c.md"]
+
+
+# --- WI-2: okf.py reindex writes the reading path -------------------------
+
+
+def _concept(title: str, description: str) -> str:
+    return f"---\ntype: Note\ntitle: {title}\ndescription: {description}\n---\n# {title}\n"
+
+
+def _run_reindex(scripts_dir: Path, bundle: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(scripts_dir / "okf.py"), "reindex", "--bundle", str(bundle)],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+
+
+def test_reindex_without_order_file_is_unchanged(tmp_path, scripts_dir, fixtures_dir):
+    bundle = tmp_path / "bundle"
+    shutil.copytree(fixtures_dir / "v02_full", bundle)
+
+    _run_reindex(scripts_dir, bundle)
+    second = _run_reindex(scripts_dir, bundle)
+
+    assert second.returncode == 0
+    assert "ok - reindexed 0 index file(s)" in second.stdout
+    assert "wrote reading path" not in second.stdout
+    assert not (bundle / "toc.md").exists()
+    assert not (bundle / "wiki" / "toc.md").exists()
+
+
+def test_reindex_creates_reading_path(tmp_path, scripts_dir):
+    bundle = tmp_path
+    _write(bundle, "wiki/a.md", _concept("A", "A desc."))
+    _write(bundle, "wiki/b.md", _concept("B", "B desc."))
+    _write(bundle, ORDER_FILE, "parts:\n  - title: Guide\n    concepts:\n      - wiki/a\n      - wiki/b\n")
+
+    proc = _run_reindex(scripts_dir, bundle)
+
+    assert proc.returncode == 0
+    assert "ok - wrote reading path wiki/toc.md" in proc.stdout
+    toc_text = (bundle / "wiki" / "toc.md").read_text(encoding="utf-8")
+    assert toc_text == (
+        "---\ntype: Guide\ntitle: Reading path\ndescription: The order to read this bundle in.\n---\n\n"
+        "# Reading path\n\n"
+        "Every page is listed once, in reading order. Edit .okf/reading-path.yml and run okf.py reindex "
+        "to change it.\n\n"
+        "<!-- OKF:PATH:BEGIN -->\n"
+        "## Guide\n\n"
+        "1. [A](a.md) — A desc.\n"
+        "2. [B](b.md) — B desc.\n"
+        "<!-- OKF:PATH:END -->\n"
+    )
+    wiki_index = (bundle / "wiki" / "index.md").read_text(encoding="utf-8")
+    assert "[Reading path](toc.md)" in wiki_index
+
+
+def test_reindex_refreshes_between_markers_only(tmp_path, scripts_dir):
+    bundle = tmp_path
+    _write(bundle, "wiki/a.md", _concept("A", "A desc."))
+    _write(bundle, "wiki/b.md", _concept("B", "B desc."))
+    _write(bundle, ORDER_FILE, "parts:\n  - title: Guide\n    concepts:\n      - wiki/a\n      - wiki/b\n")
+    _write(
+        bundle,
+        "wiki/toc.md",
+        (
+            "---\ntype: Guide\ntitle: Reading path\ndescription: The order to read this bundle in.\n---\n\n"
+            "# Reading path\n\nProse above.\n\n"
+            "<!-- OKF:PATH:BEGIN -->\n## Old\n\n1. [Old](old.md)\n<!-- OKF:PATH:END -->\n\n"
+            "Prose below.\n"
+        ),
+    )
+
+    proc = _run_reindex(scripts_dir, bundle)
+
+    assert proc.returncode == 0
+    toc_text = (bundle / "wiki" / "toc.md").read_text(encoding="utf-8")
+    assert "Prose above." in toc_text
+    assert "Prose below." in toc_text
+    assert "[Old](old.md)" not in toc_text
+    assert "1. [A](a.md) — A desc." in toc_text
+    assert "2. [B](b.md) — B desc." in toc_text
+
+
+def test_reindex_is_idempotent(tmp_path, scripts_dir):
+    bundle = tmp_path
+    _write(bundle, "wiki/a.md", _concept("A", "A desc."))
+    _write(bundle, "wiki/b.md", _concept("B", "B desc."))
+    _write(bundle, ORDER_FILE, "parts:\n  - title: Guide\n    concepts:\n      - wiki/a\n      - wiki/b\n")
+
+    _run_reindex(scripts_dir, bundle)
+    before = (bundle / "wiki" / "toc.md").read_bytes()
+
+    second = _run_reindex(scripts_dir, bundle)
+
+    assert second.returncode == 0
+    assert "wrote reading path" not in second.stdout
+    assert (bundle / "wiki" / "toc.md").read_bytes() == before
+
+
+def test_reindex_leaves_unmarked_toc_alone(tmp_path, scripts_dir):
+    bundle = tmp_path
+    _write(bundle, "wiki/a.md", _concept("A", "A desc."))
+    _write(bundle, ORDER_FILE, "parts:\n  - title: Guide\n    concepts:\n      - wiki/a\n")
+    unmarked = (
+        "---\ntype: Guide\ntitle: Reading path\ndescription: The order to read this bundle in.\n---\n\n"
+        "# Reading path\n\nHand-written, no markers.\n"
+    )
+    _write(bundle, "wiki/toc.md", unmarked)
+
+    proc = _run_reindex(scripts_dir, bundle)
+
+    assert proc.returncode == 0
+    assert (bundle / "wiki" / "toc.md").read_text(encoding="utf-8") == unmarked
+    assert "has no OKF:PATH markers" in proc.stderr
+
+
+def test_reindex_invalid_order_warns_and_exits_0(tmp_path, scripts_dir):
+    bundle = tmp_path
+    _write(bundle, "wiki/a.md", _concept("A", "A desc."))
+    _write(bundle, ORDER_FILE, "parts: []\n")
+
+    proc = _run_reindex(scripts_dir, bundle)
+
+    assert proc.returncode == 0
+    assert f"warning - reading path not written: {ORDER_FILE}" in proc.stderr
+    assert "ok - reindexed" in proc.stdout
+    assert not (bundle / "wiki" / "toc.md").exists()
+
+
+def test_reindex_keeps_start_here_line(tmp_path, scripts_dir):
+    bundle = tmp_path
+    _write(bundle, "wiki/a.md", _concept("A", "A desc."))
+    _write(
+        bundle,
+        "index.md",
+        "# Index\n\n**Start here:** [the reading path](wiki/toc.md).\n\n"
+        "<!-- OKF:INDEX:BEGIN -->\n<!-- OKF:INDEX:END -->\n",
+    )
+
+    _run_reindex(scripts_dir, bundle)
+
+    content = (bundle / "index.md").read_text(encoding="utf-8")
+    first_link = re.search(r"\[[^\]]*\]\(([^)]+)\)", content)
+    assert first_link is not None
+    assert first_link.group(1) == "wiki/toc.md"

@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-13",
   "created": "2026-12-14T20:54:15.177Z",
-  "updated": "2026-12-14T21:22:06.432Z",
+  "updated": "2026-12-14T21:22:11.774Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -130,6 +130,11 @@
     "dg-lint.ac5": {
       "status": "completed",
       "doneAt": "2026-12-14T21:22:06.432Z"
+    },
+    "open-native": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-13",
+      "claimedAt": "2026-12-14T21:22:11.774Z"
     }
   }
 }

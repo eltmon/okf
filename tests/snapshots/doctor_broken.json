@@ -1,0 +1,72 @@
+{
+  "bundle": {
+    "concepts": 1,
+    "config": null,
+    "config_errors": [],
+    "exists": true,
+    "index_files": 1,
+    "log_files": 0,
+    "okf_version": null,
+    "path": "<BUNDLE>",
+    "pointer": null,
+    "resolution_errors": [],
+    "source": "flag",
+    "vendored_version": null,
+    "walk_errors": [
+      {
+        "code": "E_FRONTMATTER_PARSE",
+        "message": "frontmatter does not parse: expected ',' or ']', but got '<stream end>' (frontmatter line 1)",
+        "path": "bad-yaml.md"
+      },
+      {
+        "code": "E_FRONTMATTER_PARSE",
+        "message": "concept frontmatter must be a mapping",
+        "path": "list-frontmatter.md"
+      },
+      {
+        "code": "E_FRONTMATTER_PARSE",
+        "message": "concept is missing YAML frontmatter",
+        "path": "notes/raw.md"
+      },
+      {
+        "code": "E_FRONTMATTER_PARSE",
+        "message": "concept frontmatter is missing closing delimiter",
+        "path": "unclosed.md"
+      }
+    ]
+  },
+  "capabilities": {
+    "embeddings": {
+      "configured": false,
+      "detail": "no okf-embeddings.yaml",
+      "model": null,
+      "model_present": null,
+      "profile": null,
+      "provider": null,
+      "reachable": null
+    },
+    "gh": {
+      "authenticated": null,
+      "available": false
+    },
+    "git": {
+      "available": false,
+      "remote": null,
+      "repo": false
+    },
+    "mnemos": {
+      "available": false
+    },
+    "ok": {
+      "available": false
+    },
+    "pan": {
+      "available": false
+    }
+  },
+  "okf_doctor": 1,
+  "skill": {
+    "path": "<SKILL>",
+    "version": "<VERSION>"
+  }
+}

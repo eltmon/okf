@@ -4,17 +4,17 @@
     "created": "2026-12-14T17:05:07Z",
     "author": "overdeck/0.0.0",
     "description": "Plan for OKF-2: Split `validate` (v0.2 conformance) from `lint` (house checks); fix the CI template; vendor v0.2 spec",
-    "updated": "2026-12-14T17:13:16.896Z"
+    "updated": "2026-12-14T17:13:28.891Z"
   },
   "plan": {
     "id": "okf-2",
     "title": "Split `validate` (v0.2 conformance) from `lint` (house checks); fix the CI template; vendor v0.2 spec",
-    "status": "proposed",
+    "status": "running",
     "uid": "942c2288-6841-480b-b548-ddc4c082f926",
     "author": "agent:claude-opus-5-5",
-    "sequence": 2,
+    "sequence": 5,
     "created": "2026-12-14T17:05:07Z",
-    "updated": "2026-12-14T17:13:16.896Z",
+    "updated": "2026-12-14T17:13:28.891Z",
     "references": [
       {
         "uri": "https://github.com/eltmon/okf/issues/2",
@@ -1127,5 +1127,5 @@
       }
     ]
   },
-  "status": "proposed"
+  "status": "active"
 }

@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-2",
   "created": "2026-12-14T17:13:42.446Z",
-  "updated": "2026-12-14T17:24:48.587Z",
+  "updated": "2026-12-14T17:24:52.387Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -202,6 +202,11 @@
     "legacy-shims.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T17:24:48.587Z"
+    },
+    "ci-template": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-2",
+      "claimedAt": "2026-12-14T17:24:52.387Z"
     }
   }
 }

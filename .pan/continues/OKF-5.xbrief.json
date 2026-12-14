@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:11:13.717Z",
+  "updated": "2026-12-14T20:11:14.547Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -190,6 +190,11 @@
     "wi9-templates-v02.ac2": {
       "status": "completed",
       "doneAt": "2026-12-14T20:11:13.717Z"
+    },
+    "wi10-ops-ingest": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:11:14.547Z"
     }
   }
 }

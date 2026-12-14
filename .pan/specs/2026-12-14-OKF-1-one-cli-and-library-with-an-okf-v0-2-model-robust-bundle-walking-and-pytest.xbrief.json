@@ -4,17 +4,17 @@
     "created": "2026-12-14T15:27:28Z",
     "author": "overdeck/0.0.0",
     "description": "Plan for OKF-1: One CLI and library with an OKF v0.2 model, robust bundle walking, and pytest",
-    "updated": "2026-12-14T15:38:12.410Z"
+    "updated": "2026-12-14T15:38:27.141Z"
   },
   "plan": {
     "id": "okf-1",
     "title": "One CLI and library with an OKF v0.2 model, robust bundle walking, and pytest",
-    "status": "proposed",
+    "status": "running",
     "uid": "5a43b4f2-4cc4-419a-8e15-2e37035392fa",
     "author": "agent:claude-opus-5-5",
-    "sequence": 2,
+    "sequence": 5,
     "created": "2026-12-14T15:27:28Z",
-    "updated": "2026-12-14T15:38:12.410Z",
+    "updated": "2026-12-14T15:38:27.141Z",
     "references": [
       {
         "uri": "https://github.com/eltmon/okf/issues/1",
@@ -1986,5 +1986,5 @@
       }
     ]
   },
-  "status": "proposed"
+  "status": "active"
 }

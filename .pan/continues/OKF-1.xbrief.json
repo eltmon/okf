@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T15:59:16.478Z",
+  "updated": "2026-12-14T15:59:35.513Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -428,9 +428,22 @@
       "doneAt": "2026-12-14T15:59:07.780Z"
     },
     "publish-shared-walk": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-1",
-      "claimedAt": "2026-12-14T15:59:16.478Z"
+      "claimedAt": "2026-12-14T15:59:16.478Z",
+      "doneAt": "2026-12-14T15:59:35.512Z"
+    },
+    "publish-shared-walk.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:59:35.512Z"
+    },
+    "publish-shared-walk.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:59:35.512Z"
+    },
+    "publish-shared-walk.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:59:35.512Z"
     }
   }
 }

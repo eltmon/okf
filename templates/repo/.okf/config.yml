@@ -1,0 +1,16 @@
+# okf settings for this bundle. Every key is optional.
+# write_mode: how okf write commands record changes (direct, branch or pr). Read by later okf versions.
+write_mode: direct
+lint:
+  # okf.py lint --gate fails only on these codes. This list is the built-in default.
+  gate: [L_INBOUND_INVALID, L_INBOUND_UNRESOLVED, L_SECTION_ID_DUPLICATE, L_SECTION_ID_INVALID]
+search:
+  backend: builtin   # or mnemos
+eval:
+  k: 3
+  threshold: 1.0
+  questions:
+    # okf.py eval checks that each question finds the expected concept IDs in the top k.
+    - q: "What is the voice rule and taxonomy of this bundle?"
+      expect: [schema]
+ignore: []

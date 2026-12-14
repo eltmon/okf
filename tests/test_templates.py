@@ -66,6 +66,7 @@ def test_template_workflow_runs_okf_commands(tmp_path: Path):
 def test_template_workflow_commands_pass_with_vendored_package(tmp_path: Path, scripts_dir: Path, git_run, git_env):
     knowledge = _scaffold(tmp_path)
     vendored = knowledge / ".okf" / "scripts"
+    vendored.mkdir(parents=True, exist_ok=True)
     shutil.copy2(scripts_dir / "okf.py", vendored / "okf.py")
     shutil.copytree(scripts_dir / "okf", vendored / "okf", ignore=shutil.ignore_patterns("__pycache__"))
     run = git_run(knowledge)

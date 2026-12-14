@@ -234,4 +234,4 @@ def test_load_inbound_error_order(tmp_path):
     )
 
 
-# templates/repo/.okf/scripts holds v0.1 single-file copies; OKF-4 vendors the okf package there.
+# Bundles get the okf package vendored by okf.py init and upgrade-bundle (okf.upgrade, OKF-4); tests/test_upgrade.py checks the copies.

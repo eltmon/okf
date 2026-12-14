@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-4",
   "created": "2026-12-14T19:09:21.893Z",
-  "updated": "2026-12-14T19:20:45.569Z",
+  "updated": "2026-12-14T19:20:46.406Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -236,6 +236,11 @@
     "docs-workflow.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T19:20:45.569Z"
+    },
+    "docs-skill-readme": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:20:46.406Z"
     }
   }
 }

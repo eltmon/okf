@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T15:54:51.054Z",
+  "updated": "2026-12-14T15:55:52.628Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -330,9 +330,26 @@
       "doneAt": "2026-12-14T15:54:47.051Z"
     },
     "doctor-embeddings": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-1",
-      "claimedAt": "2026-12-14T15:54:51.053Z"
+      "claimedAt": "2026-12-14T15:54:51.053Z",
+      "doneAt": "2026-12-14T15:55:52.628Z"
+    },
+    "doctor-embeddings.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:55:52.628Z"
+    },
+    "doctor-embeddings.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:55:52.628Z"
+    },
+    "doctor-embeddings.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:55:52.628Z"
+    },
+    "doctor-embeddings.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:55:52.628Z"
     }
   }
 }

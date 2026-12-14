@@ -30,6 +30,15 @@ Each glob is matched with Python's `fnmatch.fnmatchcase` against the file's bund
 
 Symlinked directories are not followed. A file that does not parse is reported and skipped; it never stops a command.
 
+## `context`
+
+Print the evidence header, how to search with okf.py extract, the concepts that are not Sources, drafts or deprecated (one line each with its trust tier, in ID order) and the 5 newest log.md entries. The whole output stays within --budget estimated tokens when the budget covers the header. Files that do not parse are left out silently.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--budget N` | no | `1500` | estimated-token limit for the whole output (at least 200) |
+
 ## `doctor`
 
 Report the resolved bundle, its OKF and vendored versions, its config, files that do not parse, and the tools okf can use (git, gh, pan, ok, mnemos, the embedding provider). Exits 0 when the bundle exists and 2 when it does not; the report prints either way.

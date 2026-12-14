@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-14",
   "created": "2026-12-14T15:27:07.512Z",
-  "updated": "2026-12-14T15:35:03.341Z",
+  "updated": "2026-12-14T15:35:03.949Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -264,6 +264,11 @@
     "skill-docs-sections.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T15:35:03.341Z"
+    },
+    "publish-and-conformance-docs": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:35:03.949Z"
     }
   }
 }

@@ -4,17 +4,17 @@
     "created": "2026-12-14T19:00:44Z",
     "author": "overdeck/0.0.0",
     "description": "Plan for OKF-4: Scripted `init`, bundle layout v2, `schema.md`, `upgrade-bundle`, template fixes",
-    "updated": "2026-12-14T19:08:56.662Z"
+    "updated": "2026-12-14T19:09:09.768Z"
   },
   "plan": {
     "id": "okf-4",
     "title": "Scripted `init`, bundle layout v2, `schema.md`, `upgrade-bundle`, template fixes",
-    "status": "proposed",
+    "status": "running",
     "uid": "fe8a56a2-2479-4443-a74c-f6b030768728",
     "author": "agent:claude-opus-5-5",
-    "sequence": 2,
+    "sequence": 5,
     "created": "2026-12-14T19:00:44Z",
-    "updated": "2026-12-14T19:08:56.662Z",
+    "updated": "2026-12-14T19:09:09.768Z",
     "references": [
       {
         "uri": "https://github.com/eltmon/okf/issues/4",
@@ -1010,5 +1010,5 @@
       "promotionIntent": "automatic"
     }
   },
-  "status": "proposed"
+  "status": "active"
 }

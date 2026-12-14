@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:12:41.021Z",
+  "updated": "2026-12-14T20:12:41.847Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -230,6 +230,11 @@
     "wi11-docs-skill-readme.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T20:12:41.021Z"
+    },
+    "wi12-karpathy-e2e": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:12:41.847Z"
     }
   }
 }

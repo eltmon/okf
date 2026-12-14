@@ -2,9 +2,15 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T16:05:59.416Z",
+  "updated": "2026-12-14T16:07:09.950Z",
   "gitState": {},
-  "decisions": [],
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: Python repo: tests are pytest files under tests/, not *.test.ts. Coverage for the issue's test asks: snapshot test tests/test_doctor_snapshot.py (c4e7dbbf91); frontmatter-less notes/ regression tests/test_reindex.py (f45a39d2f5) and tests/test_build_index.py (a3e61605f2); import test tests/test_imports.py (ddcf0b4843); selftest replaced by pytest (aa17bb0413). CI run 49329571520: 336 passed on 3.10 and 3.12.",
+      "recordedAt": "2026-12-14T16:07:09.950Z"
+    }
+  ],
   "hazards": [],
   "resumePoint": null,
   "sessionHistory": [],

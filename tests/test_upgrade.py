@@ -1,9 +1,13 @@
 """okf.upgrade: version parsing, the vendored set, vendor_into and the validate version warning (OKF-4)."""
 
+import os
+import shlex
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import yaml
 
 import okf
 from okf.upgrade import (
@@ -162,3 +166,107 @@ def test_validate_warns_on_older_version_only(tmp_path: Path, scripts_dir: Path)
     proc = _okf(scripts_dir, "validate", "--bundle", str(bundle))
     assert proc.returncode == 0
     assert proc.stderr == ""
+
+
+def _snapshot(root: Path) -> dict[str, bytes]:
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in sorted(root.rglob("*"))
+        if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
+    }
+
+
+def _bundle_env() -> dict[str, str]:
+    env = dict(os.environ)
+    env.pop("PYTHONPATH", None)
+    return env
+
+
+def _run_in(bundle: Path, argv: list[str]) -> subprocess.CompletedProcess:
+    """Run a python3 command line the way bundle CI does: cwd at the bundle, no PYTHONPATH."""
+    assert argv[0] == "python3"
+    return subprocess.run(
+        [sys.executable, *argv[1:]],
+        cwd=bundle,
+        env=_bundle_env(),
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+
+
+def test_upgrade_v01_era_fixture(tmp_path: Path, scripts_dir: Path):
+    bundle = _v01_copy(tmp_path)
+    proc = _okf(scripts_dir, "upgrade-bundle", "--bundle", str(bundle))
+    assert proc.returncode == 0, proc.stderr
+    for rel, source in vendored_files(scripts_dir).items():
+        assert (bundle / ".okf" / "scripts" / rel).read_bytes() == source.read_bytes(), rel
+    for name in ("validate.py", "reindex.py", "okf_common.py", "diff_lint.py"):
+        assert f"updated .okf/scripts/{name}" in proc.stdout.splitlines()
+    assert "created .okf/scripts/okf.py" in proc.stdout.splitlines()
+    assert (bundle / ".okf" / "VERSION").read_text(encoding="utf-8") == okf.__version__ + "\n"
+    readme = (bundle / ".okf" / "README").read_text(encoding="utf-8")
+    assert readme == VENDORED_README
+    assert "sync-sources" not in readme
+    assert f"ok - vendored okf {okf.__version__} into .okf/scripts (" in proc.stdout
+
+
+def test_upgrade_second_run_is_noop(tmp_path: Path, scripts_dir: Path):
+    bundle = _v01_copy(tmp_path)
+    assert _okf(scripts_dir, "upgrade-bundle", "--bundle", str(bundle)).returncode == 0
+    before = _snapshot(bundle)
+    proc = _okf(scripts_dir, "upgrade-bundle", "--bundle", str(bundle))
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout == f"ok - .okf/scripts is already okf {okf.__version__}; nothing changed\n"
+    assert _snapshot(bundle) == before
+
+
+def test_upgraded_v01_ci_commands_pass_after_reindex(tmp_path: Path, scripts_dir: Path):
+    bundle = _v01_copy(tmp_path)
+    proc = _okf(scripts_dir, "upgrade-bundle", "--bundle", str(bundle))
+    assert proc.returncode == 0, proc.stderr
+    assert f"next - run okf.py reindex --bundle {bundle}, then commit the result" in proc.stdout.splitlines()
+    workflow = yaml.safe_load((bundle / ".github" / "workflows" / "conformance.yml").read_text(encoding="utf-8"))
+    steps = [step["run"] for step in workflow["jobs"]["validate"]["steps"] if ".okf/scripts/" in step.get("run", "")]
+    assert len(steps) == 2
+    strict = next(step for step in steps if "validate.py" in step)
+    before = _run_in(bundle, shlex.split(strict))
+    assert before.returncode == 2
+    assert "LINT L_INDEX_STALE index.md" in before.stdout
+
+    reindex = _run_in(bundle, ["python3", ".okf/scripts/okf.py", "reindex"])
+    assert reindex.returncode == 0, reindex.stderr
+    for step in steps:
+        result = _run_in(bundle, shlex.split(step))
+        assert result.returncode == 0, f"{step}\n{result.stdout}{result.stderr}"
+    for index in bundle.rglob("index.md"):
+        assert ".github/" not in index.read_text(encoding="utf-8"), index
+
+
+def test_upgrade_refuses_downgrade(tmp_path: Path, scripts_dir: Path):
+    bundle = _v01_copy(tmp_path)
+    (bundle / ".okf" / "VERSION").write_text("99.0.0\n", encoding="utf-8")
+    before = _snapshot(bundle)
+    proc = _okf(scripts_dir, "upgrade-bundle", "--bundle", str(bundle))
+    assert proc.returncode == 2
+    assert proc.stderr.startswith("ERROR E_UPGRADE_FAILED .okf/VERSION: bundle scripts are okf 99.0.0, newer than")
+    assert proc.stdout == ""
+    assert _snapshot(bundle) == before
+
+
+def test_upgrade_from_vendored_copy_is_noop(tmp_path: Path, scripts_dir: Path):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    vendor_into(bundle, scripts_dir)
+    before = _snapshot(bundle)
+    proc = _run_in(bundle, ["python3", ".okf/scripts/okf.py", "upgrade-bundle", "--bundle", str(bundle)])
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.startswith("ok - running from this bundle's vendored copy")
+    assert _snapshot(bundle) == before
+
+
+def test_upgrade_missing_bundle(tmp_path: Path, scripts_dir: Path):
+    proc = _okf(scripts_dir, "upgrade-bundle", "--bundle", str(tmp_path / "missing"))
+    assert proc.returncode == 2
+    assert proc.stderr.startswith("ERROR E_BUNDLE_MISSING ")

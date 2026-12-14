@@ -124,6 +124,14 @@ Regenerate the marker-delimited listing in the root index.md and in every direct
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
 
+## `upgrade-bundle`
+
+Copy okf.py, the okf package and the v0.1 shims validate.py, reindex.py, okf_common.py and diff_lint.py into .okf/scripts, remove package files this okf no longer has, and write .okf/README and .okf/VERSION. Other files are left alone, and index files are not regenerated. It refuses a .okf/VERSION newer than this okf, and changes nothing when run from the bundle's own vendored copy.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+
 ## `validate`
 
 Check the bundle against OKF v0.2 §11: parseable frontmatter with a non-empty type in every concept, and index.md and log.md structure. Broken links and other house checks are okf.py lint. Exits 0 when the bundle conforms and 2 when it does not. It warns on stderr when .okf/VERSION is missing, unparseable or older than this okf.

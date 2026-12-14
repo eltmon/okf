@@ -104,6 +104,7 @@ A command error stops a command before it produces findings. It prints as `ERROR
 | `E_CONFIG_INVALID` | .okf/config.yml cannot be used by okf.py lint or okf.py eval |
 | `E_BASE_REF` | okf.py lint --base cannot read the base tree |
 | `E_EMBED_FAILED` | okf.py embed cannot read the manifest or reach the provider |
+| `E_UPGRADE_FAILED` | okf.py upgrade-bundle cannot vendor the scripts into the bundle |
 
 ## Deprecated scripts
 

@@ -1,0 +1,18 @@
+{
+  "version": "1",
+  "issueId": "OKF-5",
+  "created": "2026-12-14T19:58:59.893Z",
+  "updated": "2026-12-14T19:58:59.893Z",
+  "gitState": {},
+  "decisions": [],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "wi1-readable-text": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T19:58:59.893Z"
+    }
+  }
+}

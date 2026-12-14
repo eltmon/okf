@@ -49,6 +49,20 @@ Embeddings are off until okf-embeddings.yaml exists at the bundle root. --init w
 | `--profile NAME` | no | - | embedding profile (default: the manifest's default_profile) |
 | `--init` | no | - | write the default okf-embeddings.yaml if it does not exist |
 
+## `extract`
+
+Refresh the search index, rank concepts for the query and print them as evidence: the tier line, the evidence header, then each hit's metadata and its full body or best matching sections. The whole output stays within --budget estimated tokens (characters / 4). A concept-id#section-id query prints that one section. No match prints tier none and the root index for navigation. Source concepts are left out unless --include-sources. Vectors are used only when okf-embeddings.yaml exists and are skipped with a stated reason when they cannot be used; mnemos only when .okf/config.yml sets search.backend: mnemos. Exits 2 for an address that does not resolve.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `<query>` | yes | - | question, keywords, or a concept-id#section-id address |
+| `--json` | no | - | print the result as JSON |
+| `--budget N` | no | `2000` | estimated-token limit for the whole output (at least 200) |
+| `--limit N` | no | `10` | most hits to rank |
+| `--include-sources` | no | - | also return Source concepts |
+| `--profile NAME` | no | - | embedding profile (default: the manifest's default_profile) |
+
 ## `lint`
 
 Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references). Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.

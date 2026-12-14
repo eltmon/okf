@@ -61,7 +61,8 @@ def test_address_json(tmp_path, capsys):
     assert result["title"] == "Kafka capture log"
     assert result["type"] == "mechanism"
     assert result["rank"] == 1
-    assert result["tokens"] == len(result["body"].split())
+    # OKF-3: tokens are estimated tokens (characters / 4, rounded up), no longer words.
+    assert result["tokens"] == (len(result["body"]) + 3) // 4
 
 
 def test_address_unresolved_exit_2(tmp_path, capsys):

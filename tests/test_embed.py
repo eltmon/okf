@@ -7,20 +7,17 @@ test sleeps or waits on a real timeout.
 
 from __future__ import annotations
 
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import socket
-import threading
 import urllib.request
 
 import pytest
 
+from http_stub import OLLAMA_404, StubServer
 from okf.embed import DEFAULT_MANIFEST, EmbedError, current_vectors, load_bundle_manifest, provider_embed, update_shard
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-
-OLLAMA_404 = '{"error":"model \\"nomic-embed-text\\" not found, try pulling it first"}'
 
 FAKE_MANIFEST = """okf_embeddings_version: "0.1"
 default_profile: test
@@ -37,43 +34,6 @@ vectors_dir: embeddings
 """
 
 
-class _Server:
-    """Answers each POST with the next (status, body) pair; the last pair repeats."""
-
-    def __init__(self, replies: list[tuple[int, str]]):
-        self.replies = list(replies)
-        self.requests: list[dict] = []
-        owner = self
-
-        class Handler(BaseHTTPRequestHandler):
-            def do_POST(self):  # noqa: N802 - http.server API
-                length = int(self.headers.get("Content-Length") or 0)
-                owner.requests.append({"path": self.path, "body": self.rfile.read(length)})
-                status, body = owner.replies.pop(0) if len(owner.replies) > 1 else owner.replies[0]
-                data = body.encode("utf-8")
-                self.send_response(status)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
-
-            def log_message(self, format, *args):  # noqa: A002 - silence stderr
-                pass
-
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
-        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
-
-    def __enter__(self) -> "_Server":
-        self.thread.start()
-        return self
-
-    def __exit__(self, *exc) -> None:
-        self.httpd.shutdown()
-        self.httpd.server_close()
-        self.thread.join()
-
-
 def _ollama(endpoint: str) -> dict:
     return {"provider": "ollama", "model": "nomic-embed-text", "dim": 768, "endpoint": endpoint}
 
@@ -84,7 +44,7 @@ def _write(path: Path, content: str) -> None:
 
 
 def test_ollama_404_becomes_embed_error():
-    with _Server([(404, OLLAMA_404)]) as server:
+    with StubServer([(404, OLLAMA_404)]) as server:
         with pytest.raises(EmbedError) as caught:
             provider_embed(_ollama(server.url), ["x"])
     assert str(caught.value) == 'ollama returned HTTP 404: model "nomic-embed-text" not found, try pulling it first'
@@ -113,7 +73,7 @@ def test_timeout_becomes_embed_error(monkeypatch):
 
 
 def test_non_json_and_wrong_shape():
-    with _Server([(200, "not json"), (200, '{"embeddings": "x"}'), (200, "[]"), (200, '{"embeddings": [["a"]]}')]) as server:
+    with StubServer([(200, "not json"), (200, '{"embeddings": "x"}'), (200, "[]"), (200, '{"embeddings": [["a"]]}')]) as server:
         profile = _ollama(server.url)
         messages = []
         for _ in range(4):
@@ -128,7 +88,7 @@ def test_non_json_and_wrong_shape():
 
 def test_openai_error_message_shape(monkeypatch):
     monkeypatch.setenv("OKF_TEST_KEY", "sk-dummy-secret")
-    with _Server([(401, '{"error": {"message": "bad key", "type": "invalid_request_error"}}')]) as server:
+    with StubServer([(401, '{"error": {"message": "bad key", "type": "invalid_request_error"}}')]) as server:
         profile = {"provider": "openai", "model": "m", "dim": 4, "endpoint": server.url, "api_key_env": "OKF_TEST_KEY"}
         with pytest.raises(EmbedError) as caught:
             provider_embed(profile, ["x"])
@@ -137,7 +97,7 @@ def test_openai_error_message_shape(monkeypatch):
 
 
 def test_http_detail_is_capped_at_200_characters():
-    with _Server([(500, "x" * 5000)]) as server:
+    with StubServer([(500, "x" * 5000)]) as server:
         with pytest.raises(EmbedError) as caught:
             provider_embed(_ollama(server.url), ["x"])
     assert str(caught.value) == "ollama returned HTTP 500: " + "x" * 200

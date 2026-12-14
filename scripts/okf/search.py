@@ -13,7 +13,7 @@ returned SearchResult (PRD OKF-3 §5.3, D7-D10):
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import re
 import sqlite3
@@ -22,6 +22,7 @@ from typing import Any
 import yaml
 
 from okf.config import BundleConfig, load_config
+from okf.embed import QUERY_TIMEOUT, EmbedError, current_vectors, load_bundle_manifest, profile_config, provider_embed
 from okf.frontmatter import OkfError, split_frontmatter
 from okf.index import concept_description, concept_title, open_index
 from okf.model import _status, trust_tier
@@ -35,6 +36,7 @@ STOPWORDS = frozenset(
     }
 )  # fmt: skip
 RRF_K = 60
+REASON_LIMIT = 160
 MNEMOS_TIMEOUT = 30
 BACKENDS = ("builtin", "mnemos")
 INDEX_BEGIN = "<!-- OKF:INDEX:BEGIN -->"
@@ -165,6 +167,62 @@ def bm25_hits(conn: sqlite3.Connection, match: str, limit: int, include_sources:
     return [_row_hit(row, "bm25", rank, float(row["score"])) for rank, row in enumerate(rows, start=1)]
 
 
+def _reason(error: BaseException) -> str:
+    return " ".join(str(error).split())[:REASON_LIMIT]
+
+
+def vector_hits(
+    conn: sqlite3.Connection, root: Path, query: str, limit: int, include_sources: bool, profile: str | None
+) -> tuple[list[Hit], dict[str, Any]]:
+    """Rank concepts by their current vectors (D5); any EmbedError degrades with a reason (D6, D7)."""
+    try:
+        manifest = load_bundle_manifest(root)
+    except EmbedError as error:
+        return [], _vectors("unavailable", None, _reason(error))
+    if manifest is None:
+        return [], _vectors("off")
+    name: str | None = None
+    try:
+        name, profile_cfg = profile_config(manifest, profile)
+        stored = current_vectors(root, manifest, name)
+        rows = conn.execute("SELECT * FROM concepts WHERE (? OR is_source = 0)", (int(include_sources),)).fetchall()
+        candidates = [
+            (row, stored[row["id"]][1])
+            for row in rows
+            if row["id"] in stored and stored[row["id"]][0] == row["content_hash"]
+        ]
+        if not candidates:
+            raise EmbedError(f"no current vectors for profile {name}; run okf.py embed")
+        query_vector = provider_embed(profile_cfg, [query], timeout=QUERY_TIMEOUT)[0]
+    except EmbedError as error:
+        return [], _vectors("unavailable", name, _reason(error))
+    scored = [
+        (sum(a * b for a, b in zip(query_vector, vector)), row)
+        for row, vector in candidates
+        if len(vector) == len(query_vector)
+    ]
+    scored.sort(key=lambda item: (-item[0], item[1]["id"]))
+    hits = [_row_hit(row, "vector", rank, round(score, 6)) for rank, (score, row) in enumerate(scored[:limit], start=1)]
+    return hits, _vectors("used", name)
+
+
+def rrf_merge(bm25: list[Hit], vectors: list[Hit], limit: int) -> list[Hit]:
+    """Reciprocal-rank fusion: score = sum of 1 / (RRF_K + rank) over both lists."""
+    by_id: dict[str, Hit] = {}
+    scores: dict[str, float] = {}
+    sources: dict[str, set[str]] = {}
+    for result_set in (bm25, vectors):
+        for rank, hit in enumerate(result_set, start=1):
+            by_id.setdefault(hit.concept_id, hit)
+            scores[hit.concept_id] = scores.get(hit.concept_id, 0.0) + (1.0 / (RRF_K + rank))
+            sources.setdefault(hit.concept_id, set()).add(hit.source)
+    ordered = sorted(scores, key=lambda concept_id: (-scores[concept_id], concept_id))
+    return [
+        replace(by_id[concept_id], source="+".join(sorted(sources[concept_id])), rank=rank, score=round(scores[concept_id], 6))
+        for rank, concept_id in enumerate(ordered[:limit], start=1)
+    ]
+
+
 def search(
     bundle_root: Path,
     query: str,
@@ -189,6 +247,9 @@ def search(
             return SearchResult(
                 query, "none", (), _vectors("skipped"), backend_info, navigation=navigation_text(root), skipped_files=skipped
             )
-        return SearchResult(query, "bm25-only", tuple(hits), _vectors("off"), backend_info, skipped_files=skipped)
+        vector_list, vectors = vector_hits(conn, root, query, limit, include_sources, profile)
+        if vectors["status"] == "used":
+            return SearchResult(query, "hybrid", tuple(rrf_merge(hits, vector_list, limit)), vectors, backend_info, skipped_files=skipped)
+        return SearchResult(query, "bm25-only", tuple(hits), vectors, backend_info, skipped_files=skipped)
     finally:
         conn.close()

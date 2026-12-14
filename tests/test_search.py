@@ -1,4 +1,4 @@
-"""okf.search: BM25 ranking, Source exclusion, tier none, addresses, backend config (PRD OKF-3 WI-3).
+"""okf.search: BM25 ranking, Source exclusion, tier none, addresses, backend config, vectors (PRD OKF-3 WI-3, WI-4).
 
 Fixture bundles are copied to tmp_path before any search (NFR-5, H4).
 """
@@ -7,10 +7,16 @@ from __future__ import annotations
 
 from pathlib import Path
 import shutil
+import socket
 
 import pytest
 
+from http_stub import OLLAMA_404, StubServer
+from okf.embed import load_bundle_manifest, shard_line, update_shard, write_shard
+from okf.frontmatter import normalized_content_hash
+import okf.search
 from okf.search import fts_match, navigation_text, search
+from okf.walk import walk_bundle
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -176,3 +182,118 @@ def test_navigation_without_markers_or_file(tmp_path: Path):
     assert navigation_text(tmp_path) == "(no root index.md)"
     _write(tmp_path / "index.md", "---\nokf_version: '0.2'\n---\n\n# Root\n\n* [a](a.md)\n")
     assert navigation_text(tmp_path) == "# Root\n\n* [a](a.md)"
+
+
+# --- vectors (WI-4) -------------------------------------------------------
+
+FAKE_MANIFEST = """okf_embeddings_version: "0.1"
+default_profile: test
+profiles:
+  test:
+    provider: fake
+    model: fake-embed
+    dim: 4
+chunking:
+  strategy: concept
+  max_tokens: 512
+hash: sha256
+vectors_dir: embeddings
+"""
+
+
+def _ollama_manifest(endpoint: str) -> str:
+    return FAKE_MANIFEST.replace("provider: fake\n    model: fake-embed\n    dim: 4", f"provider: ollama\n    model: nomic-embed-text\n    dim: 4\n    endpoint: {endpoint}")
+
+
+def _embed_fake(bundle: Path) -> None:
+    _write(bundle / "okf-embeddings.yaml", FAKE_MANIFEST)
+    manifest = load_bundle_manifest(bundle)
+    update_shard(bundle, manifest, "test", manifest["profiles"]["test"])
+
+
+def _write_current_shard(bundle: Path) -> None:
+    """A shard whose hashes match the concepts, written without calling a provider."""
+    lines = {}
+    for concept in walk_bundle(bundle).concepts:
+        chunk_id = f"{concept.concept_id}#0"
+        lines[chunk_id] = shard_line(
+            {
+                "id": chunk_id,
+                "concept": concept.concept_id,
+                "hash": normalized_content_hash(concept.frontmatter, concept.body),
+                "dim": 4,
+                "v": [0.5, 0.5, 0.5, 0.5],
+            }
+        )
+    write_shard(bundle / "embeddings" / "test.okfe.jsonl", lines)
+
+
+def test_hybrid_with_fake_provider(karpathy: Path):
+    _embed_fake(karpathy)
+    result = search(karpathy, "How does the wiki grow when answers become pages?")
+    assert result.tier == "hybrid"
+    assert result.vectors == {"status": "used", "profile": "test", "reason": None}
+    assert [hit.rank for hit in result.hits] == list(range(1, len(result.hits) + 1))
+    assert {hit.source for hit in result.hits} <= {"bm25", "vector", "bm25+vector"}
+    assert not any(hit.concept_id.startswith("references/") for hit in result.hits)
+
+
+def test_stale_vector_is_ignored(karpathy: Path, monkeypatch):
+    _embed_fake(karpathy)
+    for concept in ("llm/lifecycle", "llm/index-first-reading", "llm/schema-layer", "schema"):
+        path = karpathy / f"{concept}.md"
+        path.write_text(path.read_text(encoding="utf-8") + "\nEdited after embedding.\n", encoding="utf-8")
+
+    def must_not_call(*args, **kwargs):
+        raise AssertionError("provider called without a current vector")
+
+    monkeypatch.setattr(okf.search, "provider_embed", must_not_call)
+    result = search(karpathy, "How does the wiki grow when answers become pages?")
+    assert result.tier == "bm25-only"
+    assert result.vectors["status"] == "unavailable"
+    assert result.vectors["reason"].startswith("no current vectors for profile test")
+
+
+def test_ollama_404_degrades_to_bm25_only(karpathy: Path):
+    _write_current_shard(karpathy)
+    with StubServer([(404, OLLAMA_404)]) as server:
+        _write(karpathy / "okf-embeddings.yaml", _ollama_manifest(server.url))
+        result = search(karpathy, "wiki")
+    assert result.tier == "bm25-only"
+    assert result.hits
+    assert result.vectors["status"] == "unavailable"
+    assert "HTTP 404" in result.vectors["reason"]
+
+
+def test_connection_refused_degrades(karpathy: Path):
+    probe = socket.socket()
+    probe.bind(("127.0.0.1", 0))
+    port = probe.getsockname()[1]
+    probe.close()
+    _write_current_shard(karpathy)
+    _write(karpathy / "okf-embeddings.yaml", _ollama_manifest(f"http://127.0.0.1:{port}"))
+    result = search(karpathy, "wiki")
+    assert result.tier == "bm25-only"
+    assert result.vectors["status"] == "unavailable"
+    assert "unreachable" in result.vectors["reason"]
+    assert len(result.vectors["reason"]) <= 160
+
+
+def test_invalid_manifest_degrades(karpathy: Path):
+    _write(karpathy / "okf-embeddings.yaml", "profiles: [unclosed\n")
+    result = search(karpathy, "wiki")
+    assert result.tier == "bm25-only"
+    assert result.vectors["status"] == "unavailable"
+    assert result.vectors["reason"]
+
+
+def test_no_manifest_is_off(karpathy: Path):
+    result = search(karpathy, "wiki")
+    assert result.tier == "bm25-only"
+    assert result.vectors["status"] == "off"
+
+
+def test_no_bm25_hit_is_none_even_with_vectors(karpathy: Path):
+    _embed_fake(karpathy)
+    result = search(karpathy, "quantum chromodynamics lattice")
+    assert result.tier == "none" and result.hits == ()

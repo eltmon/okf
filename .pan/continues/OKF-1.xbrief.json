@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T15:41:36.109Z",
+  "updated": "2026-12-14T15:41:41.610Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -80,6 +80,11 @@
     "import-guard.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T15:41:36.108Z"
+    },
+    "selftest-wrapper": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:41:41.609Z"
     }
   }
 }

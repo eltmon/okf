@@ -22,8 +22,7 @@ def search_text(body: str) -> str:
     """Return plain searchable text: no fence lines, link targets, footnote markers or section ID blocks."""
     lines = normalize_newlines(body).split("\n")
     for section in body_sections(body):
-        if section.section_id is not None:
-            lines[section.line - 1] = "#" * section.level + " " + section.text
+        lines[section.line - 1] = "#" * section.level + " " + section.text
     text = FENCE_LINE.sub("", "\n".join(lines))
     text = strip_links(text)
     text = FOOTNOTE_MARK.sub("", text)

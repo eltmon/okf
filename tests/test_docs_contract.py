@@ -179,6 +179,7 @@ CODE_SOURCES = [
     "scripts/okf/lint.py",
     "scripts/okf/reading_path.py",
     "scripts/okf/diagrams.py",
+    "scripts/okf/trust.py",
     "scripts/okf/gitbase.py",
     "scripts/okf/walk.py",
     "scripts/okf/cli.py",

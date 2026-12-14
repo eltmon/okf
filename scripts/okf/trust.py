@@ -1,17 +1,23 @@
-"""Trust and lifecycle helpers: instants, the injectable clock, trust settings (PRD OKF-6 D9-D11).
+"""Trust and lifecycle helpers: instants, the injectable clock, trust settings and checks (PRD OKF-6 D9-D13).
 
 Every time-dependent check reads `now` from `now_utc`, so tests and operators
 pin the clock with the `OKF_NOW` environment variable instead of a flag.
+`trust_findings` reports L_STALE, L_DRAFT_AGE and L_CONTESTED for okf.py lint;
+Sources are exempt from all three.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import os
 from typing import Any, Mapping
 
 from okf.config import BundleConfig
+from okf.findings import LINT, Finding
+from okf.index import is_source
+from okf.model import Concept, concept_from_document
+from okf.walk import BundleWalk
 
 NOW_VARIABLE = "OKF_NOW"
 DEFAULT_DRAFT_AGE_DAYS = 30
@@ -148,9 +154,150 @@ def load_trust_settings(config: BundleConfig) -> tuple[TrustSettings, list[str]]
     )
 
 
-def stale_days_for(settings: TrustSettings, concept_type: str | None) -> int | None:
-    """Return the configured `stale_after_days` for `concept_type`, else its `default`, else None."""
+def _stale_rule(settings: TrustSettings, concept_type: str | None) -> tuple[str, int] | None:
     table = dict(settings.stale_after_days)
     if concept_type is not None and concept_type in table:
-        return table[concept_type]
-    return table.get(DEFAULT_TYPE_KEY)
+        return concept_type, table[concept_type]
+    if DEFAULT_TYPE_KEY in table:
+        return DEFAULT_TYPE_KEY, table[DEFAULT_TYPE_KEY]
+    return None
+
+
+def stale_days_for(settings: TrustSettings, concept_type: str | None) -> int | None:
+    """Return the configured `stale_after_days` for `concept_type`, else its `default`, else None."""
+    rule = _stale_rule(settings, concept_type)
+    return None if rule is None else rule[1]
+
+
+CONTESTED_SHAPE = "contested must be a list of {claim, sides, noted} with at least two sides each"
+CLAIM_PREVIEW = 80
+STALE_ADVICE = "re-check it against its sources and rewrite it, or ask a person to review it"
+
+
+@dataclass(frozen=True)
+class Staleness:
+    """A concept's effective stale instant (D12): from `stale_after` or from a configured default."""
+
+    since: datetime
+    basis: str  # "explicit" or "default"
+    days: int | None = None  # the configured stale_after_days, for a default
+    anchor: datetime | None = None  # later of generated.at and the newest verified[].at, for a default
+    rule: str | None = None  # the concept type or "default" whose days applied
+
+
+def _anchor(concept: Concept) -> datetime | None:
+    instants = [parse_instant(stamp.at) for stamp in concept.verified]
+    if concept.generated is not None:
+        instants.append(parse_instant(concept.generated.at))
+    parsed = [instant for instant in instants if instant is not None]
+    return max(parsed) if parsed else None
+
+
+def staleness(concept: Concept, settings: TrustSettings) -> Staleness | str | None:
+    """Return the concept's effective stale instant, a problem message, or None when nothing applies.
+
+    The caller filters Sources and deprecated concepts. An explicit `stale_after` that does
+    not parse is the problem message; with no `stale_after`, the configured default for the
+    concept's type is added to its anchor, and no parseable anchor means None.
+    """
+    if "stale_after" in concept.frontmatter and concept.frontmatter["stale_after"] is not None:
+        explicit = parse_instant(concept.frontmatter["stale_after"])
+        if explicit is None:
+            return f"stale_after {concept.stale_after} is not an ISO 8601 instant, so staleness cannot be checked"
+        return Staleness(since=explicit, basis="explicit")
+    rule = _stale_rule(settings, concept.type)
+    anchor = _anchor(concept)
+    if rule is None or anchor is None:
+        return None
+    key, days = rule
+    return Staleness(since=anchor + timedelta(days=days), basis="default", days=days, anchor=anchor, rule=key)
+
+
+def generated_at(concept: Concept) -> datetime | None:
+    """Return the concept's parsed `generated.at`, or None."""
+    return parse_instant(concept.generated.at) if concept.generated is not None else None
+
+
+def draft_age_days(concept: Concept, now: datetime) -> int | None:
+    """Return the whole days since `generated.at`, or None when it does not parse."""
+    at = generated_at(concept)
+    return None if at is None else (now - at) // timedelta(days=1)
+
+
+def contested_claims(value: Any) -> list[str] | None:
+    """Return the claim texts of a valid `contested` value, or None when its shape is wrong (D13)."""
+    if not isinstance(value, list):
+        return None
+    claims: list[str] = []
+    for entry in value:
+        if not isinstance(entry, dict):
+            return None
+        claim, sides = entry.get("claim"), entry.get("sides")
+        if not isinstance(claim, str) or not claim.strip():
+            return None
+        if not isinstance(sides, list) or len(sides) < 2:
+            return None
+        if not all(isinstance(side, dict) and "source" in side for side in sides):
+            return None
+        claims.append(" ".join(claim.split()))
+    return claims
+
+
+def _preview(text: str) -> str:
+    return text if len(text) <= CLAIM_PREVIEW else text[: CLAIM_PREVIEW - 1] + "…"
+
+
+def _stale_finding(concept: Concept, settings: TrustSettings, now: datetime) -> list[Finding]:
+    state = staleness(concept, settings)
+    if state is None:
+        return []
+    if isinstance(state, str):
+        return [Finding(LINT, "L_STALE", concept.path, state)]
+    if now < state.since:
+        return []
+    detail = ""
+    if state.anchor is not None:
+        detail = f" ({state.days} days after {format_instant(state.anchor)}, trust.stale_after_days for {state.rule})"
+    return [Finding(LINT, "L_STALE", concept.path, f"stale since {format_instant(state.since)}{detail}; {STALE_ADVICE}")]
+
+
+def _draft_finding(concept: Concept, settings: TrustSettings, now: datetime) -> list[Finding]:
+    at = generated_at(concept)
+    if concept.status != "draft" or at is None:
+        return []
+    age = (now - at) // timedelta(days=1)
+    if age <= settings.draft_age_days:
+        return []
+    message = (
+        f"draft for {age} days (since {format_instant(at)}), over the {settings.draft_age_days}-day limit; "
+        "ask a person to review it (okf.py review)"
+    )
+    return [Finding(LINT, "L_DRAFT_AGE", concept.path, message)]
+
+
+def _contested_finding(concept: Concept) -> list[Finding]:
+    value = concept.frontmatter.get("contested")
+    if not value:
+        return []
+    claims = contested_claims(value)
+    if not claims:
+        return [Finding(LINT, "L_CONTESTED", concept.path, CONTESTED_SHAPE)]
+    message = (
+        f'{len(claims)} contested claim(s), first: "{_preview(claims[0])}"; '
+        "resolve it with a written note (references/trust.md)"
+    )
+    return [Finding(LINT, "L_CONTESTED", concept.path, message)]
+
+
+def trust_findings(walk: BundleWalk, settings: TrustSettings, now: datetime) -> list[Finding]:
+    """Return the L_STALE, L_DRAFT_AGE and L_CONTESTED findings of every non-Source concept (D12, D13)."""
+    findings: list[Finding] = []
+    for document in walk.concepts:
+        if is_source(document.frontmatter):
+            continue
+        concept = concept_from_document(document, walk.root)
+        if concept.status != "deprecated":
+            findings += _stale_finding(concept, settings, now)
+        findings += _draft_finding(concept, settings, now)
+        findings += _contested_finding(concept)
+    return findings

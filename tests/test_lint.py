@@ -79,6 +79,13 @@ def _citing(footnote: str, resource: str = "/references/s.md", label: str = "s")
     )
 
 
+DRAFT_GENERATED = "generated: {by: claude-code/x, at: '2020-01-01T00:00:00Z'}\nsources: [{resource: https://example.com}]\n"
+CONTESTED = (
+    "contested:\n  - claim: X is true.\n    sides:\n      - {source: s1, says: yes}\n"
+    "      - {source: s2, says: no}\n    noted: 2020-01-01T00:00:00Z\n"
+)
+
+
 # code -> (positive files: the code is reported, negative files: the code is absent)
 CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "L_DESCRIPTION_MISSING": (
@@ -196,6 +203,18 @@ CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
             "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
             "wiki/a.md": DIAGRAM_PAGE_OK,
         },
+    ),
+    "L_STALE": (
+        {"a.md": A.replace("description: A.\n", "description: A.\nstale_after: 2020-01-01T00:00:00Z\n"), "b.md": B},
+        {"a.md": A.replace("description: A.\n", "description: A.\nstale_after: 2999-01-01T00:00:00Z\n"), "b.md": B},
+    ),
+    "L_DRAFT_AGE": (
+        {"a.md": A.replace("description: A.\n", "description: A.\nstatus: draft\n" + DRAFT_GENERATED), "b.md": B},
+        {"a.md": A.replace("description: A.\n", "description: A.\nstatus: stable\n" + DRAFT_GENERATED), "b.md": B},
+    ),
+    "L_CONTESTED": (
+        {"a.md": A.replace("description: A.\n", "description: A.\n" + CONTESTED), "b.md": B},
+        {"a.md": A, "b.md": B},
     ),
     "L_DIAGRAM_STALE": (
         {

@@ -15,8 +15,9 @@ import json
 from pathlib import Path
 import sys
 
-from okf.findings import ERROR, LINT, Finding, sort_findings
+from okf.findings import ERROR, LINT, Finding, command_error, sort_findings
 from okf.lint import lint_bundle, load_lint_settings
+from okf.trust import NOW_VARIABLE, NowError
 from okf.validate import validate_bundle as validate_conformance
 
 __all__ = ["ERROR", "LINT", "LEGACY_LINT_CODES", "Finding", "exit_code", "main", "validate_bundle"]
@@ -60,7 +61,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     print(DEPRECATION_NOTE, file=sys.stderr)
-    findings = validate_bundle(Path(args.bundle).resolve())
+    try:
+        findings = validate_bundle(Path(args.bundle).resolve())
+    except NowError as error:
+        print(command_error("E_NOW_INVALID", NOW_VARIABLE, str(error)), file=sys.stderr)
+        return 2
     if args.json:
         print(json.dumps([finding.__dict__ for finding in findings], sort_keys=True))
     else:

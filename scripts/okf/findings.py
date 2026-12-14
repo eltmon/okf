@@ -23,6 +23,7 @@ COMMAND_CODES: dict[str, str] = {
     "E_INIT_FAILED": "okf.py init cannot scaffold the bundle or write the pointer",
     "E_UPGRADE_FAILED": "okf.py upgrade-bundle cannot vendor the scripts into the bundle",
     "E_SOURCE_FAILED": "okf.py source add cannot read an input or write the Source",
+    "E_NOW_INVALID": "OKF_NOW is not an ISO 8601 instant",
 }
 
 

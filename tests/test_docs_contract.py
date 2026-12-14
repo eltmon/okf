@@ -157,6 +157,7 @@ CODE_SOURCES = [
     "scripts/okf/cli.py",
     "scripts/okf/commands/validate.py",
     "scripts/okf/commands/lint.py",
+    "scripts/okf/commands/embed.py",
 ]
 
 

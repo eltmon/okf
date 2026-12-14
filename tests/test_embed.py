@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import socket
+import subprocess
+import sys
 import urllib.request
 
 import pytest
@@ -136,3 +138,52 @@ def test_manifest_and_shard_problems_are_embed_errors(tmp_path: Path):
 
 def test_template_equals_default_manifest():
     assert (REPO_ROOT / "templates" / "okf-embeddings.yaml").read_bytes() == DEFAULT_MANIFEST.encode("utf-8")
+
+
+# --- okf.py embed (WI-8) --------------------------------------------------
+
+
+def _okf(scripts_dir: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(scripts_dir / "okf.py"), *args], text=True, capture_output=True, check=False)
+
+
+def test_embed_init_writes_manifest_once(tmp_path: Path, scripts_dir: Path):
+    first = _okf(scripts_dir, "embed", "--init", "--bundle", str(tmp_path))
+    assert first.returncode == 0, first.stderr
+    assert first.stdout == (
+        "ok - wrote okf-embeddings.yaml (profile local: ollama nomic-embed-text); "
+        "pull the model with: ollama pull nomic-embed-text; then run okf.py embed\n"
+    )
+    assert (tmp_path / "okf-embeddings.yaml").read_text(encoding="utf-8") == DEFAULT_MANIFEST
+    (tmp_path / "okf-embeddings.yaml").write_text(FAKE_MANIFEST, encoding="utf-8")
+    second = _okf(scripts_dir, "embed", "--init", "--bundle", str(tmp_path))
+    assert second.returncode == 0, second.stderr
+    assert second.stdout == "ok - okf-embeddings.yaml already exists; unchanged\n"
+    assert (tmp_path / "okf-embeddings.yaml").read_text(encoding="utf-8") == FAKE_MANIFEST
+
+
+def test_embed_command_fake_profile(tmp_path: Path, scripts_dir: Path):
+    _write(tmp_path / "okf-embeddings.yaml", FAKE_MANIFEST)
+    _write(tmp_path / "a.md", "---\ntype: Guide\ntitle: A\n---\n\nAlpha body.\n")
+    _write(tmp_path / "notes" / "raw.md", "no frontmatter\n")
+    result = _okf(scripts_dir, "embed", "--bundle", str(tmp_path))
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "ok - profile=test rewritten=1 total=1 shard=embeddings/test.okfe.jsonl\n"
+    assert result.stderr.startswith("ERROR E_FRONTMATTER_PARSE notes/raw.md:")
+    assert [json.loads(line)["id"] for line in (tmp_path / "embeddings" / "test.okfe.jsonl").read_text().splitlines()] == ["a#0"]
+
+
+def test_embed_command_provider_error(tmp_path: Path, scripts_dir: Path):
+    _write(tmp_path / "a.md", "---\ntype: Guide\n---\n\nAlpha body.\n")
+    with StubServer([(404, OLLAMA_404)]) as server:
+        _write(tmp_path / "okf-embeddings.yaml", DEFAULT_MANIFEST.replace("http://localhost:11434", server.url))
+        result = _okf(scripts_dir, "embed", "--bundle", str(tmp_path))
+    assert result.returncode == 2
+    assert result.stderr.startswith("ERROR E_EMBED_FAILED okf-embeddings.yaml: ollama returned HTTP 404")
+    assert not (tmp_path / "embeddings").exists()
+
+
+def test_embed_command_without_manifest_points_to_init(tmp_path: Path, scripts_dir: Path):
+    result = _okf(scripts_dir, "embed", "--bundle", str(tmp_path))
+    assert result.returncode == 2
+    assert result.stderr == "ERROR E_EMBED_FAILED okf-embeddings.yaml: no okf-embeddings.yaml at the bundle root; run okf.py embed --init\n"

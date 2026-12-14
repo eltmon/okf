@@ -99,6 +99,7 @@ A command error stops a command before it produces findings. It prints as `ERROR
 | `E_BUNDLE_MISSING` | the bundle directory does not exist |
 | `E_CONFIG_INVALID` | .okf/config.yml cannot be used by okf.py lint |
 | `E_BASE_REF` | okf.py lint --base cannot read the base tree |
+| `E_EMBED_FAILED` | okf.py embed cannot read the manifest or reach the provider |
 
 ## Deprecated scripts
 

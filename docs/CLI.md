@@ -39,6 +39,16 @@ Report the resolved bundle, its OKF and vendored versions, its config, files tha
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
 | `--json` | no | - | print the report as JSON |
 
+## `embed`
+
+Embeddings are off until okf-embeddings.yaml exists at the bundle root. --init writes the default manifest (local Ollama, nomic-embed-text) once. Without --init, every concept whose content changed is embedded with the profile's provider and written to embeddings/<profile>.okfe.jsonl. Files that do not parse are reported on stderr and skipped. A manifest or provider problem prints ERROR E_EMBED_FAILED okf-embeddings.yaml: <reason> and exits 2.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--profile NAME` | no | - | embedding profile (default: the manifest's default_profile) |
+| `--init` | no | - | write the default okf-embeddings.yaml if it does not exist |
+
 ## `lint`
 
 Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references). Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.

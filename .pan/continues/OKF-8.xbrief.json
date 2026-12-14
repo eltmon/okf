@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-8",
   "created": "2026-12-14T23:22:26.634Z",
-  "updated": "2026-12-14T23:37:27.240Z",
+  "updated": "2026-12-14T23:38:58.802Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -106,9 +106,18 @@
       "doneAt": "2026-12-14T23:37:18.868Z"
     },
     "usage-overdeck-open": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-8",
-      "claimedAt": "2026-12-14T23:37:27.240Z"
+      "claimedAt": "2026-12-14T23:37:27.240Z",
+      "doneAt": "2026-12-14T23:38:58.802Z"
+    },
+    "usage-overdeck-open.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:38:58.802Z"
+    },
+    "usage-overdeck-open.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:38:58.802Z"
     }
   }
 }

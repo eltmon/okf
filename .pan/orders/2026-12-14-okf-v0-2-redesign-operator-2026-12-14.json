@@ -1,0 +1,145 @@
+{
+  "id": "2026-12-14-okf-v0-2-redesign-operator-2026-12-14",
+  "name": "OKF v0.2 redesign (operator 2026-12-14)",
+  "status": "draft",
+  "settings": {
+    "laneAConcurrency": 1,
+    "posture": "open"
+  },
+  "items": [
+    {
+      "issue": "OKF-1",
+      "lane": "A",
+      "order": 1,
+      "prereqs": [],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:33.059Z",
+      "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-14",
+      "lane": "A",
+      "order": 2,
+      "prereqs": [],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:35.747Z",
+      "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-2",
+      "lane": "A",
+      "order": 3,
+      "prereqs": [
+        "OKF-1"
+      ],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:38.300Z",
+      "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-3",
+      "lane": "A",
+      "order": 4,
+      "prereqs": [
+        "OKF-2"
+      ],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:40.658Z",
+      "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-4",
+      "lane": "A",
+      "order": 5,
+      "prereqs": [
+        "OKF-2"
+      ],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:43.153Z",
+      "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-5",
+      "lane": "A",
+      "order": 6,
+      "prereqs": [
+        "OKF-2"
+      ],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:45.759Z",
+      "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-13",
+      "lane": "A",
+      "order": 7,
+      "prereqs": [
+        "OKF-2"
+      ],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:48.298Z",
+      "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-6",
+      "lane": "A",
+      "order": 8,
+      "prereqs": [
+        "OKF-3",
+        "OKF-4",
+        "OKF-5"
+      ],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:50.617Z",
+      "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-7",
+      "lane": "A",
+      "order": 9,
+      "prereqs": [
+        "OKF-6"
+      ],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:53.127Z",
+      "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-8",
+      "lane": "A",
+      "order": 10,
+      "prereqs": [
+        "OKF-2"
+      ],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:56.903Z",
+      "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-9",
+      "lane": "A",
+      "order": 11,
+      "prereqs": [
+        "OKF-7",
+        "OKF-8",
+        "OKF-13"
+      ],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:12:00.383Z",
+      "addedBy": "conv-flywheel"
+    }
+  ],
+  "createdAt": "2026-12-14T15:11:30.383Z",
+  "updatedAt": "2026-12-14T15:12:00.384Z"
+}

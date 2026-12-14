@@ -5,6 +5,7 @@ Each row is (relative_file, pattern, label). Patterns are the selftest's
 OKF-9 replaces this table when it rewrites SKILL.md.
 """
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -21,7 +22,9 @@ CHECKS = [
     ('SKILL.md', 'answer only from loaded concepts', 'reading rule: answer only from loaded concepts'),
     ('SKILL.md', 'cite concept IDs', 'reading rule: cite concept IDs'),
     ('SKILL.md', 'never invent missing knowledge', 'reading rule: never invent'),
-    ('references/spec.md', 'ee67a5ca27044ebe7c38385f5b6cffc2305a9c1a', 'spec includes upstream source commit SHA'),
+    ('references/spec.md', '0b87c52c6ef999286c745e19998fdfcd03d5dbee', 'spec includes upstream source commit SHA'),
+    ('references/spec.md', r'^\*\*Version 0\.2\*\*$', 'spec is OKF v0.2'),
+    ('NOTICE', 'https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/0b87c52c6ef999286c745e19998fdfcd03d5dbee/SPEC.md', 'NOTICE names the vendored v0.2 spec'),
     ('references/spec.md', 'Apache-2.0', 'spec includes Apache-2.0 attribution'),
     ('references/spec.md', '^# Open Knowledge Format \\(OKF\\)', 'spec includes vendored OKF text'),
     ('README.md', 'mkdir -p ~/.claude/skills', 'README includes standalone copy-install path'),
@@ -126,3 +129,14 @@ def test_no_doc_names_the_old_redact_module():
     docs = [REPO_ROOT / "README.md", *sorted((REPO_ROOT / "docs").rglob("*.md")), *sorted((REPO_ROOT / "references").rglob("*.md"))]
     offenders = [str(path.relative_to(REPO_ROOT)) for path in docs if "scripts/publish_redact.py" in path.read_text(encoding="utf-8")]
     assert offenders == []
+
+
+SPEC_MARKER = b"<!-- BEGIN VENDORED SPEC.md -->\n"
+SPEC_SHA256 = "26aa5da029278939f914e578107242d9607d4f2dc5fe153272b82f9ed1030101"
+
+
+def test_vendored_spec_matches_upstream_hash():
+    header, vendored = (REPO_ROOT / "references" / "spec.md").read_bytes().split(SPEC_MARKER, 1)
+    digest = hashlib.sha256(vendored).hexdigest()
+    assert f"Upstream file SHA-256: `{digest}`".encode() in header
+    assert digest == SPEC_SHA256

@@ -4,17 +4,17 @@
     "created": "2026-12-14T15:40:00Z",
     "author": "overdeck/0.0.0",
     "description": "Plan for OKF-14: Stable section IDs and citeable section addresses for external references into a bundle",
-    "updated": "2026-12-14T15:26:30.995Z"
+    "updated": "2026-12-14T15:26:45.870Z"
   },
   "plan": {
     "id": "okf-14",
     "title": "Stable section IDs and citeable section addresses for external references into a bundle",
-    "status": "proposed",
+    "status": "running",
     "uid": "20b8241f-12cb-4e14-b41e-87f128e3fb42",
     "author": "agent:claude-opus-5-5",
-    "sequence": 2,
+    "sequence": 5,
     "created": "2026-12-14T15:40:00Z",
-    "updated": "2026-12-14T15:26:30.995Z",
+    "updated": "2026-12-14T15:26:45.870Z",
     "references": [
       {
         "uri": "https://github.com/eltmon/okf/issues/14",
@@ -1055,5 +1055,5 @@
       "promotionIntent": "automatic"
     }
   },
-  "status": "proposed"
+  "status": "active"
 }

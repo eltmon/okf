@@ -45,6 +45,7 @@ The bundle is the source of truth. Keep changes small, cited, and PR-gated. Dete
 - Never import or call Overdeck code from scripts under this skill. Documentation may describe Overdeck integration, but the portable core has no Overdeck dependency.
 - Treat `index.md` and `log.md` as reserved files, not concepts.
 - Preserve unknown frontmatter keys when editing concepts.
+- Preserve existing section IDs ({#section-id} on headings) when editing concepts in any command; never rename or drop one.
 - Use deterministic validation for pass/fail decisions. `/okf lint` is advisory only.
 - Never put vectors in Markdown frontmatter. The only embedding frontmatter key is optional `x_embed: exclude`.
 
@@ -55,7 +56,7 @@ When answering from a bundle or preparing prompt context:
 1. read `index.md` first.
 2. load only relevant concepts.
 3. answer only from loaded concepts.
-4. cite concept IDs for every project-specific claim.
+4. cite concept IDs for every project-specific claim, or a section address (concept-id#section-id) when one section supports it.
 5. never invent missing knowledge. If the bundle does not contain the answer, say what is missing and suggest `/okf study "<focus>"` or `/okf author "<topic>"`.
 
 ## Model Selection
@@ -99,6 +100,7 @@ Write or update one concept for one idea.
 - Infer exactly one concept ID and one concept type from `references/taxonomy.md`; confirm when the type or path is ambiguous.
 - Use `templates/concept.md` and let the skill manage frontmatter. Include `type`, `title`, `description`, `tags`, and `timestamp` when available.
 - Preserve unknown frontmatter keys on updates.
+- Give a heading an explicit section ID ({#section-id}) when something outside the bundle cites it, and never change or remove an existing section ID; see references/sections.md.
 - Add relative or bundle-root links only when they point to real concepts or clearly planned knowledge.
 - Run `reindex.py`, append a dated `log.md` entry, then run `validate.py --strict` before offering the change.
 
@@ -159,6 +161,7 @@ Return compact prompt context.
 - Surface the retrieval tier (`hybrid`, `bm25-only`, `index-guided`, or `mnemos`).
 - Include concept IDs as the citation anchors, and verify each cited ID exists in the bundle before using it as prompt context.
 - If no cited concept answers the query, say what is missing instead of inventing an answer.
+- When the query is an address (concept-id#section-id), extract returns only that section and exits 2 with a reason when it does not resolve.
 
 ## `/okf validate [--strict]`
 
@@ -168,6 +171,7 @@ Run deterministic checks.
 - Exit 1 for lint-only findings when not strict.
 - Exit 2 for conformance errors.
 - See `references/conformance.md` for the code vocabulary.
+- Section ID and inbound reference checks (L_SECTION_ID_*, L_INBOUND_*) are LINT findings; see references/conformance.md and references/sections.md.
 
 ## `/okf lint`
 
@@ -196,3 +200,4 @@ Build a public static site from the bundle.
 - Links to private or missing concepts render as plain text. `log.md` and non-Markdown files are never published.
 - Redaction rules come from built-in defaults plus `okf-publish.yaml`; see `references/publish.md`.
 - Never mark a concept public or edit a redaction profile without the user's request. Deploying the site is outside this skill.
+- Headings with a section ID keep that anchor when their text changes. Public documents in references/inbound.yaml appear in a "Referenced from" list.

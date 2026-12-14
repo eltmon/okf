@@ -51,13 +51,17 @@ A link in published Markdown resolves this way:
 | `#fragment` only | Kept as written. |
 | Anything else | Plain text: the link text stays and the link goes. |
 
+A #fragment is kept as written. A heading with a section ID ({#section-id}) renders with that ID as its anchor, so the fragment survives a change to the heading text. Other headings get derived anchors; see references/sections.md.
+
 "Anything else" covers private concepts, missing concepts, unpublished directories, `log.md`, non-Markdown files and every other scheme (`javascript:`, `data:`, `repo:` and so on). A private target and a missing target render identically, so the site does not reveal which private concepts exist. The link text itself is still published, so do not put secrets in link text.
 
 A published directory is a directory that holds a public concept itself or in a subdirectory. The root is always published. Every href is page-relative (for example `../schema.html`), so the site works under a subpath such as a GitHub Pages project site.
 
 ## Concept pages
 
-Each concept page shows the concept ID, title, type, status, trust tier, tags, description, rendered body, a "Sources" list and a "Linked from" list. "Linked from" lists public concepts only. Status is frontmatter `status`, or `stable` when absent.
+Each concept page shows the concept ID, title, type, status, trust tier, tags, description, rendered body, a "Sources" list, a "Linked from" list and a "Referenced from" list. "Linked from" lists public concepts only. Status is frontmatter `status`, or `stable` when absent.
+
+"Referenced from" lists only `visibility: public` documents in `references/inbound.yaml` that cite the concept (`concept-id`) or one of its sections (`concept-id#section-id`), with links to the cited sections. Their title and URL are redacted before rendering and scanned by `--check`. Only http and https URLs become links; any other URL leaves the title as plain text.
 
 The trust tier comes from `verified` frontmatter:
 
@@ -139,6 +143,7 @@ Each finding is one line: `ERROR <CODE> <location>: <message>`. The location is 
 | `P_ID_REDACTION` | both | A rule matches a public concept ID or a published directory path. URLs cannot be redacted, so rename it or make it private. |
 | `P_REDACTION` | `--check` | A rule matches published text. The message names the rule id and the field; body and index findings carry the file line. |
 | `P_OUT_UNSAFE` | `--out` | The `--out` directory is unsafe to write (see above). |
+| `P_INBOUND_INVALID` | both | `references/inbound.yaml` is invalid. The message is the schema error. |
 
 | Exit | Meaning |
 | --- | --- |
@@ -155,3 +160,4 @@ Each finding is one line: `ERROR <CODE> <location>: <message>`. The location is 
 - Anything under a path component that starts with `.` (for example `.git`, `.github`, `.okf-index`), or under `node_modules`.
 - Frontmatter keys other than title, description, type, status, tags and sources. The `verified` entries show only as the derived trust tier.
 - Raw HTML in Markdown. It renders as escaped text.
+- Inbound documents that are not visibility: public.

@@ -8,14 +8,21 @@ import html
 import re
 from typing import Callable, Optional
 
+from okf.sections import (
+    FENCE_OPEN,
+    HEADING,
+    HEADING_CLOSE,
+    body_sections,
+    closes_fence,
+    parse_heading_text,
+    slugify,
+)
+
 LinkResolver = Callable[[str], Optional[str]]
 
 SAFE_SCHEMES = ("http:", "https:", "mailto:")
 
-FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)")
 INFO_WORD = re.compile(r"^[A-Za-z0-9_+-]+$")
-HEADING = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$")
-HEADING_CLOSE = re.compile(r"(?:^|[ \t]+)#+$")
 THEMATIC_BREAK = re.compile(r"^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
 BLOCKQUOTE = re.compile(r"^ {0,3}> ?")
 LIST_ITEM = re.compile(r"^( *)([-*+]|\d{1,9}[.)])(?:[ \t]+(.*))?$")
@@ -35,10 +42,6 @@ def escape(text: str) -> str:
     return html.escape(text, quote=True)
 
 
-def slugify(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
-
-
 def safe_href(href: str) -> bool:
     """Return True when an href may be emitted: relative, or http/https/mailto."""
     if not href or any(ord(char) <= 0x20 or ord(char) == 0x7F for char in href):
@@ -52,21 +55,38 @@ def safe_href(href: str) -> bool:
 @dataclass
 class _Context:
     resolve_link: LinkResolver
+    reserved_ids: frozenset[str] = frozenset()
     footnote_defs: dict[str, str] = field(default_factory=dict)
     footnote_order: list[str] = field(default_factory=list)
     slug_counts: dict[str, int] = field(default_factory=dict)
+    used_ids: set[str] = field(default_factory=set)
 
-    def heading_id(self, text: str) -> str:
+    def heading(self, raw: str, top_level: bool) -> tuple[str, str]:
+        """Return (display text, id) for a heading's raw text."""
+        if top_level:
+            text, section_id, _invalid = parse_heading_text(raw)
+            if section_id is not None and section_id not in self.used_ids:
+                self.used_ids.add(section_id)
+                return text, section_id
+        else:
+            text = raw
         base = slugify(text) or "section"
         count = self.slug_counts.get(base, 0) + 1
+        candidate = base if count == 1 else f"{base}-{count}"
+        while candidate in self.used_ids or candidate in self.reserved_ids:
+            count += 1
+            candidate = f"{base}-{count}"
         self.slug_counts[base] = count
-        return base if count == 1 else f"{base}-{count}"
+        self.used_ids.add(candidate)
+        return text, candidate
 
 
 def render_markdown(text: str, resolve_link: LinkResolver) -> str:
     """Render ``text`` to HTML; ``resolve_link`` maps a raw link target to an href or None."""
-    context = _Context(resolve_link=resolve_link)
-    lines = _collect_footnotes(text.replace("\x00", "").replace("\r\n", "\n").replace("\r", "\n").split("\n"), context)
+    text = text.replace("\x00", "").replace("\r\n", "\n").replace("\r", "\n")
+    reserved_ids = frozenset(section.section_id for section in body_sections(text) if section.section_id)
+    context = _Context(resolve_link=resolve_link, reserved_ids=reserved_ids)
+    lines = _collect_footnotes(text.split("\n"), context)
     parts = _render_blocks(lines, context)
     footnotes = _render_footnotes(context)
     if footnotes:
@@ -79,7 +99,7 @@ def _collect_footnotes(lines: list[str], context: _Context) -> list[str]:
     fence: Optional[str] = None
     for line in lines:
         if fence is not None:
-            if _closes_fence(line, fence):
+            if closes_fence(line, fence):
                 fence = None
             output.append(line)
             continue
@@ -94,11 +114,6 @@ def _collect_footnotes(lines: list[str], context: _Context) -> list[str]:
             continue
         output.append(line)
     return output
-
-
-def _closes_fence(line: str, fence: str) -> bool:
-    stripped = line.strip()
-    return len(stripped) >= len(fence) and set(stripped) == {fence[0]} and len(line) - len(line.lstrip(" ")) <= 3
 
 
 def _is_table_start(lines: list[str], index: int) -> bool:
@@ -122,7 +137,7 @@ def _starts_block(lines: list[str], index: int) -> bool:
     )
 
 
-def _render_blocks(lines: list[str], context: _Context) -> list[str]:
+def _render_blocks(lines: list[str], context: _Context, top_level: bool = True) -> list[str]:
     parts: list[str] = []
     index = 0
     while index < len(lines):
@@ -137,7 +152,7 @@ def _render_blocks(lines: list[str], context: _Context) -> list[str]:
             word = opening.group(2)
             index += 1
             content: list[str] = []
-            while index < len(lines) and not _closes_fence(lines[index], fence):
+            while index < len(lines) and not closes_fence(lines[index], fence):
                 content.append(lines[index])
                 index += 1
             index += 1
@@ -150,7 +165,8 @@ def _render_blocks(lines: list[str], context: _Context) -> list[str]:
         if heading:
             level = len(heading.group(1))
             raw = HEADING_CLOSE.sub("", heading.group(2) or "").strip()
-            parts.append(f'<h{level} id="{escape(context.heading_id(raw))}">{_render_inline(raw, context)}</h{level}>')
+            text, anchor = context.heading(raw, top_level)
+            parts.append(f'<h{level} id="{escape(anchor)}">{_render_inline(text, context)}</h{level}>')
             index += 1
             continue
 
@@ -164,7 +180,7 @@ def _render_blocks(lines: list[str], context: _Context) -> list[str]:
             while index < len(lines) and BLOCKQUOTE.match(lines[index]):
                 quoted.append(BLOCKQUOTE.sub("", lines[index], count=1))
                 index += 1
-            inner = "\n".join(_render_blocks(quoted, context))
+            inner = "\n".join(_render_blocks(quoted, context, top_level=False))
             parts.append(f"<blockquote>\n{inner}\n</blockquote>")
             continue
 
@@ -202,7 +218,7 @@ def _render_table(lines: list[str], index: int, context: _Context) -> tuple[str,
     header = _split_cells(lines[index])
     index += 2
     rows: list[list[str]] = []
-    while index < len(lines) and lines[index].strip() and "|" in lines[index]:
+    while index < len(lines) and lines[index].strip() and "|" in lines[index] and not HEADING.match(lines[index]):
         rows.append(_split_cells(lines[index]))
         index += 1
     head = "".join(f"<th>{_render_inline(cell, context)}</th>" for cell in header)

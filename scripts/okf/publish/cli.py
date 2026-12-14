@@ -14,6 +14,7 @@ from okf.publish.model import Finding, PublishConcept, PublishModel, Source, bui
 from okf.publish.redact import PROFILE_FILENAME, Profile, load_profile, redact, scan
 from okf.publish.render import filter_index_markdown, kept_index_lines, render_site, site_title
 from okf.publish.search import write_search
+from okf.sections import INBOUND_FILE, InboundDocument
 
 MARKER = ".okf-publish"
 PROFILE_HELP = f"redaction profile (default: <bundle>/{PROFILE_FILENAME} when present)"
@@ -118,7 +119,17 @@ def redacted_copies(
     for directory, text in index_texts.items():
         texts[directory], fired = redact(text, profile)
         counts.append(sum(fired.values()))
-    return replace(model, concepts=concepts), texts, sum(counts)
+    inbound = tuple(_redact_inbound(document, profile, counts) for document in model.inbound)
+    return replace(model, concepts=concepts, inbound=inbound), texts, sum(counts)
+
+
+def _redact_inbound(document: InboundDocument, profile: Profile, counts: list[int]) -> InboundDocument:
+    if document.visibility != "public":
+        return document
+    title, title_fired = redact(document.title, profile)
+    url, url_fired = redact(document.url, profile)
+    counts.append(sum(title_fired.values()) + sum(url_fired.values()))
+    return replace(document, title=title, url=url)
 
 
 def _field_findings(location: str, field: str, text: str, profile: Profile) -> list[Finding]:
@@ -177,6 +188,12 @@ def check_findings(model: PublishModel, profile: Profile) -> list[Finding]:
             findings.add(
                 Finding("P_REDACTION", f"{index_path}:{file_line}", f"rule {rule_id} matches published text (field index)")
             )
+
+    shown = {(ref.title, ref.url) for concept_id in model.public_ids() for ref in model.referenced_from(concept_id)}
+    for document in model.inbound:
+        if document.visibility == "public" and (document.title, document.url) in shown:
+            findings.update(_field_findings(INBOUND_FILE, "inbound.title", document.title, profile))
+            findings.update(_field_findings(INBOUND_FILE, "inbound.url", document.url, profile))
     return list(findings)
 
 

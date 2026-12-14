@@ -1,0 +1,287 @@
+{
+  "version": "1",
+  "issueId": "OKF-14",
+  "created": "2026-12-14T15:27:07.512Z",
+  "updated": "2026-12-14T15:35:23.490Z",
+  "gitState": {},
+  "decisions": [],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "section-scanner": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:27:07.512Z",
+      "doneAt": "2026-12-14T15:27:40.816Z"
+    },
+    "section-scanner.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:27:40.816Z"
+    },
+    "section-scanner.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:27:40.816Z"
+    },
+    "section-scanner.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:27:40.816Z"
+    },
+    "section-scanner.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:27:40.816Z"
+    },
+    "address-resolution": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:27:46.113Z",
+      "doneAt": "2026-12-14T15:28:24.656Z"
+    },
+    "address-resolution.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:28:24.656Z"
+    },
+    "address-resolution.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:28:24.656Z"
+    },
+    "address-resolution.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:28:24.656Z"
+    },
+    "address-resolution.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:28:24.656Z"
+    },
+    "validate-section-ids": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:28:27.919Z",
+      "doneAt": "2026-12-14T15:28:53.041Z"
+    },
+    "validate-section-ids.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:28:53.041Z"
+    },
+    "validate-section-ids.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:28:53.041Z"
+    },
+    "validate-section-ids.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:28:53.041Z"
+    },
+    "validate-section-ids.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:28:53.041Z"
+    },
+    "inbound-loader": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:29:04.968Z",
+      "doneAt": "2026-12-14T15:29:29.316Z"
+    },
+    "inbound-loader.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:29:29.316Z"
+    },
+    "inbound-loader.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:29:29.316Z"
+    },
+    "inbound-loader.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:29:29.316Z"
+    },
+    "validate-inbound": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:29:30.641Z",
+      "doneAt": "2026-12-14T15:29:56.855Z"
+    },
+    "validate-inbound.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:29:56.855Z"
+    },
+    "validate-inbound.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:29:56.855Z"
+    },
+    "validate-inbound.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:29:56.855Z"
+    },
+    "validate-inbound.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:29:56.855Z"
+    },
+    "renderer-section-anchors": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:30:06.717Z",
+      "doneAt": "2026-12-14T15:30:54.872Z"
+    },
+    "renderer-section-anchors.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:30:54.872Z"
+    },
+    "renderer-section-anchors.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:30:54.872Z"
+    },
+    "renderer-section-anchors.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:30:54.872Z"
+    },
+    "renderer-section-anchors.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:30:54.872Z"
+    },
+    "renderer-section-anchors.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:30:54.872Z"
+    },
+    "published-heading-text": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:30:56.277Z",
+      "doneAt": "2026-12-14T15:31:36.679Z"
+    },
+    "published-heading-text.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:31:36.679Z"
+    },
+    "published-heading-text.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:31:36.679Z"
+    },
+    "published-heading-text.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:31:36.679Z"
+    },
+    "publish-inbound-model": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:31:37.671Z",
+      "doneAt": "2026-12-14T15:32:20.415Z"
+    },
+    "publish-inbound-model.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:32:20.415Z"
+    },
+    "publish-inbound-model.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:32:20.415Z"
+    },
+    "publish-inbound-model.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:32:20.415Z"
+    },
+    "publish-inbound-model.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:32:20.415Z"
+    },
+    "publish-referenced-from": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:32:21.601Z",
+      "doneAt": "2026-12-14T15:33:13.092Z"
+    },
+    "publish-referenced-from.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:33:13.092Z"
+    },
+    "publish-referenced-from.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:33:13.092Z"
+    },
+    "publish-referenced-from.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:33:13.092Z"
+    },
+    "publish-referenced-from.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:33:13.092Z"
+    },
+    "publish-referenced-from.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:33:13.092Z"
+    },
+    "extract-section-address": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:33:14.138Z",
+      "doneAt": "2026-12-14T15:33:49.112Z"
+    },
+    "extract-section-address.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:33:49.112Z"
+    },
+    "extract-section-address.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:33:49.112Z"
+    },
+    "extract-section-address.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:33:49.112Z"
+    },
+    "extract-section-address.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:33:49.112Z"
+    },
+    "sections-reference-doc": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:33:50.448Z",
+      "doneAt": "2026-12-14T15:34:37.548Z"
+    },
+    "sections-reference-doc.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:34:37.548Z"
+    },
+    "sections-reference-doc.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:34:37.548Z"
+    },
+    "sections-reference-doc.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:34:37.548Z"
+    },
+    "skill-docs-sections": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:34:38.291Z",
+      "doneAt": "2026-12-14T15:35:03.341Z"
+    },
+    "skill-docs-sections.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:35:03.341Z"
+    },
+    "skill-docs-sections.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:35:03.341Z"
+    },
+    "skill-docs-sections.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:35:03.341Z"
+    },
+    "publish-and-conformance-docs": {
+      "status": "completed",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:35:03.949Z",
+      "doneAt": "2026-12-14T15:35:23.489Z"
+    },
+    "publish-and-conformance-docs.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:35:23.489Z"
+    },
+    "publish-and-conformance-docs.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:35:23.489Z"
+    },
+    "publish-and-conformance-docs.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:35:23.489Z"
+    }
+  }
+}

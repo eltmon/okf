@@ -26,6 +26,10 @@ The gate is deterministic and scriptable. It decides whether a bundle is OKF-con
 - `L_LOG_STALE`: generated `log.md` content is missing an expected entry.
 - `L_CONCEPT_OVERSIZED`: a concept should be split for readability or embedding quality.
 - `L_CITATION_MISSING`: body claims appear source-backed but no citation section exists.
+- `L_SECTION_ID_DUPLICATE`: more than one top-level heading in a concept uses the same section ID (`{#section-id}`); see `references/sections.md`.
+- `L_SECTION_ID_INVALID`: a heading's attribute block does not match the section ID grammar, so it stays literal heading text.
+- `L_INBOUND_INVALID`: `references/inbound.yaml` does not match its schema; the message is the schema error.
+- `L_INBOUND_UNRESOLVED`: an address cited in `references/inbound.yaml` does not resolve; the message names the document title, the address and the reason.
 
 ## Diff-Lint Rule
 

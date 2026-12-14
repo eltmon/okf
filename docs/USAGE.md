@@ -107,11 +107,13 @@ Return cited prompt context.
 ```bash
 /okf extract "billing retry policy"
 /okf extract "billing retry policy" --budget 1500
+/okf extract "capture/kafka-capture-log#two-layers"
 ```
 
 - Uses hybrid BM25 + vector ranking when available.
 - Falls back to BM25-only, then index-guided reading.
 - Includes concept IDs and citations.
+- An address query (concept-id#section-id) returns only that section.
 
 ## `/okf validate [--strict]`
 

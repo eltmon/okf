@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 from okf.publish.markdown import LinkResolver, escape, find_links, render_markdown, safe_href
 from okf.publish.model import PublishConcept, PublishModel, classify_link
+from okf.sections import parse_heading_text
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 DEFAULT_SITE_TITLE = "Knowledge"
@@ -123,7 +124,7 @@ def filter_index_markdown(text: str, directory: str, model: PublishModel) -> str
 def first_heading(text: str) -> str:
     for line in text.split("\n"):
         if line.startswith("# "):
-            return line[2:].strip()
+            return parse_heading_text(line[2:])[0]
     return ""
 
 
@@ -204,6 +205,16 @@ def concept_body(concept: PublishConcept, model: PublishModel) -> str:
             for source_id in backlinks
         ]
         parts.append('<section class="backlinks"><h2>Linked from</h2><ul>' + "".join(items) + "</ul></section>")
+    refs = model.referenced_from(concept.concept_id)
+    if refs:
+        items = []
+        for ref in refs:
+            is_web = ref.url.lower().startswith(("http://", "https://")) and safe_href(ref.url)
+            label = f'<a href="{escape(ref.url)}">{escape(ref.title)}</a>' if is_web else escape(ref.title)
+            if ref.sections:
+                label += " (" + ", ".join(f'<a href="#{escape(s)}">{escape(s)}</a>' for s in ref.sections) + ")"
+            items.append(f"<li>{label}</li>")
+        parts.append('<section class="referenced-from"><h2>Referenced from</h2><ul>' + "".join(items) + "</ul></section>")
     parts.append("</article>")
     return "\n".join(parts)
 

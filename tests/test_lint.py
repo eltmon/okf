@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -19,6 +20,21 @@ INDEX_FRESH = "# Index\n\n<!-- OKF:INDEX:BEGIN -->\n* [a](a.md) - A.\n* [b](b.md
 INBOUND = 'okf_inbound_version: "0.1"\ndocuments:\n  - title: Roadmap deck\n    cites:\n      - {cite}\n'
 DUPLICATE_IDS = "---\ntype: Note\ndescription: X.\n---\n# X\n\n## Two layers {#two-layers}\n\n## Again {#two-layers}\n"
 BROKEN = "---\ntype: Note\ndescription: A.\n---\n# A\n\nSee [missing](/missing.md).\n"
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _source(body: str, sha: str, outcome: str = "ok", reason: str | None = None) -> str:
+    """Return a Source file whose captured block holds sha, outcome and an optional reason."""
+    reason_line = f"  reason: {reason}\n" if reason is not None else ""
+    return (
+        "---\ntype: Source\ntitle: S\ndescription: Captured S.\nresource: https://example.com/s.html\n"
+        f"captured:\n  sha256: {sha}\n  outcome: {outcome}\n  via: url\n  bytes: {len(body.encode())}\n{reason_line}"
+        f"---\n\n{body}"
+    )
+
 
 # code -> (positive files: the code is reported, negative files: the code is absent)
 CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
@@ -57,6 +73,14 @@ CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "L_INBOUND_UNRESOLVED": (
         {"a.md": A, "b.md": B, "references/inbound.yaml": INBOUND.format(cite="gone")},
         {"a.md": A, "b.md": B, "references/inbound.yaml": INBOUND.format(cite="a")},
+    ),
+    "L_SOURCE_MUTATED": (
+        {"a.md": A, "b.md": B, "references/s.md": _source("Edited text.\n", _sha("Original text.\n"))},
+        {"a.md": A, "b.md": B, "references/s.md": _source("Original text.\n", _sha("Original text.\n"))},
+    ),
+    "L_SOURCE_OUTCOME": (
+        {"a.md": A, "b.md": B, "references/s.md": _source("", _sha(""), "unreadable", "HTTP 404 Not Found")},
+        {"a.md": A, "b.md": B, "references/s.md": _source("Original text.\n", _sha("Original text.\n"))},
     ),
 }
 
@@ -376,3 +400,105 @@ def test_source_body_link_does_not_clear_orphan(tmp_path, scripts_dir):
     files = {"a.md": A, "b.md": B, "c.md": "---\ntype: Note\ndescription: C.\n---\n# C\n", "references/s.md": source}
     result = _okf(scripts_dir, "lint", _bundle(tmp_path, files))
     assert "LINT L_ORPHAN c.md: no other concept links to this concept" in result.stdout.splitlines()
+
+
+def _lines(result: subprocess.CompletedProcess, code: str) -> list[str]:
+    return [line for line in result.stdout.splitlines() if line.startswith(f"LINT {code} ")]
+
+
+def _copy_fixture(fixtures_dir: Path, tmp_path: Path, name: str) -> Path:
+    target = tmp_path / name
+    shutil.copytree(fixtures_dir / name, target)
+    return target
+
+
+def test_edited_source_body_is_mutated(tmp_path, scripts_dir):
+    bundle = _bundle(tmp_path, {})
+    page = tmp_path / "page.html"
+    page.write_text("<html><body><article><p>Captured words.</p></article></body></html>", encoding="utf-8")
+    capture = subprocess.run(
+        [sys.executable, str(scripts_dir / "okf.py"), "source", "add", str(page), "--bundle", str(bundle)],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert capture.returncode == 0, capture.stdout + capture.stderr
+    assert _lines(_okf(scripts_dir, "lint", bundle), "L_SOURCE_MUTATED") == []
+    source = bundle / "references" / "page.md"
+    source.write_text(source.read_text(encoding="utf-8") + "An added sentence.\n", encoding="utf-8")
+    assert _lines(_okf(scripts_dir, "lint", bundle), "L_SOURCE_MUTATED") == [
+        "LINT L_SOURCE_MUTATED references/page.md: body does not match captured.sha256; "
+        "restore it from git or re-capture it with okf.py source add"
+    ]
+
+
+def test_source_without_captured_block_reports_outcome(tmp_path, scripts_dir, fixtures_dir):
+    bundle = _copy_fixture(fixtures_dir, tmp_path, "karpathy_demo")
+    result = _okf(scripts_dir, "lint", bundle)
+    assert _lines(result, "L_SOURCE_OUTCOME") == [
+        "LINT L_SOURCE_OUTCOME references/karpathy-llm-wiki-gist.md: Source has no captured block, so its text "
+        "cannot be verified; re-capture it with okf.py source add"
+    ]
+    assert _lines(result, "L_SOURCE_MUTATED") == []
+
+
+def test_v02_full_source_is_clean(tmp_path, scripts_dir, fixtures_dir):
+    result = _okf(scripts_dir, "lint", _copy_fixture(fixtures_dir, tmp_path, "v02_full"))
+    assert _lines(result, "L_SOURCE_MUTATED") + _lines(result, "L_SOURCE_OUTCOME") == []
+
+
+def test_invalid_outcome_value(tmp_path):
+    text = _source("Text.\n", "not-a-digest", "failed")
+    bundle = _bundle(tmp_path, {"references/s.md": text, "references/t.md": text.replace("  outcome: failed\n", "")})
+    messages = [(f.path, f.code, f.message) for f in lint_bundle(bundle, LintSettings()).findings if f.code.startswith("L_SOURCE")]
+    invalid = "captured.outcome is missing or not one of ok, silent, unreadable, skipped:<reason>"
+    no_digest = "captured.sha256 is missing or not a SHA-256 hex digest, so the body cannot be checked"
+    assert messages == [
+        ("references/s.md", "L_SOURCE_MUTATED", no_digest),
+        ("references/s.md", "L_SOURCE_OUTCOME", invalid),
+        ("references/t.md", "L_SOURCE_MUTATED", no_digest),
+        ("references/t.md", "L_SOURCE_OUTCOME", invalid),
+    ]
+
+
+def test_skipped_outcome_without_resource(tmp_path):
+    bundle = _bundle(tmp_path, {"references/s.md": _source("", _sha(""), "skipped:too-large").replace(
+        "resource: https://example.com/s.html\n", "")})
+    [finding] = [f for f in lint_bundle(bundle, LintSettings()).findings if f.code.startswith("L_SOURCE")]
+    assert finding.message == "capture outcome is skipped:too-large; retry with okf.py source add"
+
+
+def test_source_codes_are_advisory(tmp_path, scripts_dir):
+    files = {
+        "a.md": A.replace("See [B](/b.md).", "See [B](/b.md) and [S](/references/s.md) and [T](/references/t.md)."),
+        "b.md": B,
+        "references/s.md": _source("Edited.\n", _sha("Original.\n")),
+        "references/t.md": _source("", _sha(""), "unreadable", "HTTP 404 Not Found"),
+    }
+    bundle = _bundle(tmp_path, files)
+    plain = _okf(scripts_dir, "lint", bundle)
+    assert {line.split()[1] for line in plain.stdout.splitlines() if line.startswith("LINT ")} == {
+        "L_SOURCE_MUTATED",
+        "L_SOURCE_OUTCOME",
+    }
+    assert _okf(scripts_dir, "lint", bundle, "--gate").returncode == 0
+
+
+def test_404_capture_is_listed_for_retry(tmp_path, scripts_dir):
+    from http_stub import GetStubServer
+
+    bundle = _bundle(tmp_path, {})
+    with GetStubServer({}) as server:
+        url = f"{server.url}/gone.html"
+        capture = subprocess.run(
+            [sys.executable, str(scripts_dir / "okf.py"), "source", "add", url, "--bundle", str(bundle)],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    assert capture.returncode == 1, capture.stdout + capture.stderr
+    assert _lines(_okf(scripts_dir, "lint", bundle), "L_SOURCE_OUTCOME") == [
+        f"LINT L_SOURCE_OUTCOME references/gone.md: capture outcome is unreadable: HTTP 404 Not Found; "
+        f"retry with okf.py source add {url}"
+    ]

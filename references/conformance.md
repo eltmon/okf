@@ -55,6 +55,8 @@ When the bundle has `.okf/scripts/`, validate also prints `warning - …` on std
 | `L_SECTION_ID_INVALID` | a heading's {#…} block does not match the section ID grammar | yes |
 | `L_INBOUND_INVALID` | references/inbound.yaml does not match its schema | yes |
 | `L_INBOUND_UNRESOLVED` | an address in references/inbound.yaml does not resolve | yes |
+| `L_SOURCE_MUTATED` | a Source body no longer matches its captured.sha256 | no |
+| `L_SOURCE_OUTCOME` | a Source has a non-ok or missing capture outcome | no |
 
 Rules:
 
@@ -63,6 +65,7 @@ Rules:
 - **Stale indexes.** Only an existing `index.md` that holds both `<!-- OKF:INDEX:BEGIN -->` and `<!-- OKF:INDEX:END -->` is checked. It is stale when the text between the markers differs from what `okf.py reindex` would write. A missing `index.md` or one without markers is never flagged.
 - **Oversized concepts.** The estimate is the body length in characters divided by four, rounded up; frontmatter does not count. A concept is oversized when the estimate is greater than `lint.oversized_tokens` (default 4000).
 - **Section IDs and inbound references.** See [sections.md](sections.md).
+- **Sources.** Every Source needs a `captured` mapping; without one, `L_SOURCE_OUTCOME` asks for a re-capture with `okf.py source add`. `captured.outcome` must be `ok`, `silent`, `unreadable` or `skipped:<reason>`; a missing or other value, or any outcome other than `ok`, is `L_SOURCE_OUTCOME`, and the message names the reason and the `okf.py source add <resource>` command to retry. `captured.sha256` must be a 64-character lowercase hex digest equal to the SHA-256 of the body's UTF-8 bytes (the body as it follows the frontmatter and one blank line); otherwise `L_SOURCE_MUTATED`. Captured text is never edited by hand: restore it from git or re-capture it.
 - **Source bodies.** A Source (type `Source`) holds verbatim captured text, so its body is not checked for link targets, section IDs or size, and its body links do not count against orphans. Its description and its own orphan status are still checked.
 
 Files that do not parse are skipped, with `note - <n> file(s) do not parse and were skipped; run okf.py validate` on stderr.

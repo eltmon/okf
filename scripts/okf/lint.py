@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import re
 from typing import Any
 
 from okf.config import CONFIG_PATH, load_config
@@ -24,6 +25,7 @@ from okf.findings import LINT, Finding, sort_findings
 from okf.index import is_source
 from okf.links import markdown_links, resolve_concept_link, resolved_concept_links
 from okf.model import ConceptDocument
+from okf.readable import body_digest
 from okf.reindex import BEGIN, END, listing_for_directory
 from okf.sections import INBOUND_FILE, body_sections, load_inbound, resolve_address
 from okf.walk import BundleWalk, walk_bundle
@@ -38,9 +40,13 @@ CODES: dict[str, str] = {
     "L_SECTION_ID_INVALID": "a heading's {#…} block does not match the section ID grammar",
     "L_INBOUND_INVALID": "references/inbound.yaml does not match its schema",
     "L_INBOUND_UNRESOLVED": "an address in references/inbound.yaml does not resolve",
+    "L_SOURCE_MUTATED": "a Source body no longer matches its captured.sha256",
+    "L_SOURCE_OUTCOME": "a Source has a non-ok or missing capture outcome",
 }
 DEFAULT_GATE = frozenset({"L_INBOUND_INVALID", "L_INBOUND_UNRESOLVED", "L_SECTION_ID_DUPLICATE", "L_SECTION_ID_INVALID"})
 DEFAULT_OVERSIZED_TOKENS = 4000
+OUTCOME_PATTERN = re.compile(r"^(ok|silent|unreadable|skipped:[a-z0-9][a-z0-9-]*)$")
+SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 
 @dataclass(frozen=True)
@@ -200,6 +206,34 @@ def _check_section_ids(concept: ConceptDocument, relative: str) -> list[Finding]
     return findings
 
 
+def _check_source(concept: ConceptDocument, relative: str) -> list[Finding]:
+    """D14: a Source records an ok capture outcome and its body still matches captured.sha256."""
+    captured = concept.frontmatter.get("captured")
+    if not isinstance(captured, dict):
+        message = "Source has no captured block, so its text cannot be verified; re-capture it with okf.py source add"
+        return [Finding(LINT, "L_SOURCE_OUTCOME", relative, message)]
+    findings: list[Finding] = []
+    outcome = captured.get("outcome")
+    if not isinstance(outcome, str) or not OUTCOME_PATTERN.match(outcome):
+        message = "captured.outcome is missing or not one of ok, silent, unreadable, skipped:<reason>"
+        findings.append(Finding(LINT, "L_SOURCE_OUTCOME", relative, message))
+    elif outcome != "ok":
+        reason = captured.get("reason")
+        detail = f": {reason}" if isinstance(reason, str) and reason.strip() else ""
+        resource = concept.frontmatter.get("resource")
+        retry = f" {resource}" if isinstance(resource, str) and resource.strip() else ""
+        message = f"capture outcome is {outcome}{detail}; retry with okf.py source add{retry}"
+        findings.append(Finding(LINT, "L_SOURCE_OUTCOME", relative, message))
+    sha256 = captured.get("sha256")
+    if not isinstance(sha256, str) or not SHA256_PATTERN.match(sha256):
+        message = "captured.sha256 is missing or not a SHA-256 hex digest, so the body cannot be checked"
+        findings.append(Finding(LINT, "L_SOURCE_MUTATED", relative, message))
+    elif body_digest(concept.body) != sha256:
+        message = "body does not match captured.sha256; restore it from git or re-capture it with okf.py source add"
+        findings.append(Finding(LINT, "L_SOURCE_MUTATED", relative, message))
+    return findings
+
+
 def _check_index_stale(walk: BundleWalk) -> list[Finding]:
     """D16: only an existing index.md holding both markers is checked."""
     findings: list[Finding] = []
@@ -249,6 +283,7 @@ def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
         relative = _relative(walk.root, concept.path)
         findings += _check_description(concept, relative)
         if is_source(concept.frontmatter):
+            findings += _check_source(concept, relative)
             continue  # D15: a Source body is verbatim captured text, not authored text
         findings += _check_link_targets(concept, relative, walk.root)
         findings += _check_section_ids(concept, relative)

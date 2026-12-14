@@ -86,6 +86,9 @@ CONTESTED = (
 )
 
 
+COVERAGE_SCHEMA = "---\ntype: Policy\ndescription: S.\n---\n# Schema\n\n## Coverage topics\n\n- billing\n"
+
+
 # code -> (positive files: the code is reported, negative files: the code is absent)
 CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "L_DESCRIPTION_MISSING": (
@@ -215,6 +218,15 @@ CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "L_CONTESTED": (
         {"a.md": A.replace("description: A.\n", "description: A.\n" + CONTESTED), "b.md": B},
         {"a.md": A, "b.md": B},
+    ),
+    "L_COVERAGE_QUIET": (
+        {"a.md": A, "b.md": B, "schema.md": COVERAGE_SCHEMA},
+        {
+            "a.md": A.replace("See [B](/b.md).", "See [B](/b.md) and [X](/billing/x.md)."),
+            "b.md": B,
+            "schema.md": COVERAGE_SCHEMA,
+            "billing/x.md": "---\ntype: Note\ndescription: X.\n---\n# X\n\n[A](/a.md)\n",
+        },
     ),
     "L_DIAGRAM_STALE": (
         {

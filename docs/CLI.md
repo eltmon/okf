@@ -95,7 +95,7 @@ One of --dir, --local may be given.
 
 ## `lint`
 
-Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, captured Sources, footnote quotes, unsourced concepts, the reading path, diagrams, staleness, old drafts, contested claims). Time checks use OKF_NOW when it is set. Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.
+Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, captured Sources, footnote quotes, unsourced concepts, the reading path, diagrams, staleness, old drafts, contested claims, coverage topics). Time checks use OKF_NOW when it is set. Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.
 
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |

@@ -25,6 +25,7 @@ import re
 from typing import Any
 
 from okf.config import CONFIG_PATH, load_config
+from okf.coverage import coverage_findings
 from okf.diagrams import diagram_findings
 from okf.findings import LINT, Finding, sort_findings
 from okf.index import is_source
@@ -65,6 +66,7 @@ CODES: dict[str, str] = {
     "L_STALE": "a concept is past its stale_after instant",
     "L_DRAFT_AGE": "a draft is older than trust.draft_age_days",
     "L_CONTESTED": "a concept has a contested claim",
+    "L_COVERAGE_QUIET": "a coverage topic has no concept or no recent update",
 }
 DEFAULT_GATE = frozenset({"L_INBOUND_INVALID", "L_INBOUND_UNRESOLVED", "L_SECTION_ID_DUPLICATE", "L_SECTION_ID_INVALID"})
 DEFAULT_OVERSIZED_TOKENS = 4000
@@ -369,5 +371,7 @@ def lint_bundle(
     findings += _check_inbound(walk.root)
     findings += path_findings(walk)
     findings += diagram_findings(walk)
-    findings += trust_findings(walk, settings.trust, now if now is not None else now_utc())
+    moment = now if now is not None else now_utc()
+    findings += trust_findings(walk, settings.trust, moment)
+    findings += coverage_findings(walk, settings.trust, moment)
     return LintResult(findings=sort_findings(findings), skipped=len(walk.errors))

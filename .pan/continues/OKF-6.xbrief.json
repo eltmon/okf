@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-6",
   "created": "2026-12-14T22:15:51.918Z",
-  "updated": "2026-12-14T22:22:30.323Z",
+  "updated": "2026-12-14T22:24:53.610Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -72,9 +72,26 @@
       "doneAt": "2026-12-14T22:22:25.363Z"
     },
     "code-evidence-core": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-6",
-      "claimedAt": "2026-12-14T22:22:30.322Z"
+      "claimedAt": "2026-12-14T22:22:30.322Z",
+      "doneAt": "2026-12-14T22:24:53.610Z"
+    },
+    "code-evidence-core.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:24:53.610Z"
+    },
+    "code-evidence-core.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:24:53.610Z"
+    },
+    "code-evidence-core.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:24:53.610Z"
+    },
+    "code-evidence-core.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:24:53.610Z"
     }
   }
 }

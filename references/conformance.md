@@ -3,7 +3,7 @@
 Two commands check a bundle. Both are deterministic and scriptable, and neither judges prose quality.
 
 - `okf.py validate` checks OKF v0.2 conformance (spec §11) and nothing else: parseable frontmatter with a non-empty `type` in every concept, and the structure of `index.md` and `log.md`. The spec forbids rejecting a bundle for missing optional fields, unknown types or keys, broken links or a missing `index.md`, so validate never reports them.
-- `okf.py lint` runs house checks: descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs and inbound references. Its findings are advisory unless a code is gated.
+- `okf.py lint` runs house checks: descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, captured Sources, footnote quotes and unsourced concepts. Its findings are advisory unless a code is gated.
 
 Every finding prints as one line, `<TIER> <CODE> <path>: <message>`, sorted by path, code and message. Messages carry no line numbers or timestamps. `--json` prints the same findings as a JSON list.
 
@@ -58,6 +58,7 @@ When the bundle has `.okf/scripts/`, validate also prints `warning - …` on std
 | `L_SOURCE_MUTATED` | a Source body no longer matches its captured.sha256 | no |
 | `L_SOURCE_OUTCOME` | a Source has a non-ok or missing capture outcome | no |
 | `L_QUOTE_NOT_IN_SOURCE` | a footnote quote is not in the Source it cites | no |
+| `L_UNSOURCED` | an LLM-generated concept has no sources | no |
 
 Rules:
 
@@ -68,6 +69,7 @@ Rules:
 - **Section IDs and inbound references.** See [sections.md](sections.md).
 - **Sources.** Every Source needs a `captured` mapping; without one, `L_SOURCE_OUTCOME` asks for a re-capture with `okf.py source add`. `captured.outcome` must be `ok`, `silent`, `unreadable` or `skipped:<reason>`; a missing or other value, or any outcome other than `ok`, is `L_SOURCE_OUTCOME`, and the message names the reason and the `okf.py source add <resource>` command to retry. `captured.sha256` must be a 64-character lowercase hex digest equal to the SHA-256 of the body's UTF-8 bytes (the body as it follows the frontmatter and one blank line); otherwise `L_SOURCE_MUTATED`. Captured text is never edited by hand: restore it from git or re-capture it.
 - **Quotes.** A footnote definition `[^label]: "<text>"` (outside fenced code; straight or curly double quotes; only the definition line, never continuation lines) is a quote. The text between the opening quote and the last closing quote is checked, and text after the closing quote, such as `(p. 3)`, is ignored. When `label` equals the `id` of an entry in the concept's `sources` and that entry's `resource` resolves to a walked Source, the quote must appear in the Source body after whitespace normalisation (every whitespace run becomes one space); case, punctuation and Unicode forms are compared exactly. Not checked: a label with no matching `sources[].id`, an external resource such as a URL, a resource that resolves to a missing file or a non-Source concept, and footnotes inside Source bodies. To make fabricated quotes fail CI, list `L_QUOTE_NOT_IN_SOURCE` in `lint.gate` in `.okf/config.yml` together with the default codes, because that list replaces the default gate.
+- **Unsourced concepts.** A concept that is not a Source and whose `generated.by` is a non-empty actor that starts with neither `human:` nor `process:` was written by an LLM, so it must list its sources: frontmatter `sources`, or for a v0.1 concept a `# Citations` list. Without any, it gets `L_UNSOURCED`. Concepts with no `generated.by` (v0.1 `timestamp`-only concepts included) and human or process actors are never flagged.
 - **Source bodies.** A Source (type `Source`) holds verbatim captured text, so its body is not checked for link targets, section IDs or size, and its body links do not count against orphans. Its description and its own orphan status are still checked.
 
 Files that do not parse are skipped, with `note - <n> file(s) do not parse and were skipped; run okf.py validate` on stderr.

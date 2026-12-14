@@ -70,3 +70,23 @@ def test_log_entry_creates_dated_heading(tmp_path: Path, scripts_dir: Path):
     log_text = (bundle / "log.md").read_text(encoding="utf-8")
     assert log_text.splitlines()[2] == "## 2026-07-07"
     assert "* **Update**: Added [Beta](/beta.md)." in log_text
+
+
+def test_same_day_log_entries_share_one_heading(tmp_path: Path, scripts_dir: Path):
+    bundle = tmp_path
+    _write(bundle / "index.md", "# Knowledge\n\n<!-- OKF:INDEX:BEGIN -->\n<!-- OKF:INDEX:END -->\n")
+    _reindex(scripts_dir, bundle, "--date", "2026-07-07", "--log-entry", "**Update**: first")
+    _reindex(scripts_dir, bundle, "--date", "2026-07-07", "--log-entry", "**Update**: second")
+    log_text = (bundle / "log.md").read_text(encoding="utf-8")
+    assert log_text.count("## 2026-07-07") == 1
+    assert "## 2026-07-07\n* **Update**: second\n* **Update**: first\n" in log_text
+
+
+def test_shim_reexports_validate_names():
+    import reindex
+
+    from okf import reindex as package_reindex
+
+    assert reindex.BEGIN == package_reindex.BEGIN
+    assert reindex.END == package_reindex.END
+    assert reindex.listing_for_directory is package_reindex.listing_for_directory

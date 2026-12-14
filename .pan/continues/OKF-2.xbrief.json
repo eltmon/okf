@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-2",
   "created": "2026-12-14T17:13:42.446Z",
-  "updated": "2026-12-14T17:20:18.642Z",
+  "updated": "2026-12-14T17:20:23.167Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -140,6 +140,11 @@
     "lint-ported-checks.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T17:20:18.642Z"
+    },
+    "lint-orphan-oversized": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-2",
+      "claimedAt": "2026-12-14T17:20:23.167Z"
     }
   }
 }

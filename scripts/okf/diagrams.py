@@ -1,8 +1,7 @@
-"""Diagram assets: manifest, observation file and embedding finder (PRD OKF-13 WI-4).
+"""Diagram assets: manifest, observation file, embedding finder and lint codes (PRD OKF-13 WI-4, WI-5).
 
 Mirrors Overdeck's `/wiki artifact` conventions (D11, D12, fact 17) read-only:
-okf never writes a manifest, an observation file or a diagram asset. This
-module holds no lint wiring; WI-5 calls `diagram_findings` built on top of it.
+okf never writes a manifest, an observation file or a diagram asset.
 """
 
 from __future__ import annotations
@@ -15,7 +14,10 @@ import urllib.parse
 
 import yaml
 
+from okf.findings import LINT, Finding
 from okf.frontmatter import normalize_newlines
+from okf.index import is_source
+from okf.walk import BundleWalk
 
 MANIFEST_NAME = "diagrams.yaml"
 LIVE_FILE = "raw/artifacts/live.yaml"
@@ -277,3 +279,111 @@ def page_embeddings(page: str, text: str, assets: str) -> list[Embedding]:
         index += 1
 
     return embeddings
+
+
+def _relative(root: Path, path: Path) -> str:
+    return path.relative_to(root).as_posix()
+
+
+def diagram_findings(walk: BundleWalk) -> list[Finding]:
+    """L_DIAGRAM_* findings (WI-5): manifest/live schema, missing files, unused, alt text, captions, staleness."""
+    root = walk.root
+    entries, manifest_problems = load_manifest(root)
+    manifest_rel = manifest_path(root)
+
+    if entries is None and not manifest_problems:
+        return []  # D11: no manifest, nothing to check
+
+    findings: list[Finding] = [
+        Finding(LINT, "L_DIAGRAM_MANIFEST_INVALID", manifest_rel, problem) for problem in manifest_problems
+    ]
+    if entries is None:
+        return findings  # top-level manifest problem; raw/artifacts/live.yaml is not read (D11)
+
+    live, live_problems = load_live(root)
+    findings += [Finding(LINT, "L_DIAGRAM_MANIFEST_INVALID", LIVE_FILE, problem) for problem in live_problems]
+
+    assets = assets_dir(root)
+    gallery = gallery_page(root)
+
+    embeddings: list[Embedding] = []
+    for concept in walk.concepts:
+        if is_source(concept.frontmatter):
+            continue
+        relative = _relative(root, concept.path)
+        if relative == gallery:
+            continue
+        try:
+            text = concept.path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        embeddings.extend(page_embeddings(relative, text, assets))
+
+    current = [entry for entry in entries if entry.status == "current"]
+    entries_by_id = {entry.id: entry for entry in entries}
+    image_targets_used = {embedding.target for embedding in embeddings if embedding.form == "image"}
+    fence_ids_used = {embedding.id for embedding in embeddings if embedding.form == "fence" and embedding.id is not None}
+
+    for entry in current:
+        for field in ("file", "data"):
+            name = getattr(entry, field)
+            if name and not (root / assets / name).is_file():
+                findings.append(
+                    Finding(LINT, "L_DIAGRAM_FILE_MISSING", manifest_rel, f"diagram {entry.id}: file {name} does not exist")
+                )
+
+        target_path = f"{assets}/{entry.file}"
+        if target_path not in image_targets_used and entry.id not in fence_ids_used:
+            findings.append(
+                Finding(
+                    LINT,
+                    "L_DIAGRAM_UNUSED",
+                    manifest_rel,
+                    f"diagram {entry.id} is not embedded on any page; embed it or set status: superseded",
+                )
+            )
+
+    for embedding in embeddings:
+        if embedding.form == "image" and embedding.alt == "":
+            findings.append(
+                Finding(LINT, "L_DIAGRAM_NO_ALT", embedding.page, f"line {embedding.line}: diagram image has no alt text")
+            )
+        elif embedding.form == "fence" and embedding.id is not None:
+            manifest_entry = entries_by_id.get(embedding.id)
+            if manifest_entry is not None and manifest_entry.alt.strip() == "":
+                findings.append(
+                    Finding(
+                        LINT,
+                        "L_DIAGRAM_NO_ALT",
+                        embedding.page,
+                        f"line {embedding.line}: diagram {embedding.id} has no alt text in {manifest_rel}",
+                    )
+                )
+
+        if embedding.caption_version is None:
+            where = "after the closing fence" if embedding.form == "fence" else "on the next line"
+            findings.append(
+                Finding(
+                    LINT,
+                    "L_DIAGRAM_NO_CAPTION",
+                    embedding.page,
+                    f"line {embedding.line}: diagram has no cited caption; add *Figure: <caption>. Source: "
+                    f"[<title>](<url>), version <v>.* {where}",
+                )
+            )
+
+    if live is not None:
+        for entry in current:
+            observed = live.get(entry.source_slug)
+            if observed is not None and observed != entry.source_version:
+                findings.append(
+                    Finding(
+                        LINT,
+                        "L_DIAGRAM_STALE",
+                        manifest_rel,
+                        f"diagram {entry.id} shows {entry.source_slug} version {entry.source_version}; the live "
+                        f"version is {observed}; refresh it",
+                    )
+                )
+
+    return findings

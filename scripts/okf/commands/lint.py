@@ -25,7 +25,7 @@ HELP = "run deterministic house checks"
 DESCRIPTION = (
     "Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized "
     "concepts, section IDs, inbound references, captured Sources, footnote quotes, unsourced concepts, "
-    "the reading path). Findings are advisory; --gate exits 2 only for codes in "
+    "the reading path, diagrams). Findings are advisory; --gate exits 2 only for codes in "
     ".okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings "
     "that are new since the merge base with a git ref."
 )

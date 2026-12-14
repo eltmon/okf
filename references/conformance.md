@@ -63,6 +63,12 @@ When the bundle has `.okf/scripts/`, validate also prints `warning - …` on std
 | `L_PATH_DUPLICATE` | the reading path lists a concept more than once | no |
 | `L_PATH_STALE` | the reading path marker section differs from what okf.py reindex would write | no |
 | `L_PATH_ORDER_INVALID` | .okf/reading-path.yml does not match its schema | no |
+| `L_DIAGRAM_MANIFEST_INVALID` | the diagram manifest or raw/artifacts/live.yaml does not match its schema | no |
+| `L_DIAGRAM_FILE_MISSING` | a current diagram's file is missing | no |
+| `L_DIAGRAM_UNUSED` | no page embeds a current diagram | no |
+| `L_DIAGRAM_NO_ALT` | a diagram embedding has no alt text | no |
+| `L_DIAGRAM_NO_CAPTION` | a diagram embedding has no cited caption | no |
+| `L_DIAGRAM_STALE` | a diagram's source version differs from the artifact's live version | no |
 
 Rules:
 
@@ -76,6 +82,7 @@ Rules:
 - **Unsourced concepts.** A concept that is not a Source and whose `generated.by` is a non-empty actor that starts with neither `human:` nor `process:` was written by an LLM, so it must list its sources: frontmatter `sources`, or for a v0.1 concept a `# Citations` list. Without any, it gets `L_UNSOURCED`. Concepts with no `generated.by` (v0.1 `timestamp`-only concepts included) and human or process actors are never flagged.
 - **Source bodies.** A Source (type `Source`) holds verbatim captured text, so its body is not checked for link targets, section IDs or size, and its body links do not count against orphans. Its description and its own orphan status are still checked.
 - **Reading path.** When the bundle has wiki/toc.md or toc.md as a concept, it must list each concept in its folder once, except Sources and root README, CONTRIBUTING, CLAUDE, AGENTS and schema pages. See [reading-path.md](reading-path.md).
+- **Diagrams.** When wiki/assets/diagrams.yaml (or assets/diagrams.yaml) exists, every current diagram's file exists and is embedded with alt text and a cited caption, and its version matches raw/artifacts/live.yaml. See [diagrams.md](diagrams.md).
 
 Files that do not parse are skipped, with `note - <n> file(s) do not parse and were skipped; run okf.py validate` on stderr.
 

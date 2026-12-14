@@ -21,6 +21,7 @@ import re
 from typing import Any
 
 from okf.config import CONFIG_PATH, load_config
+from okf.diagrams import diagram_findings
 from okf.findings import LINT, Finding, sort_findings
 from okf.index import is_source
 from okf.links import markdown_links, resolve_concept_link, resolved_concept_links
@@ -50,6 +51,12 @@ CODES: dict[str, str] = {
     "L_PATH_DUPLICATE": "the reading path lists a concept more than once",
     "L_PATH_STALE": "the reading path marker section differs from what okf.py reindex would write",
     "L_PATH_ORDER_INVALID": ".okf/reading-path.yml does not match its schema",
+    "L_DIAGRAM_MANIFEST_INVALID": "the diagram manifest or raw/artifacts/live.yaml does not match its schema",
+    "L_DIAGRAM_FILE_MISSING": "a current diagram's file is missing",
+    "L_DIAGRAM_UNUSED": "no page embeds a current diagram",
+    "L_DIAGRAM_NO_ALT": "a diagram embedding has no alt text",
+    "L_DIAGRAM_NO_CAPTION": "a diagram embedding has no cited caption",
+    "L_DIAGRAM_STALE": "a diagram's source version differs from the artifact's live version",
 }
 DEFAULT_GATE = frozenset({"L_INBOUND_INVALID", "L_INBOUND_UNRESOLVED", "L_SECTION_ID_DUPLICATE", "L_SECTION_ID_INVALID"})
 DEFAULT_OVERSIZED_TOKENS = 4000
@@ -341,4 +348,5 @@ def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
     findings += _check_index_stale(walk)
     findings += _check_inbound(walk.root)
     findings += path_findings(walk)
+    findings += diagram_findings(walk)
     return LintResult(findings=sort_findings(findings), skipped=len(walk.errors))

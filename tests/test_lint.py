@@ -28,6 +28,26 @@ def _toc(entries: str) -> str:
         "---\ntype: Guide\ntitle: Reading path\ndescription: The order to read this bundle in.\n---\n\n"
         "# Reading path\n\n<!-- OKF:PATH:BEGIN -->\n## Guide\n\n" + entries + "<!-- OKF:PATH:END -->\n"
     )
+
+
+DIAGRAM_SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+DIAGRAM_MANIFEST = (
+    "version: 1\ndiagrams:\n  - id: demo-01\n    file: diagrams/demo/demo-01.svg\n    status: current\n"
+    "    source_slug: demo\n    source_version: v1\n    alt: Demo diagram\n"
+)
+DIAGRAM_CAPTION = "*Figure: Something. Source: [T](https://example.com), version v1.*\n"
+DIAGRAM_PAGE_OK = (
+    "---\ntype: Note\ntitle: A\ndescription: A desc.\n---\n# A\n\n"
+    "![Demo diagram](assets/diagrams/demo/demo-01.svg)\n" + DIAGRAM_CAPTION
+)
+DIAGRAM_PAGE_NO_EMBED = "---\ntype: Note\ntitle: A\ndescription: A desc.\n---\n# A\n"
+DIAGRAM_PAGE_NO_ALT = (
+    "---\ntype: Note\ntitle: A\ndescription: A desc.\n---\n# A\n\n![](assets/diagrams/demo/demo-01.svg)\n" + DIAGRAM_CAPTION
+)
+DIAGRAM_PAGE_NO_CAPTION = (
+    "---\ntype: Note\ntitle: A\ndescription: A desc.\n---\n# A\n\n"
+    "![Demo diagram](assets/diagrams/demo/demo-01.svg)\nNo caption here.\n"
+)
 INBOUND = 'okf_inbound_version: "0.1"\ndocuments:\n  - title: Roadmap deck\n    cites:\n      - {cite}\n'
 DUPLICATE_IDS = "---\ntype: Note\ndescription: X.\n---\n# X\n\n## Two layers {#two-layers}\n\n## Again {#two-layers}\n"
 BROKEN = "---\ntype: Note\ndescription: A.\n---\n# A\n\nSee [missing](/missing.md).\n"
@@ -128,6 +148,67 @@ CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "L_PATH_ORDER_INVALID": (
         {".okf/reading-path.yml": "parts: []\n", "wiki/a.md": PATH_A},
         {"wiki/a.md": PATH_A},
+    ),
+    "L_DIAGRAM_MANIFEST_INVALID": (
+        {"wiki/assets/diagrams.yaml": "version: 2\ndiagrams: []\n", "wiki/a.md": PATH_A},
+        {"wiki/a.md": PATH_A},
+    ),
+    "L_DIAGRAM_FILE_MISSING": (
+        {"wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST, "wiki/a.md": DIAGRAM_PAGE_OK},
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+        },
+    ),
+    "L_DIAGRAM_UNUSED": (
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_NO_EMBED,
+        },
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+        },
+    ),
+    "L_DIAGRAM_NO_ALT": (
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_NO_ALT,
+        },
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+        },
+    ),
+    "L_DIAGRAM_NO_CAPTION": (
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_NO_CAPTION,
+        },
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+        },
+    ),
+    "L_DIAGRAM_STALE": (
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+            "raw/artifacts/live.yaml": "artifacts:\n  demo: {version: v2}\n",
+        },
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+        },
     ),
 }
 
@@ -652,3 +733,10 @@ def test_template_has_no_unsourced(tmp_path, scripts_dir):
     result = _okf(scripts_dir, "lint", bundle)
     assert result.returncode in (0, 1), result.stderr
     assert _lines(result, "L_UNSOURCED") == []
+
+
+def test_bundle_without_manifest_has_no_diagram_findings(tmp_path, scripts_dir, fixtures_dir):
+    bundle = tmp_path / "bundle"
+    shutil.copytree(fixtures_dir / "v02_full", bundle)
+    result = _okf(scripts_dir, "lint", bundle)
+    assert not any(line.startswith("LINT L_DIAGRAM_") for line in result.stdout.splitlines()), result.stdout

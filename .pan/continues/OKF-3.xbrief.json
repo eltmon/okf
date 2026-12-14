@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-3",
   "created": "2026-12-14T18:07:45.112Z",
-  "updated": "2026-12-14T18:16:19.906Z",
+  "updated": "2026-12-14T18:17:10.301Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -126,6 +126,11 @@
     "search-mnemos-config.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T18:16:19.905Z"
+    },
+    "evidence-render": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:17:10.301Z"
     }
   }
 }

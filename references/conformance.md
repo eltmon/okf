@@ -73,6 +73,7 @@ When the bundle has `.okf/scripts/`, validate also prints `warning - …` on std
 | `L_DRAFT_AGE` | a draft is older than trust.draft_age_days | no |
 | `L_CONTESTED` | a concept has a contested claim | no |
 | `L_COVERAGE_QUIET` | a coverage topic has no concept or no recent update | no |
+| `L_EVIDENCE_CHANGED` | a cited `repo:<path>@<sha>` changed in the code repo since that commit | no |
 
 Rules:
 

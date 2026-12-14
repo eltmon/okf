@@ -20,12 +20,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+import os
 from pathlib import Path
 import re
 from typing import Any
 
+from okf.code_evidence import CodeRepo, changed_evidence, resolve_code_repo
 from okf.config import CONFIG_PATH, load_config
 from okf.coverage import coverage_findings
+from okf.doctor import SystemProbes
 from okf.diagrams import diagram_findings
 from okf.findings import LINT, Finding, sort_findings
 from okf.index import is_source
@@ -67,6 +70,7 @@ CODES: dict[str, str] = {
     "L_DRAFT_AGE": "a draft is older than trust.draft_age_days",
     "L_CONTESTED": "a concept has a contested claim",
     "L_COVERAGE_QUIET": "a coverage topic has no concept or no recent update",
+    "L_EVIDENCE_CHANGED": "a cited repo:<path>@<sha> changed in the code repo since that commit",
 }
 DEFAULT_GATE = frozenset({"L_INBOUND_INVALID", "L_INBOUND_UNRESOLVED", "L_SECTION_ID_DUPLICATE", "L_SECTION_ID_INVALID"})
 DEFAULT_OVERSIZED_TOKENS = 4000
@@ -88,6 +92,7 @@ class LintSettings:
 class LintResult:
     findings: list[Finding] = field(default_factory=list)
     skipped: int = 0  # walked files that do not parse (okf.py validate reports them)
+    notes: tuple[str, ...] = ()  # `note - …` lines for stderr, such as an unchecked L_EVIDENCE_CHANGED
 
 
 def _parse_gate(raw: Any, errors: list[str]) -> frozenset[str] | None:
@@ -346,11 +351,13 @@ def lint_bundle(
     settings: LintSettings,
     *,
     now: datetime | None = None,
-    code_repo: Any = None,  # CodeRepo, wired in WI-5
+    code_repo: CodeRepo | None = None,
 ) -> LintResult:
     """Walk the bundle once and return its sorted lint findings.
 
     `now` defaults to `okf.trust.now_utc()`, which reads `OKF_NOW` and raises NowError on a bad value.
+    `code_repo` defaults to resolving the bundle's own `code_repo` (PRD OKF-6 D15, D17); okf.py lint
+    resolves it once and passes it for both trees of `--base`.
     """
     walk = walk_bundle(bundle_root, ignore_globs=settings.ignore)
     findings: list[Finding] = []
@@ -374,4 +381,12 @@ def lint_bundle(
     moment = now if now is not None else now_utc()
     findings += trust_findings(walk, settings.trust, moment)
     findings += coverage_findings(walk, settings.trust, moment)
-    return LintResult(findings=sort_findings(findings), skipped=len(walk.errors))
+    probes = SystemProbes()
+    if code_repo is None:
+        code_repo = resolve_code_repo(
+            bundle_root, load_config(bundle_root), environ=os.environ, pointer=None, cwd=Path.cwd(), probes=probes
+        )
+    evidence = changed_evidence(walk, code_repo, probes)
+    findings += evidence.findings
+    notes = (evidence.note,) if evidence.note else ()
+    return LintResult(findings=sort_findings(findings), skipped=len(walk.errors), notes=notes)

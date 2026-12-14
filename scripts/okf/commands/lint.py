@@ -17,7 +17,9 @@ from pathlib import Path
 import sys
 
 from okf.cli import resolve_or_report
-from okf.config import CONFIG_PATH
+from okf.code_evidence import CodeRepo, resolve_code_repo
+from okf.config import CONFIG_PATH, load_config
+from okf.doctor import SystemProbes
 from okf.findings import Finding, command_error, finding_dicts
 from okf.gitbase import BaseRefError, materialize_base
 from okf.lint import LintSettings, lint_bundle, load_lint_settings
@@ -28,8 +30,8 @@ HELP = "run deterministic house checks"
 DESCRIPTION = (
     "Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized "
     "concepts, section IDs, inbound references, captured Sources, footnote quotes, unsourced concepts, "
-    "the reading path, diagrams, staleness, old drafts, contested claims, coverage topics). Time checks use OKF_NOW when it "
-    "is set. Findings are advisory; --gate exits 2 only for codes in "
+    "the reading path, diagrams, staleness, draft age, contested claims, coverage topics, changed code evidence). "
+    "OKF_NOW (an ISO 8601 instant) replaces the clock; OKF_CODE_REPO names the code checkout. Findings are advisory; --gate exits 2 only for codes in "
     ".okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings "
     "that are new since the merge base with a git ref."
 )
@@ -45,14 +47,14 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _base_keys(bundle: Path, ref: str, settings: LintSettings, now: datetime) -> set[str]:
+def _base_keys(bundle: Path, ref: str, settings: LintSettings, now: datetime, code_repo: CodeRepo) -> set[str]:
     """Return the finding keys of the bundle at the base; raise BaseRefError when it cannot be read."""
     with materialize_base(bundle, ref) as (base_dir, note):
         if note:
             print(note, file=sys.stderr)
         if base_dir is None or not base_dir.is_dir():
             return set()
-        return {finding.key() for finding in lint_bundle(base_dir, settings, now=now).findings}
+        return {finding.key() for finding in lint_bundle(base_dir, settings, now=now, code_repo=code_repo).findings}
 
 
 def run(args: argparse.Namespace) -> int:
@@ -69,13 +71,23 @@ def run(args: argparse.Namespace) -> int:
     except NowError as error:
         print(command_error("E_NOW_INVALID", NOW_VARIABLE, str(error)), file=sys.stderr)
         return 2
-    result = lint_bundle(resolution.bundle, settings, now=now)
+    code_repo = resolve_code_repo(
+        resolution.bundle,
+        load_config(resolution.bundle),
+        environ=os.environ,
+        pointer=resolution.pointer,
+        cwd=Path.cwd(),
+        probes=SystemProbes(),
+    )
+    result = lint_bundle(resolution.bundle, settings, now=now, code_repo=code_repo)
     if result.skipped:
         print(f"note - {result.skipped} file(s) do not parse and were skipped; run okf.py validate", file=sys.stderr)
+    for note in result.notes:
+        print(note, file=sys.stderr)
     findings: list[Finding] = result.findings
     if args.base is not None:
         try:
-            base_keys = _base_keys(resolution.bundle, args.base, settings, now)
+            base_keys = _base_keys(resolution.bundle, args.base, settings, now, code_repo)
         except BaseRefError as error:
             print(command_error("E_BASE_REF", error.path, error.message), file=sys.stderr)
             return 2

@@ -89,6 +89,13 @@ CONTESTED = (
 COVERAGE_SCHEMA = "---\ntype: Policy\ndescription: S.\n---\n# Schema\n\n## Coverage topics\n\n- billing\n"
 
 
+EVIDENCE_FILES = {
+    "a.md": A.replace("description: A.\n", "description: A.\nsources:\n  - {id: c, resource: 'repo:main.txt@{SHA}'}\n"),
+    "b.md": B,
+    ".okf/config.yml": "code_repo: code\n",
+}
+
+
 # code -> (positive files: the code is reported, negative files: the code is absent)
 CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "L_DESCRIPTION_MISSING": (
@@ -228,6 +235,7 @@ CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
             "billing/x.md": "---\ntype: Note\ndescription: X.\n---\n# X\n\n[A](/a.md)\n",
         },
     ),
+    "L_EVIDENCE_CHANGED": (dict(EVIDENCE_FILES), dict(EVIDENCE_FILES)),  # see _prepare
     "L_DIAGRAM_STALE": (
         {
             "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
@@ -258,6 +266,25 @@ def _bundle(tmp_path: Path, files: dict[str, str]) -> Path:
     return bundle
 
 
+def _prepare(code: str, bundle: Path, git_run, positive: bool) -> None:
+    """Give the L_EVIDENCE_CHANGED bundles a code repo at bundle/code; a no-op for every other code."""
+    if code != "L_EVIDENCE_CHANGED":
+        return
+    repo = bundle / "code"
+    repo.mkdir()
+    git = git_run(repo)
+    git("init", "-q")
+    (repo / "main.txt").write_text("one\n", encoding="utf-8")
+    git("add", "main.txt")
+    git("commit", "-q", "-m", "one")
+    sha = git("rev-parse", "HEAD").stdout.strip()
+    concept = bundle / "a.md"
+    concept.write_text(concept.read_text(encoding="utf-8").replace("{SHA}", sha), encoding="utf-8")
+    if positive:
+        (repo / "main.txt").write_text("two\n", encoding="utf-8")
+        git("commit", "-q", "-am", "two")
+
+
 def _okf(scripts_dir: Path, command: str, bundle: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(scripts_dir / "okf.py"), command, "--bundle", str(bundle), *args],
@@ -277,18 +304,20 @@ def test_cases_cover_registry():
 
 
 @pytest.mark.parametrize("code", sorted(CASES))
-def test_code_is_reported(code, tmp_path, scripts_dir):
+def test_code_is_reported(code, tmp_path, scripts_dir, git_run):
     positive, _negative = CASES[code]
     bundle = _bundle(tmp_path, positive)
+    _prepare(code, bundle, git_run, positive=True)
     result = _okf(scripts_dir, "lint", bundle)
     assert result.returncode == 1, result.stdout + result.stderr
     assert any(line.startswith(f"LINT {code} ") for line in result.stdout.splitlines()), result.stdout
 
 
 @pytest.mark.parametrize("code", sorted(CASES))
-def test_code_is_absent(code, tmp_path, scripts_dir):
+def test_code_is_absent(code, tmp_path, scripts_dir, git_run):
     _positive, negative = CASES[code]
     bundle = _bundle(tmp_path, negative)
+    _prepare(code, bundle, git_run, positive=False)
     result = _okf(scripts_dir, "lint", bundle)
     assert result.returncode in (0, 1), result.stdout + result.stderr
     assert not any(line.startswith(f"LINT {code} ") for line in result.stdout.splitlines()), result.stdout
@@ -771,3 +800,12 @@ def test_bundle_without_manifest_has_no_diagram_findings(tmp_path, scripts_dir, 
     shutil.copytree(fixtures_dir / "v02_full", bundle)
     result = _okf(scripts_dir, "lint", bundle)
     assert not any(line.startswith("LINT L_DIAGRAM_") for line in result.stdout.splitlines()), result.stdout
+
+
+def test_unchecked_evidence_note_keeps_json_a_list(tmp_path, scripts_dir):
+    files = dict(EVIDENCE_FILES)
+    files["a.md"] = files["a.md"].replace("{SHA}", "abcdef1")
+    del files[".okf/config.yml"]
+    result = _okf(scripts_dir, "lint", _bundle(tmp_path, files), "--json")
+    assert isinstance(json.loads(result.stdout), list)
+    assert "note - L_EVIDENCE_CHANGED not checked: no code_repo in .okf/config.yml" in result.stderr.splitlines()

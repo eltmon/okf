@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-6",
   "created": "2026-12-14T22:15:51.918Z",
-  "updated": "2026-12-14T22:41:50.205Z",
+  "updated": "2026-12-14T22:41:55.290Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -268,6 +268,11 @@
     "doctor-trust.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T22:41:50.205Z"
+    },
+    "playbooks": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:41:55.290Z"
     }
   }
 }

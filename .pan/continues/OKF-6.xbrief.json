@@ -2,9 +2,15 @@
   "version": "1",
   "issueId": "OKF-6",
   "created": "2026-12-14T22:15:51.918Z",
-  "updated": "2026-12-14T22:50:17.039Z",
+  "updated": "2026-12-14T22:53:09.619Z",
   "gitState": {},
-  "decisions": [],
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: Python project: tests are pytest files under tests/, not *.test.ts. This branch adds 2312 test lines across 23 files in tests/. The verify YAML list and bare-mapping round trip are in tests/test_verify.py (158cfc77c4); the playbook verify-rule lint is in tests/test_ops_playbooks.py (ea2e2b3b50). Full suite: 1143 passed, 1 skipped.",
+      "recordedAt": "2026-12-14T22:53:09.619Z"
+    }
+  ],
   "hazards": [],
   "resumePoint": null,
   "sessionHistory": [],

@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-6",
   "created": "2026-12-14T22:15:51.918Z",
-  "updated": "2026-12-14T22:34:05.481Z",
+  "updated": "2026-12-14T22:34:11.718Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -180,6 +180,11 @@
     "verify-command.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T22:34:05.480Z"
+    },
+    "commit-protection": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:34:11.717Z"
     }
   }
 }

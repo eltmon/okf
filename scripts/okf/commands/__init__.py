@@ -3,6 +3,7 @@
 A command module defines NAME, HELP, DESCRIPTION, add_arguments(parser) and
 run(args) -> int. Modules are discovered by name, sorted; names that start
 with "_" are skipped. Adding a command means adding a file here.
+A module may set TAKES_BUNDLE = False to get no --bundle option.
 """
 
 from __future__ import annotations

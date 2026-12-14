@@ -19,7 +19,8 @@ def build_parsers() -> tuple[argparse.ArgumentParser, dict[str, argparse.Argumen
     by_name: dict[str, argparse.ArgumentParser] = {}
     for module in commands.iter_commands():
         sub = subparsers.add_parser(module.NAME, help=module.HELP, description=module.DESCRIPTION)
-        sub.add_argument("--bundle", help=BUNDLE_HELP)
+        if getattr(module, "TAKES_BUNDLE", True):
+            sub.add_argument("--bundle", help=BUNDLE_HELP)
         module.add_arguments(sub)
         sub.set_defaults(handler=module.run)
         by_name[module.NAME] = sub

@@ -10,7 +10,7 @@ Run a command as `python3 scripts/okf.py <command> [arguments]`. `python3 script
 
 ## Bundle resolution
 
-Every command takes `--bundle`. When it is not given, the bundle root is the first of:
+Every command except `init` takes `--bundle`. When it is not given, the bundle root is the first of:
 
 1. the `OKF_BUNDLE` environment variable, when it is set and not empty;
 2. the `bundle:` value of the first `.okf.yml` found in the current directory or its parents, up to and including the nearest directory that contains `.git` (only the current directory is checked when there is no `.git` above it); the value is relative to the `.okf.yml` file;
@@ -80,6 +80,18 @@ Refresh the search index, rank concepts for the query and print them as evidence
 | `--limit N` | no | `10` | most hits to rank |
 | `--include-sources` | no | - | also return Source concepts |
 | `--profile NAME` | no | - | embedding profile (default: the manifest's default_profile) |
+
+## `init`
+
+Run from the code repository. Scaffold the bundle from the okf template into ../<repo>-knowledge, a --dir path outside the repository, or a --local subdirectory, vendor the okf scripts and .okf/VERSION, add a dated Init entry to log.md, and fill CODEOWNERS from git config when it names a GitHub user. A peer bundle gets git init. Write .okf.yml at the code repository root and exactly one discovery line in AGENTS.md or CLAUDE.md. Existing files are never overwritten, nothing is committed, and a second run changes nothing. --remote creates a private GitHub repo with an authenticated gh.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--dir PATH` | no | - | external bundle directory (default: ../&lt;repo&gt;-knowledge) |
+| `--local SUB` | no | - | bundle in this subdirectory of the code repository |
+| `--remote` | no | - | create a private GitHub repo for a peer bundle with gh repo create |
+
+One of --dir, --local may be given.
 
 ## `lint`
 

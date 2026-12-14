@@ -20,6 +20,7 @@ COMMAND_CODES: dict[str, str] = {
     "E_CONFIG_INVALID": ".okf/config.yml cannot be used by okf.py lint or okf.py eval",
     "E_BASE_REF": "okf.py lint --base cannot read the base tree",
     "E_EMBED_FAILED": "okf.py embed cannot read the manifest or reach the provider",
+    "E_INIT_FAILED": "okf.py init cannot scaffold the bundle or write the pointer",
     "E_UPGRADE_FAILED": "okf.py upgrade-bundle cannot vendor the scripts into the bundle",
 }
 

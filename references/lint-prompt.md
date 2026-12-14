@@ -1,6 +1,6 @@
 # OKF Lint Prompt
 
-Use this prompt for `/okf lint`. The pass is advisory only: it reports findings and suggestions, never writes bundle files, never blocks merges, and never replaces `validate.py --strict` or `diff_lint.py`.
+Use this prompt for `/okf lint`. The pass is advisory only: it reports findings and suggestions, never writes bundle files, never blocks merges, and never replaces `okf.py validate` or `okf.py lint`.
 
 ## Patrol
 

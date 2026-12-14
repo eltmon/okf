@@ -88,7 +88,7 @@ CHECKS = [
     ('SKILL.md', 'Default target: a peer directory named `../<project>-knowledge`', 'init defaults to peer directory'),
     ('SKILL.md', 'Write `.okf.yml` at the code repo root', 'init writes pointer file'),
     ('SKILL.md', 'Add exactly one discovery line', 'init de-duplicates discovery line'),
-    ('references/workflow.md', 'validate.py --strict` and `diff_lint.py', 'init CI runs conformance commands'),
+    ('references/workflow.md', r'okf\.py lint --gate --base', 'init CI runs conformance commands'),
     # OKF-1 CLI and publish-path docs (readme-publish-docs).
     ("README.md", "^## Command-line interface$", "README has a command-line interface section"),
     ("README.md", r"\[docs/CLI\.md\]\(docs/CLI\.md\)", "README links the generated CLI reference"),

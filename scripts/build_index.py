@@ -10,7 +10,7 @@ import sqlite3
 import sys
 from typing import Any
 
-from okf_common import iter_concept_paths, parse_concept
+from okf.walk import WalkError, walk_bundle
 
 
 INDEX_DIR = ".okf-index"
@@ -50,6 +50,13 @@ def read_vector_shards(bundle_root: Path, vectors_dir: str = "embeddings") -> li
 
 
 def rebuild_index(bundle_root: Path) -> Path:
+    path, _errors = rebuild_index_with_errors(bundle_root)
+    return path
+
+
+def rebuild_index_with_errors(bundle_root: Path) -> tuple[Path, tuple[WalkError, ...]]:
+    """Rebuild the index from the shared walker; files that do not parse are skipped and returned."""
+    walk = walk_bundle(bundle_root)
     db_path = index_path(bundle_root)
     db_path.parent.mkdir(parents=True, exist_ok=True)
     if db_path.exists():
@@ -80,15 +87,14 @@ def rebuild_index(bundle_root: Path) -> Path:
             """
         )
 
-        for path in iter_concept_paths(bundle_root):
-            concept = parse_concept(path, bundle_root)
+        for concept in walk.concepts:
             title = concept_title(concept.frontmatter, concept.concept_id)
             description = concept_description(concept.frontmatter)
             concept_type = str(concept.frontmatter.get("type") or "")
             tokens = token_estimate(title, description, concept.body)
             cursor = conn.execute(
                 "INSERT INTO concepts (id, path, type, title, description, body, tokens) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (concept.concept_id, path.relative_to(bundle_root).as_posix(), concept_type, title, description, concept.body, tokens),
+                (concept.concept_id, concept.path.relative_to(walk.root).as_posix(), concept_type, title, description, concept.body, tokens),
             )
             rowid = cursor.lastrowid
             conn.execute(
@@ -112,7 +118,7 @@ def rebuild_index(bundle_root: Path) -> Path:
         conn.commit()
     finally:
         conn.close()
-    return db_path
+    return db_path, walk.errors
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -121,7 +127,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rebuild", action="store_true", help="accepted for explicit rebuild calls")
     args = parser.parse_args(argv)
 
-    path = rebuild_index(Path(args.bundle).resolve())
+    path, errors = rebuild_index_with_errors(Path(args.bundle).resolve())
+    for error in errors:
+        print(error.line(), file=sys.stderr)
     print(f"ok - built {path}")
     return 0
 

@@ -6,7 +6,18 @@
     "laneAConcurrency": 1,
     "posture": "open"
   },
-  "items": [],
+  "items": [
+    {
+      "issue": "OKF-1",
+      "lane": "A",
+      "order": 1,
+      "prereqs": [],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:33.059Z",
+      "addedBy": "conv-flywheel"
+    }
+  ],
   "createdAt": "2026-12-14T15:11:30.383Z",
-  "updatedAt": "2026-12-14T15:11:30.383Z"
+  "updatedAt": "2026-12-14T15:11:33.059Z"
 }

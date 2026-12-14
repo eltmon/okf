@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-6",
   "created": "2026-12-14T22:15:51.918Z",
-  "updated": "2026-12-14T22:24:58.516Z",
+  "updated": "2026-12-14T22:26:31.254Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -94,9 +94,26 @@
       "doneAt": "2026-12-14T22:24:53.610Z"
     },
     "lint-evidence-changed": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-6",
-      "claimedAt": "2026-12-14T22:24:58.516Z"
+      "claimedAt": "2026-12-14T22:24:58.516Z",
+      "doneAt": "2026-12-14T22:26:31.254Z"
+    },
+    "lint-evidence-changed.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:26:31.254Z"
+    },
+    "lint-evidence-changed.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:26:31.254Z"
+    },
+    "lint-evidence-changed.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:26:31.254Z"
+    },
+    "lint-evidence-changed.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:26:31.254Z"
     }
   }
 }

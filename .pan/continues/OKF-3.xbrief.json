@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-3",
   "created": "2026-12-14T18:07:45.112Z",
-  "updated": "2026-12-14T18:19:57.337Z",
+  "updated": "2026-12-14T18:20:01.036Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -178,6 +178,11 @@
     "embed-command.ac5": {
       "status": "completed",
       "doneAt": "2026-12-14T18:19:57.337Z"
+    },
+    "extract-command": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:20:01.036Z"
     }
   }
 }

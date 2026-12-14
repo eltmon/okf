@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T15:53:27.066Z",
+  "updated": "2026-12-14T15:54:06.778Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -302,6 +302,11 @@
     "build-index-walk.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T15:53:27.065Z"
+    },
+    "doctor-core": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:54:06.778Z"
     }
   }
 }

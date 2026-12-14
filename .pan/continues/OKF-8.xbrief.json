@@ -1,0 +1,18 @@
+{
+  "version": "1",
+  "issueId": "OKF-8",
+  "created": "2026-12-14T23:22:26.634Z",
+  "updated": "2026-12-14T23:22:26.634Z",
+  "gitState": {},
+  "decisions": [],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "viewer-core": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-8",
+      "claimedAt": "2026-12-14T23:22:26.634Z"
+    }
+  }
+}

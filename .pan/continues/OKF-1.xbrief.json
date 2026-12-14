@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T15:57:45.217Z",
+  "updated": "2026-12-14T15:58:03.402Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -390,6 +390,11 @@
     "fixtures-broken-karpathy.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T15:57:45.216Z"
+    },
+    "doctor-snapshots": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:58:03.402Z"
     }
   }
 }

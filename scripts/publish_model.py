@@ -9,7 +9,19 @@ from typing import Any
 
 import yaml
 
-from okf_common import OkfError, concept_id_for_path, markdown_links, normalize_newlines, read_text, split_frontmatter
+from okf_common import (
+    INBOUND_FILE,
+    InboundDocument,
+    OkfError,
+    body_sections,
+    concept_id_for_path,
+    load_inbound,
+    markdown_links,
+    normalize_newlines,
+    parse_address,
+    read_text,
+    split_frontmatter,
+)
 
 VISIBILITY_KEY = "x_visibility"
 DEFAULT_KEY = "x_visibility_default"
@@ -60,6 +72,13 @@ class Finding:
         return f"ERROR {self.code} {self.location}: {self.message}"
 
 
+@dataclass(frozen=True)
+class InboundRef:
+    title: str
+    url: str
+    sections: tuple[str, ...]  # sorted, unique section IDs cited on this concept; empty = whole concept
+
+
 @dataclass
 class PublishModel:
     bundle_root: Path
@@ -68,6 +87,7 @@ class PublishModel:
     concepts: dict[str, PublishConcept]  # every parsed concept, keyed by ID
     index_files: dict[str, str]  # directory -> index.md text with any frontmatter removed
     index_offsets: dict[str, int] = field(default_factory=dict)  # directory -> frontmatter lines stripped
+    inbound: tuple[InboundDocument, ...] = ()  # documents from references/inbound.yaml
 
     _public_ids: list[str] | None = field(default=None, init=False, repr=False, compare=False)
     _public_dirs: frozenset[str] | None = field(default=None, init=False, repr=False, compare=False)
@@ -109,6 +129,31 @@ class PublishModel:
                         reverse.setdefault(target.value, set()).add(source_id)
             self._backlinks = {target: sorted(sources) for target, sources in reverse.items()}
         return list(self._backlinks.get(concept_id, []))
+
+    def referenced_from(self, concept_id: str) -> list[InboundRef]:
+        """Public inbound documents that cite ``concept_id`` or one of its existing sections."""
+        if not self.is_public(concept_id):
+            return []
+        section_ids = {section.section_id for section in body_sections(self.concepts[concept_id].body)}
+        section_ids.discard(None)
+        refs: list[InboundRef] = []
+        for document in self.inbound:
+            if document.visibility != "public":
+                continue
+            matched = False
+            sections: set[str] = set()
+            for cite in document.cites:
+                parsed = parse_address(cite)
+                if parsed is None or parsed[0] != concept_id:
+                    continue
+                if parsed[1] is None:
+                    matched = True
+                elif parsed[1] in section_ids:
+                    matched = True
+                    sections.add(parsed[1])
+            if matched:
+                refs.append(InboundRef(document.title, document.url, tuple(sorted(sections))))
+        return sorted(refs, key=lambda ref: (ref.title, ref.url))
 
 
 def classify_link(source_dir: str, target: str) -> LinkTarget:
@@ -314,6 +359,9 @@ def build_model(bundle_root: Path, exclude: Path | None = None) -> tuple[Publish
             links=tuple(markdown_links(body)),
         )
 
+    inbound, inbound_errors = load_inbound(root)
+    findings.extend(Finding("P_INBOUND_INVALID", INBOUND_FILE, error) for error in inbound_errors)
+
     model = PublishModel(
         bundle_root=root,
         default_visibility=default_visibility,
@@ -321,5 +369,6 @@ def build_model(bundle_root: Path, exclude: Path | None = None) -> tuple[Publish
         concepts=concepts,
         index_files=index_files,
         index_offsets=index_offsets,
+        inbound=inbound,
     )
     return model, findings

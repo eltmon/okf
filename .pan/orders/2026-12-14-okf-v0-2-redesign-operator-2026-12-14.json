@@ -16,8 +16,18 @@
       "planAtPickup": true,
       "addedAt": "2026-12-14T15:11:33.059Z",
       "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-14",
+      "lane": "A",
+      "order": 2,
+      "prereqs": [],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:35.747Z",
+      "addedBy": "conv-flywheel"
     }
   ],
   "createdAt": "2026-12-14T15:11:30.383Z",
-  "updatedAt": "2026-12-14T15:11:33.059Z"
+  "updatedAt": "2026-12-14T15:11:35.747Z"
 }

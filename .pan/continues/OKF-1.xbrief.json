@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T15:51:25.155Z",
+  "updated": "2026-12-14T15:51:33.939Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -258,6 +258,11 @@
     "reindex-move.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T15:51:25.155Z"
+    },
+    "reindex-behaviour": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:51:33.939Z"
     }
   }
 }

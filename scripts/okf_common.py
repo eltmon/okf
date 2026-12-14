@@ -255,3 +255,67 @@ def body_sections(body: str) -> list[Section]:
 def section_text(body: str, section: Section) -> str:
     lines = normalize_newlines(body).split("\n")
     return "\n".join(lines[section.line - 1 : section.end_line]) + "\n"
+
+
+ADDRESS_SEGMENT = re.compile(r"^[^\s#/\\]+$")
+
+
+def parse_address(address: str) -> tuple[str, str | None] | None:
+    """Split ``concept-id`` or ``concept-id#section-id``; return None when malformed."""
+    concept_id, hash_sign, section_id = address.partition("#")
+    segments = concept_id.split("/")
+    if not concept_id or concept_id.endswith(".md"):
+        return None
+    if any(not ADDRESS_SEGMENT.match(s) or s in (".", "..") or s.startswith(".") for s in segments):
+        return None
+    if hash_sign and not is_valid_section_id(section_id):
+        return None
+    return concept_id, (section_id if hash_sign else None)
+
+
+@dataclass(frozen=True)
+class AddressResolution:
+    status: str  # "ok" | "malformed" | "concept-missing" | "section-missing"
+    concept_id: str  # "" when malformed
+    section_id: str | None
+    reason: str  # "" when ok
+    concept: ConceptDocument | None  # set when the concept parsed
+    section: Section | None  # set when ok and a section was asked for
+
+
+def resolve_address(bundle_root: Path, address: str) -> AddressResolution:
+    """Resolve ``address`` against the bundle at ``bundle_root``."""
+    parsed = parse_address(address)
+    if parsed is None:
+        return AddressResolution(
+            "malformed",
+            "",
+            None,
+            "the address is malformed; use concept-id or concept-id#section-id",
+            None,
+            None,
+        )
+    concept_id, section_id = parsed
+    path = bundle_root / f"{concept_id}.md"
+    if f"{concept_id.rsplit('/', 1)[-1]}.md" in RESERVED_FILENAMES or not path.is_file():
+        return AddressResolution(
+            "concept-missing", concept_id, section_id, f"concept {concept_id} does not exist", None, None
+        )
+    try:
+        concept = parse_concept(path, bundle_root)
+    except (OkfError, yaml.YAMLError, UnicodeDecodeError):
+        return AddressResolution(
+            "concept-missing", concept_id, section_id, f"concept {concept_id} does not parse", None, None
+        )
+    if section_id is None:
+        return AddressResolution("ok", concept_id, None, "", concept, None)
+    sections = body_sections(concept.body)
+    for section in sections:
+        if section.section_id == section_id:
+            return AddressResolution("ok", concept_id, section_id, "", concept, section)
+    reason = f"concept {concept_id} has no section ID {section_id}"
+    for section in sections:
+        if section.section_id is None and slugify(section.text) == section_id:
+            reason += f'; heading "{section.text}" could take {{#{section_id}}}'
+            break
+    return AddressResolution("section-missing", concept_id, section_id, reason, concept, None)

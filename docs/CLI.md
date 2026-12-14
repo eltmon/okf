@@ -1,0 +1,72 @@
+# okf.py command reference
+
+Generated from the argparse definitions in `scripts/okf/`. Do not edit by hand; regenerate with:
+
+```bash
+PYTHONPATH=scripts python3 -m okf.clidoc > docs/CLI.md
+```
+
+Run a command as `python3 scripts/okf.py <command> [arguments]`. `python3 scripts/okf.py --version` prints the version.
+
+## Bundle resolution
+
+Every command takes `--bundle`. When it is not given, the bundle root is the first of:
+
+1. the `OKF_BUNDLE` environment variable, when it is set and not empty;
+2. the `bundle:` value of the first `.okf.yml` found in the current directory or its parents, up to and including the nearest directory that contains `.git` (only the current directory is checked when there is no `.git` above it); the value is relative to the `.okf.yml` file;
+3. the current directory.
+
+Relative `--bundle` and `OKF_BUNDLE` values are relative to the current directory.
+
+## Walk ignore rules
+
+Commands that read the bundle skip:
+
+- any path component that starts with `.` (for example `.github/`, `.okf/`, `.hidden.md`), except the bundle root's own name;
+- any `node_modules` directory;
+- globs listed under `ignore:` in `.okf/config.yml`.
+
+Each glob is matched with Python's `fnmatch.fnmatchcase` against the file's bundle-relative path and against each parent directory's bundle-relative path; a trailing `/` is ignored. `*` also matches `/`, so `drafts/*` covers every file below `drafts/`.
+
+Symlinked directories are not followed. A file that does not parse is reported and skipped; it never stops a command.
+
+## `doctor`
+
+Report the resolved bundle, its OKF and vendored versions, its config, files that do not parse, and the tools okf can use (git, gh, pan, ok, mnemos, the embedding provider). Exits 0 when the bundle exists and 2 when it does not; the report prints either way.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--json` | no | - | print the report as JSON |
+
+## `log`
+
+Append `* **Op**: text` under `## YYYY-MM-DD` in the bundle root log.md. The file stays newest first; log.md is created when missing.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `<op>` | yes | - | operation name, for example ingest or update |
+| `<text>` | yes | - | one-line entry text |
+| `--date DATE` | no | - | YYYY-MM-DD day for the entry (default: today) |
+
+## `publish`
+
+Render the bundle's public concepts as a static HTML site with --out, or scan public text for redaction-rule matches with --check. Concepts are private unless x_visibility or schema.md x_visibility_default makes them public.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--out OUT` | no | - | output directory for the static site |
+| `--check` | no | - | scan public text for redaction matches; write nothing |
+| `--profile PROFILE` | no | - | redaction profile (default: &lt;bundle&gt;/okf-publish.yaml when present) |
+
+One of --out, --check is required.
+
+## `reindex`
+
+Regenerate the marker-delimited listing in the root index.md and in every directory that holds a concept. Files that do not parse are reported on stderr and skipped.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |

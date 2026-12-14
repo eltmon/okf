@@ -2,9 +2,15 @@
   "version": "1",
   "issueId": "OKF-8",
   "created": "2026-12-14T23:22:26.634Z",
-  "updated": "2026-12-14T23:42:14.389Z",
+  "updated": "2026-12-14T23:42:53.102Z",
   "gitState": {},
-  "decisions": [],
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: Python project (pytest, not *.test.ts) — new tests in tests/test_viewer.py, tests/test_snapshot.py, tests/test_open_command.py and tests/test_open_e2e.py (sha 3841670a4c) cover the ACs; the matched issue-body line describes the pre-triage okf viz scope that D1 dropped",
+      "recordedAt": "2026-12-14T23:42:53.102Z"
+    }
+  ],
   "hazards": [],
   "resumePoint": null,
   "sessionHistory": [],

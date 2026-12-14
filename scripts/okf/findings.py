@@ -1,0 +1,65 @@
+"""Findings shared by okf.py validate and okf.py lint.
+
+A Finding is one reported problem: its tier (ERROR for conformance, LINT for
+house checks), a stable code, the bundle-relative path and a message. The
+line() and key() formats match the legacy scripts/validate.py, so shim output
+is unchanged. COMMAND_CODES are the codes a command prints when it cannot run
+at all; they are not findings.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable, Iterable, Mapping
+
+ERROR = "ERROR"
+LINT = "LINT"
+
+COMMAND_CODES: dict[str, str] = {
+    "E_BUNDLE_MISSING": "the bundle directory does not exist",
+    "E_CONFIG_INVALID": ".okf/config.yml cannot be used by okf.py lint",
+    "E_BASE_REF": "okf.py lint --base cannot read the base tree",
+}
+
+
+@dataclass(frozen=True)
+class Finding:
+    tier: str
+    code: str
+    path: str
+    message: str
+
+    def key(self) -> str:
+        return f"{self.tier}:{self.code}:{self.path}:{self.message}"
+
+    def line(self) -> str:
+        return f"{self.tier} {self.code} {self.path}: {self.message}"
+
+
+def sort_findings(findings: Iterable[Finding]) -> list[Finding]:
+    """Return the findings ordered by (path, code, message)."""
+    return sorted(findings, key=lambda f: (f.path, f.code, f.message))
+
+
+def finding_dicts(
+    findings: Iterable[Finding],
+    extra: Callable[[Finding], Mapping[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """Return one dict per finding with code, message, path and tier, plus extra(f) keys."""
+    result: list[dict[str, Any]] = []
+    for finding in findings:
+        item: dict[str, Any] = {
+            "code": finding.code,
+            "message": finding.message,
+            "path": finding.path,
+            "tier": finding.tier,
+        }
+        if extra is not None:
+            item.update(extra(finding))
+        result.append(item)
+    return result
+
+
+def command_error(code: str, path: str, message: str) -> str:
+    """Return the one-line `ERROR <code> <path>: <message>` a command prints when it cannot run."""
+    return f"{ERROR} {code} {path}: {message}"

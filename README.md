@@ -122,7 +122,7 @@ Each command except `init` finds the bundle from `--bundle`, then the `OKF_BUNDL
 
 `okf.py validate` checks only OKF v0.2 conformance: every concept has parseable frontmatter with a non-empty `type`, and `index.md` and `log.md` follow the spec's structure. It exits 0 when the bundle conforms and 2 when it does not.
 
-`okf.py lint` runs house checks: descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references and the source checks (captured Sources, footnote quotes, unsourced concepts). Its findings are advisory. A broken link is a lint finding (`L_LINK_TARGET_MISSING`), not a conformance error, because the spec allows links to knowledge that is not written yet. So a broken link never fails `okf.py validate`.
+`okf.py lint` runs house checks: descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, the source checks (captured Sources, footnote quotes, unsourced concepts), the reading path and diagrams. Its findings are advisory. A broken link is a lint finding (`L_LINK_TARGET_MISSING`), not a conformance error, because the spec allows links to knowledge that is not written yet. So a broken link never fails `okf.py validate`.
 
 `okf.py lint --gate` fails (exit 2) only on findings whose code is in `lint.gate` in `.okf/config.yml`. Without that key, the gate is the section ID and inbound reference codes. `okf.py lint --base origin/main` reports only the findings that are new since the merge base, so old problems do not block a pull request. Bundle CI (`.github/workflows/okf.yml`) runs `validate` on every push and pull request, and `lint --gate --base` on pull requests.
 

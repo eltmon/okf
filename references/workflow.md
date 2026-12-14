@@ -17,6 +17,8 @@ A bundle created by `okf.py init` (layout v2):
 - `.okf/VERSION`: the okf version of the vendored scripts.
 - `.okf/scripts/`: vendored `okf.py`, the `okf` package and the v0.1 script shims, so checks need only Python 3.10+ and PyYAML.
 - `.github/workflows/okf.yml`: CI for a peer bundle.
+- `wiki/toc.md` or `toc.md`: optional reading path; `.okf/reading-path.yml` lets `okf.py reindex` write it; see [reading-path.md](reading-path.md).
+- `wiki/assets/` or `assets/`: optional diagram assets with `diagrams.yaml`; see [diagrams.md](diagrams.md).
 
 ## Bundle Discovery
 

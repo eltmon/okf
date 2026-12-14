@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T15:51:33.939Z",
+  "updated": "2026-12-14T15:52:54.979Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -260,9 +260,30 @@
       "doneAt": "2026-12-14T15:51:25.155Z"
     },
     "reindex-behaviour": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-1",
-      "claimedAt": "2026-12-14T15:51:33.939Z"
+      "claimedAt": "2026-12-14T15:51:33.939Z",
+      "doneAt": "2026-12-14T15:52:54.979Z"
+    },
+    "reindex-behaviour.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:52:54.979Z"
+    },
+    "reindex-behaviour.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:52:54.979Z"
+    },
+    "reindex-behaviour.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:52:54.979Z"
+    },
+    "reindex-behaviour.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:52:54.979Z"
+    },
+    "reindex-behaviour.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T15:52:54.979Z"
     }
   }
 }

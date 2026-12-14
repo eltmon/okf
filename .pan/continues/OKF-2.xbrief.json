@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-2",
   "created": "2026-12-14T17:13:42.446Z",
-  "updated": "2026-12-14T17:19:21.704Z",
+  "updated": "2026-12-14T17:19:25.935Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -122,6 +122,11 @@
     "lint-command-gate.ac5": {
       "status": "completed",
       "doneAt": "2026-12-14T17:19:21.704Z"
+    },
+    "lint-ported-checks": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-2",
+      "claimedAt": "2026-12-14T17:19:25.934Z"
     }
   }
 }

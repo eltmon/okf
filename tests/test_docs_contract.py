@@ -140,3 +140,29 @@ def test_vendored_spec_matches_upstream_hash():
     digest = hashlib.sha256(vendored).hexdigest()
     assert f"Upstream file SHA-256: `{digest}`".encode() in header
     assert digest == SPEC_SHA256
+
+
+DOCUMENTED_CODE = re.compile(r"^\| `([EL]_[A-Z0-9_]+)` \|", re.MULTILINE)
+CODE_LITERAL = re.compile(r"[\"']([EL]_[A-Z][A-Z0-9_]*)[\"']")
+CODE_SOURCES = [
+    "scripts/okf/findings.py",
+    "scripts/okf/validate.py",
+    "scripts/okf/lint.py",
+    "scripts/okf/gitbase.py",
+    "scripts/okf/walk.py",
+    "scripts/okf/cli.py",
+    "scripts/okf/commands/validate.py",
+    "scripts/okf/commands/lint.py",
+]
+
+
+def test_conformance_doc_lists_exactly_emitted_codes():
+    from okf import findings, lint, validate
+
+    registered = set(validate.CODES) | set(lint.CODES) | set(findings.COMMAND_CODES)
+    documented = DOCUMENTED_CODE.findall(_read("references/conformance.md"))
+    assert sorted(documented) == sorted(set(documented)), "a code is documented twice"
+    assert set(documented) == registered
+    for relative in CODE_SOURCES:
+        unregistered = set(CODE_LITERAL.findall(_read(relative))) - registered
+        assert unregistered == set(), f"{relative} uses unregistered codes {sorted(unregistered)}"

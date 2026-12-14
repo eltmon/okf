@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-6",
   "created": "2026-12-14T22:15:51.918Z",
-  "updated": "2026-12-14T22:24:53.610Z",
+  "updated": "2026-12-14T22:24:58.516Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -92,6 +92,11 @@
     "code-evidence-core.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T22:24:53.610Z"
+    },
+    "lint-evidence-changed": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:24:58.516Z"
     }
   }
 }

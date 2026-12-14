@@ -48,6 +48,7 @@ Run the deterministic L_* checks (descriptions, link targets, orphans, stale ind
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
 | `--json` | no | - | print findings as a JSON list; each has a gated flag |
 | `--gate` | no | - | exit 2 only when a reported finding has a gated code |
+| `--base REF` | no | - | report only findings that are not in the bundle at the merge base of REF and HEAD |
 
 ## `log`
 

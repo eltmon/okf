@@ -2,19 +2,23 @@
 
 Exit codes (PRD OKF-2 D8): without --gate, 0 when nothing is reported and 1
 when anything is; with --gate, 2 when a reported finding has a gated code and
-0 otherwise; 2 on a command error (missing bundle, invalid lint config).
+0 otherwise; 2 on a command error (missing bundle, invalid lint config,
+unreadable --base tree). With --base, only findings whose key is not in the
+bundle at the merge base are reported; both trees use the head's settings.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 import sys
 
 from okf.cli import resolve_or_report
 from okf.config import CONFIG_PATH
-from okf.findings import command_error, finding_dicts
-from okf.lint import lint_bundle, load_lint_settings
+from okf.findings import Finding, command_error, finding_dicts
+from okf.gitbase import BaseRefError, materialize_base
+from okf.lint import LintSettings, lint_bundle, load_lint_settings
 
 NAME = "lint"
 HELP = "run deterministic house checks"
@@ -29,6 +33,21 @@ DESCRIPTION = (
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--json", action="store_true", help="print findings as a JSON list; each has a gated flag")
     parser.add_argument("--gate", action="store_true", help="exit 2 only when a reported finding has a gated code")
+    parser.add_argument(
+        "--base",
+        metavar="REF",
+        help="report only findings that are not in the bundle at the merge base of REF and HEAD",
+    )
+
+
+def _base_keys(bundle: Path, ref: str, settings: LintSettings) -> set[str]:
+    """Return the finding keys of the bundle at the base; raise BaseRefError when it cannot be read."""
+    with materialize_base(bundle, ref) as (base_dir, note):
+        if note:
+            print(note, file=sys.stderr)
+        if base_dir is None or not base_dir.is_dir():
+            return set()
+        return {finding.key() for finding in lint_bundle(base_dir, settings).findings}
 
 
 def run(args: argparse.Namespace) -> int:
@@ -43,7 +62,14 @@ def run(args: argparse.Namespace) -> int:
     result = lint_bundle(resolution.bundle, settings)
     if result.skipped:
         print(f"note - {result.skipped} file(s) do not parse and were skipped; run okf.py validate", file=sys.stderr)
-    findings = result.findings
+    findings: list[Finding] = result.findings
+    if args.base is not None:
+        try:
+            base_keys = _base_keys(resolution.bundle, args.base, settings)
+        except BaseRefError as error:
+            print(command_error("E_BASE_REF", error.path, error.message), file=sys.stderr)
+            return 2
+        findings = [finding for finding in findings if finding.key() not in base_keys]
     gated = [finding for finding in findings if finding.code in settings.gate]
 
     if args.json:
@@ -51,7 +77,9 @@ def run(args: argparse.Namespace) -> int:
     else:
         for finding in findings:
             print(finding.line())
-        if not findings:
+        if not findings and args.base is not None:
+            print(f"ok - no new lint findings since {args.base}")
+        elif not findings:
             print("ok - no lint findings")
         elif args.gate and gated:
             codes = ", ".join(sorted({finding.code for finding in gated}))

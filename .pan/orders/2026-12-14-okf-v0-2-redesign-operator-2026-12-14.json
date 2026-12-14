@@ -26,8 +26,20 @@
       "planAtPickup": true,
       "addedAt": "2026-12-14T15:11:35.747Z",
       "addedBy": "conv-flywheel"
+    },
+    {
+      "issue": "OKF-2",
+      "lane": "A",
+      "order": 3,
+      "prereqs": [
+        "OKF-1"
+      ],
+      "reVerify": false,
+      "planAtPickup": true,
+      "addedAt": "2026-12-14T15:11:38.300Z",
+      "addedBy": "conv-flywheel"
     }
   ],
   "createdAt": "2026-12-14T15:11:30.383Z",
-  "updatedAt": "2026-12-14T15:11:35.747Z"
+  "updatedAt": "2026-12-14T15:11:38.300Z"
 }

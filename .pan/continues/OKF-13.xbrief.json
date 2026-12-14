@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-13",
   "created": "2026-12-14T20:54:15.177Z",
-  "updated": "2026-12-14T21:30:06.933Z",
+  "updated": "2026-12-14T21:36:41.643Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -168,9 +168,26 @@
       "doneAt": "2026-12-14T21:30:04.802Z"
     },
     "wiki-fixture": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-13",
-      "claimedAt": "2026-12-14T21:30:06.933Z"
+      "claimedAt": "2026-12-14T21:30:06.933Z",
+      "doneAt": "2026-12-14T21:36:41.643Z"
+    },
+    "wiki-fixture.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T21:36:41.643Z"
+    },
+    "wiki-fixture.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T21:36:41.643Z"
+    },
+    "wiki-fixture.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T21:36:41.643Z"
+    },
+    "wiki-fixture.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T21:36:41.643Z"
     }
   }
 }

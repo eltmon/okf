@@ -113,3 +113,39 @@ def test_underscores_inside_words_are_not_emphasis():
     assert "<em>real</em>" in out
     assert "<strong>strong</strong>" in out
     assert out.count("<em>") == 1
+
+
+def heading_lines(out: str) -> list[str]:
+    return [line for line in out.split("\n") if line.startswith("<h")]
+
+
+def test_explicit_section_id():
+    assert render_markdown("## Two layers {#two-layers}", no_links) == '<h2 id="two-layers">Two layers</h2>'
+    assert render_markdown("## Layers, renamed {#two-layers}", no_links) == '<h2 id="two-layers">Layers, renamed</h2>'
+    assert render_markdown("## T {#x} ##", no_links) == '<h2 id="x">T</h2>'
+
+
+def test_section_id_reserved():
+    out = render_markdown("## Intro\n\n## Overview {#intro}", no_links)
+    assert heading_lines(out) == ['<h2 id="intro-2">Intro</h2>', '<h2 id="intro">Overview</h2>']
+
+
+def test_no_duplicate_derived_ids():
+    out = render_markdown("## A\n\n## A\n\n## A 2", no_links)
+    assert heading_lines(out) == ['<h2 id="a">A</h2>', '<h2 id="a-2">A</h2>', '<h2 id="a-2-2">A 2</h2>']
+
+
+def test_invalid_and_quoted_attributes_stay_literal():
+    assert render_markdown("## T {#Bad_ID}", no_links) == '<h2 id="t-bad-id">T {#Bad_ID}</h2>'
+    quoted = render_markdown("> ## Q {#q}", no_links)
+    assert '<h2 id="q-q">Q {#q}</h2>' in quoted
+
+
+def test_duplicate_section_id_falls_back():
+    out = render_markdown("## First {#x}\n\n## Second {#x}", no_links)
+    assert heading_lines(out) == ['<h2 id="x">First</h2>', '<h2 id="second">Second</h2>']
+
+
+def test_table_stops_at_heading():
+    out = render_markdown("| h1 | h2 |\n| --- | --- |\n| a | b |\n## A | B {#a}", no_links)
+    assert out.endswith('</table>\n<h2 id="a">A | B</h2>')

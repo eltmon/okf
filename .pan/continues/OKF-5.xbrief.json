@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:02:19.137Z",
+  "updated": "2026-12-14T20:05:17.302Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -46,9 +46,30 @@
       "doneAt": "2026-12-14T20:02:14.208Z"
     },
     "wi3-source-store": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-5",
-      "claimedAt": "2026-12-14T20:02:19.137Z"
+      "claimedAt": "2026-12-14T20:02:19.137Z",
+      "doneAt": "2026-12-14T20:05:17.302Z"
+    },
+    "wi3-source-store.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:17.302Z"
+    },
+    "wi3-source-store.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:17.302Z"
+    },
+    "wi3-source-store.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:17.302Z"
+    },
+    "wi3-source-store.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:17.302Z"
+    },
+    "wi3-source-store.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:17.302Z"
     }
   }
 }

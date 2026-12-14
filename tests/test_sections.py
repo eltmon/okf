@@ -2,7 +2,15 @@ from pathlib import Path
 
 import pytest
 
-from okf_common import body_sections, parse_address, parse_heading_text, resolve_address, section_text
+from okf_common import (
+    InboundDocument,
+    body_sections,
+    load_inbound,
+    parse_address,
+    parse_heading_text,
+    resolve_address,
+    section_text,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -135,6 +143,97 @@ def test_resolve_address_duplicate_takes_first(tmp_path):
     result = resolve_address(tmp_path, "x#dup")
     assert result.status == "ok"
     assert result.section is not None and (result.section.text, result.section.line) == ("First", 1)
+
+
+def write_inbound(root: Path, text: str) -> None:
+    path = root / "references" / "inbound.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def test_load_inbound_absent(tmp_path):
+    assert load_inbound(tmp_path) == ((), [])
+
+
+def test_load_inbound_valid(tmp_path):
+    write_inbound(
+        tmp_path,
+        'okf_inbound_version: "0.1"\n'
+        "documents:\n"
+        "  - title: Q3 platform roadmap deck\n"
+        "    url: https://example.com/deck/q3\n"
+        "    visibility: public\n"
+        "    cites: [capture/kafka-capture-log#two-layers, capture/kafka-capture-log]\n"
+        "  - title: Ticket\n"
+        "    cites: [a/b]\n",
+    )
+    assert load_inbound(tmp_path) == (
+        (
+            InboundDocument(
+                "Q3 platform roadmap deck",
+                "https://example.com/deck/q3",
+                "public",
+                ("capture/kafka-capture-log#two-layers", "capture/kafka-capture-log"),
+            ),
+            InboundDocument("Ticket", "", "private", ("a/b",)),
+        ),
+        [],
+    )
+
+
+VERSION = 'okf_inbound_version: "0.1"\n'
+
+
+@pytest.mark.parametrize(
+    ("text", "error"),
+    [
+        ("key: [unclosed\n", "does not parse as YAML"),
+        ("- a\n", "top level must be a mapping"),
+        (VERSION + "documents: []\nextra: 1\n", "unknown key extra"),
+        ("okf_inbound_version: 0.1\ndocuments: []\n", 'okf_inbound_version must be the string "0.1"'),
+        ("documents: []\n", 'okf_inbound_version must be the string "0.1"'),
+        (VERSION + "documents: {}\n", "documents must be a list"),
+        (VERSION, "documents must be a list"),
+        (VERSION + "documents: [x]\n", "documents[0] must be a mapping"),
+        (VERSION + "documents:\n  - {title: T, cites: [a], other: 1}\n", "documents[0] has unknown key other"),
+        (VERSION + "documents:\n  - {title: '', cites: [a]}\n", "documents[0].title must be a non-empty string"),
+        (VERSION + "documents:\n  - {title: T, url: 3, cites: [a]}\n", "documents[0].url must be a string"),
+        (
+            VERSION + "documents:\n  - {title: T, visibility: team, cites: [a]}\n",
+            "documents[0].visibility must be public or private",
+        ),
+        (VERSION + "documents:\n  - {title: T, cites: []}\n", "documents[0].cites must be a non-empty list of strings"),
+        (VERSION + "documents:\n  - {title: T, cites: [1]}\n", "documents[0].cites must be a non-empty list of strings"),
+    ],
+)
+def test_load_inbound_errors(tmp_path, text, error):
+    write_inbound(tmp_path, text)
+    assert load_inbound(tmp_path) == ((), [error])
+
+
+def test_load_inbound_bad_bytes(tmp_path):
+    path = tmp_path / "references" / "inbound.yaml"
+    path.parent.mkdir()
+    path.write_bytes(b"title: \xff\n")
+    assert load_inbound(tmp_path) == ((), ["does not parse as YAML"])
+
+
+def test_load_inbound_error_order(tmp_path):
+    write_inbound(
+        tmp_path,
+        "zeta: 1\nalpha: 2\ndocuments:\n  - {b: 1, a: 2, title: T, cites: [x]}\n  - {cites: [x]}\n",
+    )
+    assert load_inbound(tmp_path) == (
+        (),
+        [
+            "unknown key alpha",
+            "unknown key zeta",
+            'okf_inbound_version must be the string "0.1"',
+            "documents[0] has unknown key a",
+            "documents[0] has unknown key b",
+            "documents[1].title must be a non-empty string",
+        ],
+    )
 
 
 @pytest.mark.parametrize("name", ["okf_common.py", "validate.py", "reindex.py", "diff_lint.py"])

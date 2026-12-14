@@ -319,3 +319,66 @@ def resolve_address(bundle_root: Path, address: str) -> AddressResolution:
             reason += f'; heading "{section.text}" could take {{#{section_id}}}'
             break
     return AddressResolution("section-missing", concept_id, section_id, reason, concept, None)
+
+
+INBOUND_FILE = "references/inbound.yaml"
+INBOUND_VERSION = "0.1"
+INBOUND_KEYS = {"okf_inbound_version", "documents"}
+INBOUND_DOCUMENT_KEYS = {"title", "url", "visibility", "cites"}
+
+
+@dataclass(frozen=True)
+class InboundDocument:
+    title: str
+    url: str  # "" when absent
+    visibility: str  # "public" | "private"
+    cites: tuple[str, ...]
+
+
+def load_inbound(bundle_root: Path) -> tuple[tuple[InboundDocument, ...], list[str]]:
+    """Return (documents, errors). An absent file gives ((), []). Any error gives ((), errors)."""
+    path = bundle_root / INBOUND_FILE
+    if not path.is_file():
+        return (), []
+    try:
+        data = yaml.safe_load(read_text(path))
+    except (yaml.YAMLError, UnicodeDecodeError):
+        return (), ["does not parse as YAML"]
+    if not isinstance(data, dict):
+        return (), ["top level must be a mapping"]
+
+    errors = [f"unknown key {key}" for key in sorted(str(key) for key in data if key not in INBOUND_KEYS)]
+    if data.get("okf_inbound_version") != INBOUND_VERSION:
+        errors.append(f'okf_inbound_version must be the string "{INBOUND_VERSION}"')
+    entries = data.get("documents")
+    if not isinstance(entries, list):
+        errors.append("documents must be a list")
+        entries = []
+
+    documents: list[InboundDocument] = []
+    for index, entry in enumerate(entries):
+        where = f"documents[{index}]"
+        if not isinstance(entry, dict):
+            errors.append(f"{where} must be a mapping")
+            continue
+        errors.extend(
+            f"{where} has unknown key {key}"
+            for key in sorted(str(key) for key in entry if key not in INBOUND_DOCUMENT_KEYS)
+        )
+        title = entry.get("title")
+        if not isinstance(title, str) or not title:
+            errors.append(f"{where}.title must be a non-empty string")
+        url = entry.get("url", "")
+        if not isinstance(url, str):
+            errors.append(f"{where}.url must be a string")
+        visibility = entry.get("visibility", "private")
+        if visibility not in ("public", "private"):
+            errors.append(f"{where}.visibility must be public or private")
+        cites = entry.get("cites")
+        if not isinstance(cites, list) or not cites or not all(isinstance(cite, str) for cite in cites):
+            errors.append(f"{where}.cites must be a non-empty list of strings")
+        if not errors:
+            documents.append(InboundDocument(title, url, visibility, tuple(cites)))
+    if errors:
+        return (), errors
+    return tuple(documents), []

@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-3",
   "created": "2026-12-14T18:07:45.112Z",
-  "updated": "2026-12-14T18:15:49.252Z",
+  "updated": "2026-12-14T18:16:19.906Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -110,9 +110,22 @@
       "doneAt": "2026-12-14T18:15:33.713Z"
     },
     "search-mnemos-config": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-3",
-      "claimedAt": "2026-12-14T18:15:49.252Z"
+      "claimedAt": "2026-12-14T18:15:49.252Z",
+      "doneAt": "2026-12-14T18:16:19.905Z"
+    },
+    "search-mnemos-config.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:16:19.905Z"
+    },
+    "search-mnemos-config.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:16:19.905Z"
+    },
+    "search-mnemos-config.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:16:19.905Z"
     }
   }
 }

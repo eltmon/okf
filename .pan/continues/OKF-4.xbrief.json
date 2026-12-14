@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-4",
   "created": "2026-12-14T19:09:21.893Z",
-  "updated": "2026-12-14T19:10:32.578Z",
+  "updated": "2026-12-14T19:11:46.748Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -36,9 +36,26 @@
       "doneAt": "2026-12-14T19:10:29.101Z"
     },
     "template-v2": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-4",
-      "claimedAt": "2026-12-14T19:10:32.578Z"
+      "claimedAt": "2026-12-14T19:10:32.578Z",
+      "doneAt": "2026-12-14T19:11:46.748Z"
+    },
+    "template-v2.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:11:46.748Z"
+    },
+    "template-v2.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:11:46.748Z"
+    },
+    "template-v2.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:11:46.748Z"
+    },
+    "template-v2.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T19:11:46.748Z"
     }
   }
 }

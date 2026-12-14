@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:01:46.747Z",
+  "updated": "2026-12-14T20:01:51.504Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -30,6 +30,11 @@
     "wi1-readable-text.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T20:01:46.747Z"
+    },
+    "wi2-quote-parse": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:01:51.504Z"
     }
   }
 }

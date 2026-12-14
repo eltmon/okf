@@ -4,17 +4,17 @@
     "created": "2026-12-14T19:51:32Z",
     "author": "overdeck/0.0.0",
     "description": "Plan for OKF-5: Sources layer and `ingest` (Karpathy): verbatim capture, outcomes, quote verification, log format",
-    "updated": "2026-12-14T19:57:39.149Z"
+    "updated": "2026-12-14T19:57:51.684Z"
   },
   "plan": {
     "id": "okf-5",
     "title": "Sources layer and `ingest` (Karpathy): verbatim capture, outcomes, quote verification, log format",
-    "status": "proposed",
+    "status": "running",
     "uid": "b481c05a-3c36-4504-bfd0-1366e5018860",
     "author": "agent:claude-opus-5-5",
-    "sequence": 2,
+    "sequence": 5,
     "created": "2026-12-14T19:51:32Z",
-    "updated": "2026-12-14T19:57:39.149Z",
+    "updated": "2026-12-14T19:57:51.684Z",
     "references": [
       {
         "uri": "https://github.com/eltmon/okf/issues/5",
@@ -990,5 +990,5 @@
       }
     ]
   },
-  "status": "proposed"
+  "status": "active"
 }

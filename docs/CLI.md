@@ -125,6 +125,19 @@ Append `* **Op**: text` under `## YYYY-MM-DD` in the bundle root log.md. The fil
 | `<text>` | yes | - | one-line entry text |
 | `--date DATE` | no | - | YYYY-MM-DD day for the entry (default: today) |
 
+## `open`
+
+Launch a local viewer in the foreground until Ctrl-C. --viewer auto (the default) tries pan knowledge open --native (only when the bundle came from .okf.yml), then overdeck-okf on PATH, then npx @overdeck/okf (Node.js 22 or newer; skipped with --no-install). --viewer ok runs the separately licensed OpenKnowledge editor on a temporary copy of the bundle that is deleted when it stops; okf never installs it. The first line printed names the viewer and its command; --dry-run prints only that line. Exit 0 when the viewer stops normally, 2 when no viewer is available (E_NO_VIEWER) or the viewer fails (E_VIEWER_FAILED).
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--viewer VIEWER` | no | `auto` | which viewer to launch Choices: auto, ok. |
+| `--no-install` | no | - | skip the npx tier, which may download a package |
+| `--no-browser` | no | - | print the URL instead of opening a browser |
+| `--dry-run` | no | - | print the launch line and run nothing |
+| `--port N` | no | - | port for the viewer, 0-65535 |
+
 ## `publish`
 
 Render the bundle's public concepts as a static HTML site with --out, or scan public text for redaction-rule matches with --check. Concepts are private unless x_visibility or schema.md x_visibility_default makes them public.

@@ -209,6 +209,8 @@ CODE_SOURCES = [
     "scripts/okf/commands/commit.py",
     "scripts/okf/review.py",
     "scripts/okf/commands/review.py",
+    "scripts/okf/viewer.py",
+    "scripts/okf/commands/open.py",
 ]
 
 

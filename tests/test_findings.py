@@ -65,5 +65,7 @@ def test_command_codes_keys():
         "E_SYNC_FAILED",
         "E_VERIFY_FAILED",
         "E_COMMIT_FAILED",
+        "E_NO_VIEWER",
+        "E_VIEWER_FAILED",
     }
     assert all(COMMAND_CODES.values())

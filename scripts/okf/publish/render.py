@@ -7,10 +7,10 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 
-from publish_markdown import LinkResolver, escape, find_links, render_markdown, safe_href
-from publish_model import PublishConcept, PublishModel, classify_link
+from okf.publish.markdown import LinkResolver, escape, find_links, render_markdown, safe_href
+from okf.publish.model import PublishConcept, PublishModel, classify_link
 
-ASSETS_DIR = Path(__file__).resolve().parent / "publish_assets"
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 DEFAULT_SITE_TITLE = "Knowledge"
 INDEX_MARKERS = ("<!-- OKF:INDEX:BEGIN -->", "<!-- OKF:INDEX:END -->")
 LISTING_LINE = re.compile(r"^\s*[*-] ")

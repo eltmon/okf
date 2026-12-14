@@ -3,7 +3,7 @@ import shutil
 
 import pytest
 
-from publish_model import LinkTarget, build_model, classify_link, trust_tier, walk_markdown
+from okf.publish.model import LinkTarget, build_model, classify_link, trust_tier, walk_markdown
 
 
 @pytest.fixture

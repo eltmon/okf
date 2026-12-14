@@ -9,7 +9,9 @@ from typing import Any
 
 import yaml
 
-from okf_common import OkfError, concept_id_for_path, markdown_links, normalize_newlines, read_text, split_frontmatter
+from okf.frontmatter import OkfError, normalize_newlines, read_text, split_frontmatter
+from okf.links import markdown_links
+from okf.model import concept_id_for_path
 
 VISIBILITY_KEY = "x_visibility"
 DEFAULT_KEY = "x_visibility_default"

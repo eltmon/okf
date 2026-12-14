@@ -2,10 +2,10 @@ import json
 from pathlib import Path
 import shutil
 
-from publish_model import build_model
-from publish_search import search_records, search_text, write_search
+from okf.publish.model import build_model
+from okf.publish.search import search_records, search_text, write_search
 
-SEARCH_JS = Path(__file__).resolve().parents[1] / "scripts" / "publish_assets" / "search.js"
+SEARCH_JS = Path(__file__).resolve().parents[1] / "scripts" / "okf" / "publish" / "assets" / "search.js"
 
 
 def test_records_public_only(fixture_bundle):

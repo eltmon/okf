@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from publish_redact import DEFAULT_RULES, default_profile, load_profile, redact, scan
+from okf.publish.redact import DEFAULT_RULES, default_profile, load_profile, redact, scan
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "okf-publish.yaml"
 

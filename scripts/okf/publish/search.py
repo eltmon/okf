@@ -7,9 +7,9 @@ import json
 from pathlib import Path
 import re
 
-from publish_markdown import strip_links
-from publish_model import PublishModel
-from publish_render import concept_page_path, copy_asset, page_shell, relative_href, write_file
+from okf.publish.markdown import strip_links
+from okf.publish.model import PublishModel
+from okf.publish.render import concept_page_path, copy_asset, page_shell, relative_href, write_file
 
 FENCE_LINE = re.compile(r"^ {0,3}(?:`{3,}|~{3,}).*$", re.MULTILINE)
 FOOTNOTE_MARK = re.compile(r"\[\^[^\]\s]+\]:?")

@@ -1,4 +1,4 @@
-from publish_markdown import render_markdown
+from okf.publish.markdown import render_markdown
 
 
 def no_links(_target):

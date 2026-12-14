@@ -1,6 +1,8 @@
 """okf.upgrade: version parsing, the vendored set, vendor_into and the validate version warning (OKF-4)."""
 
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import okf
@@ -13,6 +15,23 @@ from okf.upgrade import (
 )
 
 HINT = "run okf.py upgrade-bundle from the okf skill"
+V01_FIXTURE = Path(__file__).parent / "fixtures" / "v01_era_bundle"
+
+
+def _okf(scripts_dir: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(scripts_dir / "okf.py"), *args],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+
+
+def _v01_copy(tmp_path: Path) -> Path:
+    copy = tmp_path / "v01"
+    shutil.copytree(V01_FIXTURE, copy)
+    return copy
 
 
 def test_parse_version_order():
@@ -117,3 +136,29 @@ def test_version_warning_cases(tmp_path: Path):
     version.write_text("0.2.0\n", encoding="utf-8")
     assert version_warning(bundle, "0.2.0.dev0") is None
     assert version_warning(bundle) is None
+
+
+def test_validate_warns_on_missing_version(tmp_path: Path, scripts_dir: Path):
+    bundle = _v01_copy(tmp_path)
+    missing = f"warning - .okf/scripts has no .okf/VERSION; {HINT}\n"
+    proc = _okf(scripts_dir, "validate", "--bundle", str(bundle))
+    assert proc.returncode == 0
+    assert proc.stdout == "ok - bundle is conformant\n"
+    assert proc.stderr == missing
+    proc = _okf(scripts_dir, "validate", "--bundle", str(bundle), "--json")
+    assert proc.returncode == 0
+    assert proc.stdout == "[]\n"
+    assert proc.stderr == missing
+
+
+def test_validate_warns_on_older_version_only(tmp_path: Path, scripts_dir: Path):
+    bundle = _v01_copy(tmp_path)
+    (bundle / ".okf" / "VERSION").write_text("0.1.0\n", encoding="utf-8")
+    proc = _okf(scripts_dir, "validate", "--bundle", str(bundle))
+    assert proc.returncode == 0
+    assert proc.stdout == "ok - bundle is conformant\n"
+    assert proc.stderr == f"warning - .okf/VERSION is 0.1.0, older than okf {okf.__version__}; {HINT}\n"
+    (bundle / ".okf" / "VERSION").write_text(okf.__version__ + "\n", encoding="utf-8")
+    proc = _okf(scripts_dir, "validate", "--bundle", str(bundle))
+    assert proc.returncode == 0
+    assert proc.stderr == ""

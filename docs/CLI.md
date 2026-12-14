@@ -126,7 +126,7 @@ Regenerate the marker-delimited listing in the root index.md and in every direct
 
 ## `validate`
 
-Check the bundle against OKF v0.2 §11: parseable frontmatter with a non-empty type in every concept, and index.md and log.md structure. Broken links and other house checks are okf.py lint. Exits 0 when the bundle conforms and 2 when it does not.
+Check the bundle against OKF v0.2 §11: parseable frontmatter with a non-empty type in every concept, and index.md and log.md structure. Broken links and other house checks are okf.py lint. Exits 0 when the bundle conforms and 2 when it does not. It warns on stderr when .okf/VERSION is missing, unparseable or older than this okf.
 
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |

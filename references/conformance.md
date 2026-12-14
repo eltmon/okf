@@ -34,6 +34,8 @@ Rules:
 
 Problems in `.okf/config.yml` do not stop validate: it prints `warning - <problem>` on stderr for each and continues.
 
+When the bundle has `.okf/scripts/`, validate also prints `warning - …` on stderr if `.okf/VERSION` is missing, is not a version, or is older than the running okf. The warning never changes the exit code. Run `okf.py upgrade-bundle` from the okf skill to fix it.
+
 ## okf.py lint
 
 | Exit | Meaning |

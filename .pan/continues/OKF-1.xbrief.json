@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T15:40:40.464Z",
+  "updated": "2026-12-14T15:40:41.400Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -48,6 +48,11 @@
     "characterize-retrieval-scripts.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T15:40:40.464Z"
+    },
+    "docs-contract-tests": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:40:41.399Z"
     }
   }
 }

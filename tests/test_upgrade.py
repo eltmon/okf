@@ -1,0 +1,119 @@
+"""okf.upgrade: version parsing, the vendored set, vendor_into and the validate version warning (OKF-4)."""
+
+import shutil
+from pathlib import Path
+
+import okf
+from okf.upgrade import (
+    VENDORED_README,
+    parse_version,
+    vendor_into,
+    vendored_files,
+    version_warning,
+)
+
+HINT = "run okf.py upgrade-bundle from the okf skill"
+
+
+def test_parse_version_order():
+    chain = ["0.1.0", "0.2.0.dev0", "0.2.0a1", "0.2.0rc1", "0.2.0", "0.2.1", "0.10.0"]
+    keys = [parse_version(v) for v in chain]
+    assert all(key is not None for key in keys)
+    assert all(a < b for a, b in zip(keys, keys[1:]))
+    assert sorted(keys) == keys
+    assert parse_version("x") is None
+    assert parse_version("") is None
+    assert parse_version("1") is None
+    assert parse_version(" 0.2.0\n") == parse_version("0.2.0")
+
+
+def test_vendored_files_set(tmp_path: Path, scripts_dir: Path):
+    copy = tmp_path / "scripts"
+    shutil.copytree(scripts_dir, copy, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    (copy / "okf" / "__pycache__").mkdir()
+    (copy / "okf" / "__pycache__" / "x.pyc").write_bytes(b"\0")
+    (copy / "okf" / "stray.pyc").write_bytes(b"\0")
+    files = vendored_files(copy)
+    for name in (
+        "okf.py",
+        "validate.py",
+        "reindex.py",
+        "okf_common.py",
+        "diff_lint.py",
+        "okf/__init__.py",
+        "okf/cli.py",
+        "okf/publish/assets/style.css",
+    ):
+        assert name in files
+        assert files[name] == copy / name
+    assert not any("__pycache__" in key or key.endswith(".pyc") for key in files)
+    for name in ("search.py", "build_index.py", "embed.py", "publish.py", "selftest.sh"):
+        assert name not in files
+    assert list(files) == sorted(files)
+    package = {p.relative_to(copy).as_posix() for p in (copy / "okf").rglob("*") if p.is_file()}
+    package = {p for p in package if "__pycache__" not in p and not p.endswith(".pyc")}
+    assert package <= set(files)
+
+
+def test_vendor_into_fresh_then_noop(tmp_path: Path, scripts_dir: Path):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    result = vendor_into(bundle, scripts_dir)
+    files = vendored_files(scripts_dir)
+    for rel, source in files.items():
+        assert (bundle / ".okf" / "scripts" / rel).read_bytes() == source.read_bytes()
+        assert f"created .okf/scripts/{rel}" in result.changed
+    assert (bundle / ".okf" / "VERSION").read_text(encoding="utf-8") == okf.__version__ + "\n"
+    assert (bundle / ".okf" / "README").read_text(encoding="utf-8") == VENDORED_README
+    assert "created .okf/VERSION" in result.changed
+    assert "created .okf/README" in result.changed
+    assert vendor_into(bundle, scripts_dir).changed == ()
+
+
+def test_vendor_into_updates_changed_files(tmp_path: Path, scripts_dir: Path):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    vendor_into(bundle, scripts_dir)
+    (bundle / ".okf" / "scripts" / "validate.py").write_text("old\n", encoding="utf-8")
+    (bundle / ".okf" / "VERSION").write_text("0.1.0\n", encoding="utf-8")
+    assert vendor_into(bundle, scripts_dir).changed == (
+        "updated .okf/scripts/validate.py",
+        "updated .okf/VERSION",
+    )
+
+
+def test_vendor_into_removes_stale_package_file(tmp_path: Path, scripts_dir: Path):
+    bundle = tmp_path / "bundle"
+    package = bundle / ".okf" / "scripts" / "okf"
+    (package / "old_dir").mkdir(parents=True)
+    (package / "gone.py").write_text("gone\n", encoding="utf-8")
+    (package / "old_dir" / "x.py").write_text("x\n", encoding="utf-8")
+    (package / "__pycache__").mkdir()
+    (package / "__pycache__" / "cli.cpython-312.pyc").write_bytes(b"\0")
+    (bundle / ".okf" / "scripts" / "custom.py").write_text("custom\n", encoding="utf-8")
+    result = vendor_into(bundle, scripts_dir)
+    assert "removed .okf/scripts/okf/gone.py" in result.changed
+    assert "removed .okf/scripts/okf/old_dir/x.py" in result.changed
+    assert not (package / "gone.py").exists()
+    assert not (package / "old_dir").exists()
+    assert (package / "__pycache__" / "cli.cpython-312.pyc").exists()
+    assert (bundle / ".okf" / "scripts" / "custom.py").read_text(encoding="utf-8") == "custom\n"
+    assert not any("__pycache__" in line or "custom.py" in line for line in result.changed)
+
+
+def test_version_warning_cases(tmp_path: Path):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    assert version_warning(bundle, "0.2.0.dev0") is None
+    (bundle / ".okf" / "scripts").mkdir(parents=True)
+    assert version_warning(bundle, "0.2.0.dev0") == f".okf/scripts has no .okf/VERSION; {HINT}"
+    version = bundle / ".okf" / "VERSION"
+    version.write_text("banana\n", encoding="utf-8")
+    assert version_warning(bundle, "0.2.0.dev0") == f'.okf/VERSION "banana" is not a version; {HINT}'
+    version.write_text("0.1.0\n", encoding="utf-8")
+    assert version_warning(bundle, "0.2.0.dev0") == f".okf/VERSION is 0.1.0, older than okf 0.2.0.dev0; {HINT}"
+    version.write_text("0.2.0.dev0\n", encoding="utf-8")
+    assert version_warning(bundle, "0.2.0.dev0") is None
+    version.write_text("0.2.0\n", encoding="utf-8")
+    assert version_warning(bundle, "0.2.0.dev0") is None
+    assert version_warning(bundle) is None

@@ -80,7 +80,7 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 | `/okf upgrade-bundle` | Refresh a bundle's vendored okf scripts and `.okf/VERSION`. |
 | `/okf source add <url\|file\|->` | Capture a source verbatim into `references/` with its outcome (`okf.py source add`). |
 | `/okf ingest <source…> [--batch]` | Capture sources, then compile the wiki pages they touch (Karpathy ingest). |
-| `/okf open [--no-install] [--no-browser]` | Open the configured bundle in the local visual knowledge viewer. |
+| `/okf open [--native] [--no-install] [--no-browser]` | Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`. |
 | `/okf author "<topic>"` | Write or update one concept for one idea. |
 | `/okf convert <path>` | Convert existing docs into OKF without destructive edits. |
 | `/okf sync [--topic "<focus>"]` | Update concepts from code or documentation diffs. |

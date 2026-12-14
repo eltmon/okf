@@ -29,7 +29,7 @@ The bundle is the source of truth. Keep changes small, cited, and PR-gated. Dete
 | `/okf upgrade-bundle` | Refresh a bundle's vendored okf scripts and `.okf/VERSION`. | `references/workflow.md` |
 | `/okf source add <url\|file\|->` | Capture a source verbatim into `references/` with its outcome (`okf.py source add`). | `templates/source.md`, `references/ops/ingest.md` |
 | `/okf ingest <source…> [--batch]` | Capture sources, then compile the wiki pages they touch (Karpathy ingest). | `references/ops/ingest.md` |
-| `/okf open [--no-install] [--no-browser]` | Open the configured bundle in the local visual knowledge viewer. | `references/overdeck.md` |
+| `/okf open [--native] [--no-install] [--no-browser]` | Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`. | `references/overdeck.md` |
 | `/okf author "<topic>"` | Write or refresh one focused concept. | `templates/concept.md`, `references/taxonomy.md`, `references/model-bridges.md` |
 | `/okf convert <path>` | Convert existing docs into OKF concepts without deleting originals. | `references/conversion.md` |
 | `/okf sync [--topic "<focus>"]` | Update concepts from code or documentation changes. | `references/workflow.md`, `references/model-bridges.md` |
@@ -129,15 +129,17 @@ Follow `references/ops/ingest.md`.
 - Quote a source only with its exact words, in a footnote whose label is the source id; `L_QUOTE_NOT_IN_SOURCE` reports quotes that are not in the Source text.
 - Finish with `okf.py reindex`, `okf.py log ingest "<text>"`, `okf.py validate` and `okf.py lint`, then fix the findings on the pages the ingest wrote.
 
-## `/okf open [--no-install] [--no-browser]`
+## `/okf open [--native] [--no-install] [--no-browser]`
 
-Open the configured bundle in the local visual knowledge viewer.
+Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`.
 
 - Resolve the bundle from `.okf.yml`; under Overdeck, the canonical resolver also honors the project's `knowledge_repo` setting.
 - When `pan` is available, delegate to `pan knowledge open` and pass through `--no-install` and `--no-browser`.
 - By default, an explicit open request progressively installs the separately licensed GPL-3.0 `@inkeep/open-knowledge` program. `--no-install` requires an existing `ok` binary instead.
 - The viewer is an arm's-length subprocess served over HTTP. Overdeck launches it against a disposable snapshot, reuses healthy lock-reported processes, and never lets viewer edits touch the canonical PR-gated bundle.
 - Never import, require, or bundle `@inkeep/open-knowledge` into the portable OKF scripts or Overdeck packages.
+- `--native` opens the read-only standalone viewer, which needs no install and no Node.js 24: with pan available, run `pan knowledge open --native` (pass `--no-browser` through); without pan, run `npx @overdeck/okf <bundle path>`, which needs Node.js 22+.
+- Offer `--native` as the no-install option whenever the OpenKnowledge viewer is not installed.
 
 ## `/okf author "<topic>"`
 

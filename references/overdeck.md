@@ -17,6 +17,10 @@ Detection is by command execution, never by Python or TypeScript imports.
 
 Set `OVERDECK_OPEN_KNOWLEDGE_NODE=/absolute/path/to/node` to pin the viewer to a specific Node.js 24+ binary. Overdeck rejects relative overrides and resolves the absolute path before writing the shim, so the override affects only the separate `ok` subprocess and cannot drift with `PATH`.
 
+## Standalone Viewer
+
+`pan knowledge open --native` serves the bundle read-only on port 4650 (or a free port; `--port <n>` sets it) until Ctrl-C. Outside Overdeck, `npx @overdeck/okf <bundle path>` runs the same viewer (bin `overdeck-okf`, Node.js 22+). It never writes to the bundle.
+
 ## Optional OpenKnowledge MCP Registration
 
 The dashboard viewer and `pan knowledge open` never register an MCP server. Their unattended initialization always uses `ok init --no-mcp --no-skills`, so opening the viewer cannot change an editor or agent configuration.

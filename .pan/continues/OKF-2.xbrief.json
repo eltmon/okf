@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-2",
   "created": "2026-12-14T17:13:42.446Z",
-  "updated": "2026-12-14T17:21:31.392Z",
+  "updated": "2026-12-14T17:23:44.322Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -160,9 +160,26 @@
       "doneAt": "2026-12-14T17:21:27.974Z"
     },
     "lint-base": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-2",
-      "claimedAt": "2026-12-14T17:21:31.392Z"
+      "claimedAt": "2026-12-14T17:21:31.392Z",
+      "doneAt": "2026-12-14T17:23:44.322Z"
+    },
+    "lint-base.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T17:23:44.322Z"
+    },
+    "lint-base.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T17:23:44.322Z"
+    },
+    "lint-base.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T17:23:44.322Z"
+    },
+    "lint-base.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T17:23:44.322Z"
     }
   }
 }

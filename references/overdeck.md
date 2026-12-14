@@ -61,13 +61,15 @@ When Overdeck is not detected, `/okf retro` falls back to:
 
 The fallback path must still create validating concepts and must not require `pan`.
 
-## PR Boundary
+## Write Boundary
 
-Retro writes to a knowledge-repo branch and opens a PR. It does not push directly to the default branch. Before opening the PR, run:
+Retro follows [ops/retro.md](ops/retro.md) and ends with `okf.py commit retro "<summary>"`, which follows the bundle's `write_mode`: it commits on the current branch (`direct`), on a new `okf/retro-<date>` branch (`branch`), or pushes that branch and opens a PR only in `write_mode: pr`. Before the commit, run:
 
 ```bash
-python3 <okf-skill-dir>/scripts/reindex.py --bundle <bundle> --log-entry "<entry>"
-python3 <okf-skill-dir>/scripts/validate.py --bundle <bundle> --strict
+python3 <okf-skill-dir>/scripts/okf.py reindex --bundle <bundle>
+python3 <okf-skill-dir>/scripts/okf.py log retro "<entry>" --bundle <bundle>
+python3 <okf-skill-dir>/scripts/okf.py validate --bundle <bundle>
+python3 <okf-skill-dir>/scripts/okf.py lint --bundle <bundle>
 ```
 
-If validation fails, fix the bundle first.
+If validation fails, fix the bundle first; `okf.py commit` also refuses while `okf.py validate` reports errors.

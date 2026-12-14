@@ -10,7 +10,7 @@ Convert source material into OKF conservatively. Existing documents are source e
 - Never delete or rename a README or source document during conversion.
 - Preserve existing citations and outbound links.
 - Prefer bundle-root links (`/path/to/concept.md`) for durable cross-links.
-- Record uncertain mappings in the PR description instead of guessing silently.
+- Record uncertain mappings in the conversion plan and the `okf.py commit convert` summary instead of guessing silently.
 - After confirmed edits, regenerate indexes and logs with `reindex.py`, then run `validate.py --strict` and `okf.py lint`.
 
 ## Karpathy Wikis

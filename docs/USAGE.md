@@ -1,6 +1,6 @@
 # OKF Command Usage
 
-All commands resolve the bundle first, usually through `.okf.yml` at the code repository root. Commands that write knowledge should prepare a branch or PR rather than mutating protected branches directly.
+All commands resolve the bundle first, usually through `.okf.yml` at the code repository root. Commands that write knowledge end with `okf.py commit`, which follows the bundle's `write_mode` (direct, branch or pr).
 
 ## `/okf init`
 
@@ -87,7 +87,7 @@ Update concepts from diffs.
 /okf sync --topic "billing retries" --model gpt-5.6-sol
 ```
 
-- Derives a change range from log history, PR base, or user context.
+- Starts from `okf.py sync --plan`, which lists concepts whose cited code or sources changed.
 - Restricts with `--topic` by tags, concept IDs, and search.
 - `--model <model>` requests a specific model through the model ladder.
 

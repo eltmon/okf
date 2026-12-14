@@ -63,6 +63,7 @@ Rules:
 - **Stale indexes.** Only an existing `index.md` that holds both `<!-- OKF:INDEX:BEGIN -->` and `<!-- OKF:INDEX:END -->` is checked. It is stale when the text between the markers differs from what `okf.py reindex` would write. A missing `index.md` or one without markers is never flagged.
 - **Oversized concepts.** The estimate is the body length in characters divided by four, rounded up; frontmatter does not count. A concept is oversized when the estimate is greater than `lint.oversized_tokens` (default 4000).
 - **Section IDs and inbound references.** See [sections.md](sections.md).
+- **Source bodies.** A Source (type `Source`) holds verbatim captured text, so its body is not checked for link targets, section IDs or size, and its body links do not count against orphans. Its description and its own orphan status are still checked.
 
 Files that do not parse are skipped, with `note - <n> file(s) do not parse and were skipped; run okf.py validate` on stderr.
 

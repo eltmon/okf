@@ -21,6 +21,7 @@ from typing import Any
 
 from okf.config import CONFIG_PATH, load_config
 from okf.findings import LINT, Finding, sort_findings
+from okf.index import is_source
 from okf.links import markdown_links, resolve_concept_link, resolved_concept_links
 from okf.model import ConceptDocument
 from okf.reindex import BEGIN, END, listing_for_directory
@@ -148,8 +149,11 @@ def _source_resources(frontmatter: dict[str, Any]) -> list[str]:
 
 
 def _linked_concepts(concept: ConceptDocument, root: Path) -> set[str]:
-    """Concept IDs this concept links to through body links and string sources[].resource values."""
-    targets = set(resolved_concept_links(concept.path, concept.body, root))
+    """Concept IDs this concept links to through body links and string sources[].resource values.
+
+    A Source's body is captured text, so only its sources[].resource values count (D15).
+    """
+    targets = set() if is_source(concept.frontmatter) else set(resolved_concept_links(concept.path, concept.body, root))
     for resource in _source_resources(concept.frontmatter):
         target = resolve_concept_link(concept.path, resource, root)
         if target is not None:
@@ -244,6 +248,8 @@ def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
     for concept in walk.concepts:
         relative = _relative(walk.root, concept.path)
         findings += _check_description(concept, relative)
+        if is_source(concept.frontmatter):
+            continue  # D15: a Source body is verbatim captured text, not authored text
         findings += _check_link_targets(concept, relative, walk.root)
         findings += _check_section_ids(concept, relative)
         findings += _check_oversized(concept, relative, settings.oversized_tokens)

@@ -357,3 +357,22 @@ def test_template_passes_lint_gate(tmp_path, scripts_dir):
     shutil.copytree(TEMPLATE, copy)
     result = _okf(scripts_dir, "lint", copy, "--gate")
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+SOURCE_BODY_NOISE = "---\ntype: Source\ndescription: Captured page.\n---\n# Page\n\nSee [x](/missing.md).\n\n## Bad {#Bad_ID}\n\n"
+
+
+def test_source_body_is_exempt_from_body_checks(tmp_path, scripts_dir):
+    bundle = _bundle(tmp_path, {"references/s.md": SOURCE_BODY_NOISE + "x" * 16001 + "\n"})
+    result = _okf(scripts_dir, "lint", bundle)
+    for code in ("L_LINK_TARGET_MISSING", "L_SECTION_ID_INVALID", "L_SECTION_ID_DUPLICATE", "L_OVERSIZED"):
+        assert f"LINT {code} references/s.md" not in result.stdout, result.stdout
+    assert "LINT L_ORPHAN references/s.md: no other concept links to this concept" in result.stdout.splitlines()
+    assert _okf(scripts_dir, "lint", bundle, "--gate").returncode == 0
+
+
+def test_source_body_link_does_not_clear_orphan(tmp_path, scripts_dir):
+    source = "---\ntype: source\ndescription: Captured.\n---\nThe page links [C](/c.md).\n"
+    files = {"a.md": A, "b.md": B, "c.md": "---\ntype: Note\ndescription: C.\n---\n# C\n", "references/s.md": source}
+    result = _okf(scripts_dir, "lint", _bundle(tmp_path, files))
+    assert "LINT L_ORPHAN c.md: no other concept links to this concept" in result.stdout.splitlines()

@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-2",
   "created": "2026-12-14T17:13:42.446Z",
-  "updated": "2026-12-14T17:27:33.233Z",
+  "updated": "2026-12-14T17:27:37.255Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -274,6 +274,11 @@
     "docs-readme-skill-usage.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T17:27:33.233Z"
+    },
+    "docs-sections-workflow": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-2",
+      "claimedAt": "2026-12-14T17:27:37.255Z"
     }
   }
 }

@@ -2,9 +2,15 @@
   "version": "1",
   "issueId": "OKF-4",
   "created": "2026-12-14T19:09:21.893Z",
-  "updated": "2026-12-14T19:21:29.920Z",
+  "updated": "2026-12-14T19:25:36.080Z",
   "gitState": {},
-  "decisions": [],
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: okf is a Python project; the gate only counts *.test.ts files. Python tests added on this branch: tests/test_templates.py rewritten in 558b7cd4c1 (init peer and local, validate and lint --gate, no-op second init, one discovery line, no sync-sources), plus tests/test_init.py, tests/test_upgrade.py and tests/test_template_layout.py",
+      "recordedAt": "2026-12-14T19:25:36.080Z"
+    }
+  ],
   "hazards": [],
   "resumePoint": null,
   "sessionHistory": [],

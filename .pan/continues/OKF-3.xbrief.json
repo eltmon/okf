@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-3",
   "created": "2026-12-14T18:07:45.112Z",
-  "updated": "2026-12-14T18:24:59.532Z",
+  "updated": "2026-12-14T18:24:59.958Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -266,6 +266,11 @@
     "usage-docs.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T18:24:59.532Z"
+    },
+    "host-context-docs": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:24:59.958Z"
     }
   }
 }

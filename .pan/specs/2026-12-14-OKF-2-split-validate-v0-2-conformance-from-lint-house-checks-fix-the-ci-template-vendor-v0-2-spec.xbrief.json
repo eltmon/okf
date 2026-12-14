@@ -1,0 +1,1131 @@
+{
+  "xBRIEFInfo": {
+    "version": "0.8",
+    "created": "2026-12-14T17:05:07Z",
+    "author": "overdeck/0.0.0",
+    "description": "Plan for OKF-2: Split `validate` (v0.2 conformance) from `lint` (house checks); fix the CI template; vendor v0.2 spec",
+    "updated": "2026-12-14T17:13:28.891Z"
+  },
+  "plan": {
+    "id": "okf-2",
+    "title": "Split `validate` (v0.2 conformance) from `lint` (house checks); fix the CI template; vendor v0.2 spec",
+    "status": "running",
+    "uid": "942c2288-6841-480b-b548-ddc4c082f926",
+    "author": "agent:claude-opus-5-5",
+    "sequence": 5,
+    "created": "2026-12-14T17:05:07Z",
+    "updated": "2026-12-14T17:13:28.891Z",
+    "references": [
+      {
+        "uri": "https://github.com/eltmon/okf/issues/2",
+        "label": "OKF-2",
+        "type": "issue"
+      },
+      {
+        "uri": ".pan/drafts/OKF-2.md",
+        "label": "OKF-2 PRD",
+        "type": "document"
+      },
+      {
+        "uri": ".pan/drafts/okf-v0.2-redesign.md",
+        "label": "OKF v0.2 redesign PRD",
+        "type": "document"
+      }
+    ],
+    "tags": [
+      "okf",
+      "validate",
+      "lint",
+      "conformance",
+      "ci",
+      "spec",
+      "python"
+    ],
+    "metadata": {
+      "sizeJustification": "OKF-2 is one issue in the operator-filed nine-issue OKF v0.2 chain (redesign PRD §6), sized there for one work agent. It touches 29 files: 10 code and template files, 10 docs and 9 tests. The surface metric counts flat scripts/*.py and tests/test_*.py files as separate subsystems; the real subsystems are three (the scripts/okf package, tests/, docs plus the template workflow). The work is split into 14 small items with a dependency DAG so each stays reviewable.",
+      "prd": ".pan/drafts/OKF-2.md",
+      "canonicalFilename": "2026-12-14-OKF-2-split-validate-v0-2-conformance-from-lint-house-checks-fix-the-ci-template-vendor-v0-2-spec.xbrief.json",
+      "promotionIntent": "automatic"
+    },
+    "narratives": {
+      "Problem": "validate.py --strict mixes OKF conformance with house style, and the bundle CI template runs it strictly, so broken links (allowed by the spec as not-yet-written knowledge) block merges. Log date headings and index structure are not checked. references/conformance.md documents four codes that are never emitted. The template CI runs diff_lint.py --base . --head ., a no-op self-comparison. references/spec.md is OKF v0.1 from the frozen knowledge-catalog repo.",
+      "Proposal": "Add okf.py validate (OKF v0.2 §11 only: frontmatter, non-empty type, index.md and log.md structure; exit 0 or 2) and okf.py lint (deterministic L_* house checks including OKF-14's section and inbound codes; advisory unless gated by .okf/config.yml lint.gate, default gate = the four OKF-14 codes; --base <ref> reports only findings new since the merge base, via git archive). Keep scripts/validate.py and scripts/diff_lint.py as shims for one release. Replace the template conformance.yml with okf.yml (fetch-depth 0, validate, lint --gate --base on PRs). Vendor OKF v0.2 SPEC.md at 0b87c52c with a SHA-256-checked header. Rewrite conformance.md from code registries, with a test that the documented and emitted code sets are equal. Document validate vs lint in README, SKILL.md, USAGE.md, sections.md, workflow.md and the generated docs/CLI.md.",
+      "NonGoals": "- OKF v0.3 (relaxed conformance, root index metadata keys); the skill stays on v0.2\n- L_SOURCE_*, L_QUOTE_NOT_IN_SOURCE, L_UNSOURCED (OKF-5); L_STALE, L_EVIDENCE_CHANGED, L_CONTESTED, L_DRAFT_AGE (OKF-6); L_COVERAGE_QUIET; the semantic lint pass (OKF-7)\n- Vendoring the okf package into templates/repo/.okf/scripts, a template .okf/config.yml, .okf/VERSION, upgrade-bundle, or the VERSION-older warning (OKF-4)\n- Rewriting SKILL.md workflow prose that says validate.py --strict (OKF-9); deleting the shims (v0.3)\n- Flagging a missing index.md, an index.md without markers, or non-bullet lines in log.md\n- Fixing log.md ordering in myn-knowledge or any bundle outside this repo\n- Behaviour changes to scripts/okf/walk.py, reindex.py, config.py or sections.py\n- templates/repo/README.md and templates/repo/.okf/README (OKF-4); references/conversion.md:14 and references/overdeck.md:66, which still say validate.py --strict (OKF-9; the shim keeps them working)\n- Adding L_ORPHAN or L_OVERSIZED to the validate.py shim\n- Any Overdeck change"
+    },
+    "autoDecisions": [
+      {
+        "summary": "Pin the vendored spec to GoogleCloudPlatform/open-knowledge-format SPEC.md at 0b87c52c6ef999286c745e19998fdfcd03d5dbee (last v0.2 text), not HEAD 8a8ff87.",
+        "rationale": "HEAD only adds a deprecation banner pointing at v0.3; the issue and the redesign PRD target v0.2. The header records the deprecation."
+      },
+      {
+        "summary": "okf validate passes the walker's E_ENCODING and E_READ through and documents them, so it emits eight codes, not six.",
+        "rationale": "A non-UTF-8 or unreadable file cannot have parseable frontmatter (v0.2 §4); the walker already uses these codes and doctor reports them."
+      },
+      {
+        "summary": "OKF-14's L_SECTION_ID_DUPLICATE, L_SECTION_ID_INVALID, L_INBOUND_INVALID, L_INBOUND_UNRESOLVED move to okf lint with unchanged messages.",
+        "rationale": "They are house extensions, not v0.2 §11 rules; the issue's lint list predates OKF-14."
+      },
+      {
+        "summary": "Default lint.gate (no config key) = the four OKF-14 codes; L_LINK_TARGET_MISSING stays advisory.",
+        "rationale": "OKF-14's PRD chose that a stale inbound address fails bundle CI; the issue requires a broken link to pass lint --gate by default. The default lives in code because OKF-4 owns the template config."
+      },
+      {
+        "summary": "okf lint stops with E_CONFIG_INVALID (exit 2) on any config error, including an unknown code in lint.gate.",
+        "rationale": "A malformed config or a stale code name (L_BROKEN_LINK) would otherwise make the gate silently pass."
+      },
+      {
+        "summary": "Lint exit codes: 0 clean, 1 findings without --gate; with --gate 2 only for gated findings, else 0; command errors 2. Validate: 0 or 2.",
+        "rationale": "Keeps the repo's 0/1/2 convention and the issue's 'exit 0 or 2' for validate."
+      },
+      {
+        "summary": "E_INDEX_STRUCTURE checks only: a heading exists, no entry before the first heading, each column-0 '* ['/'- [' entry starts with a complete link. E_LOG_STRUCTURE checks: no frontmatter, every '## ' heading is a calendar YYYY-MM-DD, newest first (equal dates allowed).",
+        "rationale": "Calibrated read-only against all fixtures, templates/repo, overdeck-knowledge and myn-knowledge: everything passes except a genuine out-of-order log in myn-knowledge. §8's entry format and §9's entry prose are examples, not MUSTs."
+      },
+      {
+        "summary": "L_ORPHAN counts inbound links from other concepts' bodies and sources[].resource only, not from index.md or log.md.",
+        "rationale": "Index links would give every reindexed concept an inbound link and duplicate L_INDEX_STALE."
+      },
+      {
+        "summary": "L_OVERSIZED uses estimated tokens = ceil(len(body)/4) with default limit 4000, configurable as lint.oversized_tokens.",
+        "rationale": "Same estimator as OKF-3's budget; about 3000 words is a reasonable split signal."
+      },
+      {
+        "summary": "L_INDEX_STALE keeps today's semantics: only index.md files with both markers, compared with reindex's listing. Missing indexes are not flagged.",
+        "rationale": "v0.2 §11 allows missing indexes, and wider semantics would make the shim's --strict fail on the template (no decisions/index.md)."
+      },
+      {
+        "summary": "--base compares the working tree with the bundle at git merge-base <ref> HEAD, extracted with git archive + stdlib tarfile; an absent bundle at the base means all findings are new; both trees use the head's settings; identity is Finding.key().",
+        "rationale": "Redesign §4.3 says merge base; git archive needs no worktree bookkeeping and supports a bundle in a subdirectory; tarfile without filter= works on every 3.10 patch."
+      },
+      {
+        "summary": "scripts/validate.py and scripts/diff_lint.py become shims for one release with the old CLI and exit semantics; the validate shim adds only the lint codes the old script emitted (never L_ORPHAN or L_OVERSIZED).",
+        "rationale": "SKILL.md workflows still call validate.py --strict until OKF-9; adding orphans would make every existing strict caller fail."
+      },
+      {
+        "summary": "The template workflow calls .okf/scripts/okf.py although the template does not vendor the package until OKF-4; a test proves the commands pass once the package is copied in. tests/test_sections.py::test_vendored_scripts_match is deleted.",
+        "rationale": "OKF-4 owns template vendoring and upgrade-bundle; no release ships between OKF-2 and OKF-4. OKF-1 dropped the other shimmed scripts from that byte-identity test for the same reason."
+      },
+      {
+        "summary": "okf.yml runs validate on push and pull_request, and lint --gate --base only on pull_request.",
+        "rationale": "Push events have no github.base_ref; the issue specifies the lint step for PRs."
+      },
+      {
+        "summary": "Docs change only the validate/lint/CI lines of SKILL.md, README.md and docs/USAGE.md; SKILL.md workflow lines that say validate.py --strict stay.",
+        "rationale": "The shim keeps them working and OKF-9 rewrites SKILL.md."
+      }
+    ],
+    "items": [
+      {
+        "id": "findings-module",
+        "title": "Add okf/findings.py with the shared Finding record and command codes",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/findings.py",
+            "tests/test_findings.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_findings.py tests/test_imports.py"
+          ],
+          "expected_outputs": [
+            "tests/test_findings.py passes",
+            "tests/test_imports.py passes"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-1",
+            "FR-3",
+            "NFR-2"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-1 and §5.2. Create scripts/okf/findings.py: ERROR='ERROR', LINT='LINT', frozen dataclass Finding(tier, code, path, message) with key() -> 'tier:code:path:message' and line() -> '<tier> <code> <path>: <message>' (same as scripts/validate.py:29-40), sort_findings (key (path, code, message)), finding_dicts(findings, extra=None) returning dicts with code/message/path/tier plus extra(f) keys, command_error(code, path, message) -> 'ERROR <code> <path>: <message>', and COMMAND_CODES = {E_BUNDLE_MISSING, E_CONFIG_INVALID, E_BASE_REF} with the one-line meanings from PRD §5.2. Module docstring and from __future__ import annotations. Tests in tests/test_findings.py."
+        },
+        "items": [
+          {
+            "id": "findings-module.ac1",
+            "title": "Finding('LINT','L_X','a.md','m').line() returns 'LINT L_X a.md: m' and key() returns 'LINT:L_X:a.md:m' (tests/test_findings.py)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "findings-module.ac2",
+            "title": "sort_findings applied to three findings given out of order returns them ordered by (path, code, message)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "findings-module.ac3",
+            "title": "command_error('E_BASE_REF', 'nope', 'is not a commit') returns 'ERROR E_BASE_REF nope: is not a commit', and COMMAND_CODES has exactly the keys E_BUNDLE_MISSING, E_CONFIG_INVALID, E_BASE_REF",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "validate-concepts",
+        "title": "Add the okf validate command with walker and type checks",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-2",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/validate.py",
+            "scripts/okf/commands/validate.py",
+            "tests/test_validate.py",
+            "tests/test_cli_docs.py",
+            "docs/CLI.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_validate.py tests/test_cli_docs.py tests/test_cli.py tests/test_imports.py"
+          ],
+          "expected_outputs": [
+            "tests/test_validate.py passes",
+            "tests/test_cli_docs.py passes with validate in the command list"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-1",
+            "FR-2",
+            "NFR-1",
+            "NFR-2"
+          ],
+          "foundationFor": [
+            "validate-index",
+            "validate-log",
+            "legacy-shims",
+            "lint-command-gate"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-2, §5.3, §5.6, D3, D8, D12, D22. scripts/okf/validate.py: CODES dict with E_FRONTMATTER_PARSE, E_ENCODING, E_READ, E_TYPE_MISSING, E_TYPE_EMPTY; validate_bundle(bundle_root, *, ignore_globs=None) walks with okf.walk.walk_bundle, turns each WalkError into Finding(ERROR, ...), checks type per D12 with the exact messages in §5.3, returns sort_findings(...). scripts/okf/commands/validate.py: NAME/HELP/DESCRIPTION from §5.6, --json, run() uses okf.cli.resolve_or_report, prints 'warning - <error>' to stderr per load_config error, prints finding lines or 'ok - bundle is conformant', exits 0 or 2. Add 'validate' to tests/test_cli_docs.py:21 and regenerate docs/CLI.md with PYTHONPATH=scripts python3 -m okf.clidoc > docs/CLI.md. tests/test_validate.py: CASES table keyed by code with positive and negative bundles, parametrized tests, test_cases_cover_registry asserting set(CASES) == set(okf.validate.CODES); E_READ via chmod 000 skipped when os.geteuid() == 0."
+        },
+        "items": [
+          {
+            "id": "validate-concepts.ac1",
+            "title": "Given a bundle whose concept links to /missing.md, lacks description and has type 'Unknown' plus an unknown key, okf.py validate prints 'ok - bundle is conformant' and exits 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-concepts.ac2",
+            "title": "Given a concept with 'type: \"  \"', okf.py validate prints 'ERROR E_TYPE_EMPTY <path>: type frontmatter field is empty' and exits 2; 'type: 3' is accepted",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-concepts.ac3",
+            "title": "okf.py validate --bundle <missing dir> prints 'ERROR E_BUNDLE_MISSING <dir>: bundle directory not found' on stderr and exits 2",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-concepts.ac4",
+            "title": "test_cases_cover_registry passes: the CASES keys in tests/test_validate.py equal okf.validate.CODES and each has a positive and a negative test",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-concepts.ac5",
+            "title": "docs/CLI.md contains a '## `validate`' section and equals the generated reference (tests/test_cli_docs.py)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "validate-index",
+        "title": "Add E_INDEX_FRONTMATTER and E_INDEX_STRUCTURE to okf validate",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/validate.py",
+            "tests/test_validate.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_validate.py"
+          ],
+          "expected_outputs": [
+            "tests/test_validate.py passes including the index cases"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-1"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-3, D9, D11, §5.3 messages and regexes. Add both codes to CODES and to the CASES table. Implement the shared _content_lines helper (skip fenced blocks with okf.sections.FENCE_OPEN and closes_fence, skip HTML comment lines including multi-line comments). Frontmatter detection via okf.frontmatter.split_frontmatter as described in §5.3. Rules: at least one ATX heading; no entry line (column-0 '* [' or '- [') before the first heading; every entry line starts with a complete [text](target) link. Prose, indented items and empty listings are not checked. Reading errors on index.md become E_ENCODING/E_READ."
+        },
+        "items": [
+          {
+            "id": "validate-index.ac1",
+            "title": "Root index.md with frontmatter okf_version only passes; root index.md with okf_version and title fails with 'root index.md frontmatter may hold only okf_version; found: okf_version, title'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-index.ac2",
+            "title": "A subdirectory index.md with any frontmatter fails with E_INDEX_FRONTMATTER 'index.md frontmatter is allowed only at the bundle root, and only for okf_version'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-index.ac3",
+            "title": "An index.md whose first entry precedes every heading fails with E_INDEX_STRUCTURE, while an entry inside a fenced block or an HTML comment before the heading is ignored",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-index.ac4",
+            "title": "okf.py validate prints no E_INDEX_ line for any bundle under tests/fixtures/ or for a copy of templates/repo (tests/test_validate.py)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "validate-log",
+        "title": "Add E_LOG_STRUCTURE to okf validate",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/validate.py",
+            "tests/test_validate.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_validate.py"
+          ],
+          "expected_outputs": [
+            "tests/test_validate.py passes including the log cases"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-1"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-4, D10, §5.3 messages. Add the code to CODES and CASES. log.md frontmatter fails; every level-2 ATX heading outside fences (LOG_H2) must be exactly YYYY-MM-DD (trailing spaces ignored) and a calendar date (date.fromisoformat); dates must be newest first with equal dates allowed. Entry lines are not checked."
+        },
+        "items": [
+          {
+            "id": "validate-log.ac1",
+            "title": "Given log.md with '## 29-09-2026', okf.py validate exits 2 and prints 'ERROR E_LOG_STRUCTURE log.md: date heading \"## 29-09-2026\" is not YYYY-MM-DD (OKF v0.2 §9)'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-log.ac2",
+            "title": "Given '## 2026-08-06' followed by '## 2026-09-29', validate reports 'date heading 2026-09-29 comes after 2026-08-06; log.md must be newest first'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-log.ac3",
+            "title": "okf.py validate prints 'is not a calendar date' for '## 2026-02-30' and accepts two equal date headings, '### Notes' and a blank line after a heading",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-log.ac4",
+            "title": "okf.py validate prints no E_LOG_STRUCTURE line for any fixture log.md or for templates/repo/log.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lint-command-gate",
+        "title": "Add the okf lint command with settings, gate, description and link-target checks",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-2",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/lint.py",
+            "scripts/okf/commands/lint.py",
+            "tests/test_lint.py",
+            "tests/test_cli_docs.py",
+            "docs/CLI.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_lint.py tests/test_cli_docs.py tests/test_cli.py tests/test_imports.py"
+          ],
+          "expected_outputs": [
+            "tests/test_lint.py passes",
+            "tests/test_cli_docs.py passes with lint in the command list"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-3",
+            "FR-4",
+            "FR-6",
+            "NFR-2"
+          ],
+          "foundationFor": [
+            "lint-ported-checks",
+            "lint-orphan-oversized",
+            "lint-base",
+            "legacy-shims",
+            "ci-template"
+          ],
+          "parallelSafeReason": "Its files overlap only with items it blocks (edges serialize them); it can run beside validate-index, validate-log and vendor-spec-v02, which touch other files."
+        },
+        "narrative": {
+          "Action": "PRD WI-5, §5.4, §5.6, D6, D7, D8, D13, D18. scripts/okf/lint.py: CODES with L_DESCRIPTION_MISSING and L_LINK_TARGET_MISSING; DEFAULT_GATE (the four section/inbound codes); DEFAULT_OVERSIZED_TOKENS = 4000; LintSettings; LintResult; load_lint_settings (D7, validates lint.gate entries against CODES | DEFAULT_GATE until lint-ported-checks narrows it, parses lint.oversized_tokens); lint_bundle(root, settings). scripts/okf/commands/lint.py with --json (dicts gain 'gated') and --gate, the stderr 'note -' for skipped files, D8 exit codes and D18 summary lines, E_CONFIG_INVALID lines '.okf/config.yml: <message>'. Add 'lint' to tests/test_cli_docs.py:21 and regenerate docs/CLI.md. tests/test_lint.py gets a CASES table and test_cases_cover_registry."
+        },
+        "items": [
+          {
+            "id": "lint-command-gate.ac1",
+            "title": "Given a bundle with a broken link and no .okf/config.yml, okf.py validate exits 0 and okf.py lint --gate reports L_LINK_TARGET_MISSING and exits 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-command-gate.ac2",
+            "title": "With .okf/config.yml 'lint: {gate: [L_LINK_TARGET_MISSING]}', okf.py lint --gate on the same bundle exits 2 and prints a line starting 'gate - '",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-command-gate.ac3",
+            "title": "okf.py lint without --gate exits 1 when any finding is reported and 0 on a bundle with no findings",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-command-gate.ac4",
+            "title": "Config 'lint: {gate: [L_BROKEN_LINK]}' makes okf.py lint exit 2 with stderr 'ERROR E_CONFIG_INVALID .okf/config.yml: lint.gate has unknown code L_BROKEN_LINK', and 'lint: {oversized_tokens: true}' exits 2 with 'lint.oversized_tokens must be a positive integer'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-command-gate.ac5",
+            "title": "docs/CLI.md contains a '## `lint`' section with --json and --gate and equals the generated reference",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lint-ported-checks",
+        "title": "Move L_INDEX_STALE and the section ID and inbound checks into okf lint",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/lint.py",
+            "tests/test_lint.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_lint.py tests/test_validate_sections.py"
+          ],
+          "expected_outputs": [
+            "tests/test_lint.py passes including the five ported codes"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-3",
+            "FR-4"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-6, D5, D6, D16. Add L_INDEX_STALE, L_SECTION_ID_DUPLICATE, L_SECTION_ID_INVALID, L_INBOUND_INVALID, L_INBOUND_UNRESOLVED to CODES and CASES. Port scripts/validate.py:61-66 (only index.md files with both markers; compare the marker section with '\\n' + listing_for_directory(root, directory, walk)), :94-114 and :132-147 using okf.sections and okf.reindex, with unchanged messages except the L_INDEX_STALE text 'marker-delimited index section is stale; run okf.py reindex'. Narrow the lint.gate validation to CODES."
+        },
+        "items": [
+          {
+            "id": "lint-ported-checks.ac1",
+            "title": "Given a bundle reindexed by okf.py reindex, okf.py lint prints no L_INDEX_STALE line; after one concept's description changes it prints L_INDEX_STALE for that directory's index.md; an index.md without markers never produces that line",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-ported-checks.ac2",
+            "title": "A duplicate section ID produces 'LINT L_SECTION_ID_DUPLICATE x.md: section ID two-layers is used by 2 headings' from okf.py lint",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-ported-checks.ac3",
+            "title": "Given a bundle with an unresolved references/inbound.yaml address, okf.py lint --gate exits 2 with no config (default gate) and exits 0 with 'lint: {gate: []}'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lint-orphan-oversized",
+        "title": "Add L_ORPHAN and L_OVERSIZED to okf lint",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/lint.py",
+            "tests/test_lint.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_lint.py"
+          ],
+          "expected_outputs": [
+            "tests/test_lint.py passes including orphan and oversized cases"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-7, D14, D15. Add both codes to CODES and CASES. Orphan: no other walked concept links to it through body links (okf.links.resolved_concept_links) or string sources[].resource values resolved with okf.links.resolve_concept_link; index.md, log.md and self links do not count. Oversized: (len(body) + 3) // 4 > settings.oversized_tokens, message 'body is about <n> tokens, over the <limit>-token limit; split it into smaller concepts'."
+        },
+        "items": [
+          {
+            "id": "lint-orphan-oversized.ac1",
+            "title": "Given a concept linked only from index.md, okf.py lint prints 'L_ORPHAN <path>: no other concept links to this concept'; a body link or a 'sources: [{resource: /b.md}]' entry in another concept removes that line, and a self link does not",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-orphan-oversized.ac2",
+            "title": "Given a body of 16001 characters, okf.py lint prints L_OVERSIZED with the default limit; a 16000-character body produces no L_OVERSIZED line, and 'lint: {oversized_tokens: 10}' lowers the limit",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-orphan-oversized.ac3",
+            "title": "okf.py lint --gate exits 0 on a copy of templates/repo, because L_ORPHAN is not gated by default",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lint-base",
+        "title": "Add okf lint --base <ref> that reports only new findings",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/gitbase.py",
+            "scripts/okf/commands/lint.py",
+            "tests/test_lint_base.py",
+            "tests/conftest.py",
+            "docs/CLI.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_lint_base.py tests/test_cli_docs.py",
+            "uv run --no-project --python 3.10 --with pyyaml --with pytest python -m pytest -q tests/test_lint_base.py"
+          ],
+          "expected_outputs": [
+            "tests/test_lint_base.py passes on Python 3.12 and 3.10",
+            "docs/CLI.md documents --base"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-5",
+            "NFR-1",
+            "NFR-3",
+            "NFR-4"
+          ],
+          "parallelSafeReason": "It touches gitbase.py, commands/lint.py, tests/test_lint_base.py, tests/conftest.py and docs/CLI.md; lint-ported-checks and lint-orphan-oversized touch only okf/lint.py and tests/test_lint.py, so they can run beside it."
+        },
+        "narrative": {
+          "Action": "PRD WI-8, §5.5, D17, D18. scripts/okf/gitbase.py: BaseRefError(path, message) and materialize_base(bundle_root, ref) context manager: git rev-parse --show-toplevel --show-prefix; rev-parse --verify --quiet <ref>^{commit}; merge-base <ref> HEAD (fallback to ref with a note); cat-file -e for an absent bundle (yield None); git archive --format=tar <base> [-- <prefix>] extracted with stdlib tarfile (regular files and dirs only, skip absolute and '..' names, no filter= argument) into a TemporaryDirectory. commands/lint.py: --base REF; lint both trees with the head settings; report head findings whose key() is not in the base set; E_BASE_REF errors exit 2; summary 'ok - no new lint findings since <ref>'. Regenerate docs/CLI.md. Add a git_run(repo) fixture to tests/conftest.py (reused by ci-template) that runs git with -c user.name/user.email/commit.gpgsign=false/init.defaultBranch=main and env GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM=1."
+        },
+        "items": [
+          {
+            "id": "lint-base.ac1",
+            "title": "On the two-commit fixture of PRD WI-8, okf.py lint --base HEAD~1 prints exactly 'LINT L_LINK_TARGET_MISSING a.md: link target missing.md does not exist; write the concept or fix the link' and exits 1, while okf.py lint without --base also reports L_DESCRIPTION_MISSING c.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-base.ac2",
+            "title": "A bundle in subdirectory kb/ of the repo and a bundle absent at the base both work; when the bundle is absent at the base, every head finding is reported",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-base.ac3",
+            "title": "okf.py lint --base nope exits 2 with stderr 'ERROR E_BASE_REF nope: is not a commit', and a directory outside any git repository exits 2 with an E_BASE_REF line",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-base.ac4",
+            "title": "okf.py lint --gate --base HEAD~1 exits 0 when the only new finding has an ungated code",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "legacy-shims",
+        "title": "Turn scripts/validate.py and scripts/diff_lint.py into deprecated shims",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "refactor",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/validate.py",
+            "scripts/diff_lint.py",
+            "tests/test_sections.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_legacy_validate.py tests/test_validate_sections.py tests/test_reindex.py tests/test_sections.py tests/test_imports.py"
+          ],
+          "expected_outputs": [
+            "legacy validate, diff_lint, section and reindex tests pass unchanged"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-7"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-9, D19. scripts/validate.py keeps --bundle (default .), --strict, --json, the names ERROR, LINT, Finding (now imported from okf.findings), validate_bundle, exit_code, main, and its 0/1/2 exit semantics; validate_bundle returns sorted okf.validate findings plus okf.lint findings whose code is in LEGACY_LINT_CODES (L_DESCRIPTION_MISSING, L_LINK_TARGET_MISSING, L_INDEX_STALE, L_SECTION_ID_DUPLICATE, L_SECTION_ID_INVALID, L_INBOUND_INVALID, L_INBOUND_UNRESOLVED), using default LintSettings plus config ignore globs when the config is invalid. Stderr note 'note - validate.py is deprecated; use okf.py validate and okf.py lint (removed in v0.3)'. scripts/diff_lint.py keeps its CLI and adds 'note - diff_lint.py is deprecated; use okf.py lint --base <ref> (removed in v0.3)'. Delete tests/test_sections.py::test_vendored_scripts_match and its comment block, leaving the one-line OKF-4 comment from the PRD."
+        },
+        "items": [
+          {
+            "id": "legacy-shims.ac1",
+            "title": "pytest exits 0 on tests/test_legacy_validate.py, tests/test_validate_sections.py and tests/test_reindex.py, and the diff contains no edits to those three files",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "legacy-shims.ac2",
+            "title": "python3 scripts/validate.py --bundle <bundle with a concept nothing links to> --strict exits 0, because L_ORPHAN and L_OVERSIZED are never added by the shim",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "legacy-shims.ac3",
+            "title": "Each shim prints its 'note - ... deprecated' line on stderr while its stdout keeps the old '<TIER> <CODE> <path>: <message>' format",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "legacy-shims.ac4",
+            "title": "pytest --collect-only -q tests/test_sections.py prints no test_vendored_scripts_match test id",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "ci-template",
+        "title": "Replace the template conformance.yml with okf.yml running validate and lint --gate --base",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "infra",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "templates/repo/.github/workflows/okf.yml",
+            "templates/repo/.github/workflows/conformance.yml",
+            "tests/test_templates.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_templates.py tests/test_reindex.py"
+          ],
+          "expected_outputs": [
+            "tests/test_templates.py passes including the vendored-package end-to-end test"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-8"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-10, §5.7, D20, D21. Add templates/repo/.github/workflows/okf.yml exactly as in §5.7 and delete conformance.yml. In tests/test_templates.py: rename test_template_validates_strict to test_template_validates_and_lints (okf.py validate and okf.py lint --gate on the scaffold, both exit 0); replace test_template_workflow_runs_conformance_commands with test_template_workflow_runs_okf_commands (read the on key as workflow.get('on', workflow.get(True))); add test_template_workflow_commands_pass_with_vendored_package (copy scripts/okf.py and scripts/okf/ minus __pycache__ into the scaffold's .okf/scripts/, git init and commit with the git_run fixture from tests/conftest.py, run each run line naming .okf/scripts/okf.py with python3 replaced by sys.executable and \"origin/${{ github.base_ref }}\" replaced by HEAD; each exits 0)."
+        },
+        "items": [
+          {
+            "id": "ci-template.ac1",
+            "title": "test_template_workflow_runs_okf_commands asserts Path('templates/repo/.github/workflows/conformance.yml').exists() returns False and that okf.yml's checkout step has fetch-depth 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "ci-template.ac2",
+            "title": "okf.yml contains the run line 'python3 .okf/scripts/okf.py validate --bundle .' for every trigger and the run line 'python3 .okf/scripts/okf.py lint --bundle . --gate --base \"origin/${{ github.base_ref }}\"' only under if github.event_name == 'pull_request'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "ci-template.ac3",
+            "title": "With the okf package copied into the scaffold's .okf/scripts/, every okf.py run line of okf.yml exits 0 on the committed scaffold (test_template_workflow_commands_pass_with_vendored_package)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "vendor-spec-v02",
+        "title": "Vendor OKF v0.2 SPEC.md at commit 0b87c52c with a header block",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "references/spec.md",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "medium",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py passes including test_vendored_spec_matches_upstream_hash"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-9"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-11, D1, §5.8. Replace references/spec.md with the §5.8 header followed by the bytes from: gh api 'repos/GoogleCloudPlatform/open-knowledge-format/contents/SPEC.md?ref=0b87c52c6ef999286c745e19998fdfcd03d5dbee' --jq .content | base64 -d (fallback: curl -fsSL https://raw.githubusercontent.com/GoogleCloudPlatform/open-knowledge-format/0b87c52c6ef999286c745e19998fdfcd03d5dbee/SPEC.md). Check sha256 of the appended bytes is 26aa5da029278939f914e578107242d9607d4f2dc5fe153272b82f9ed1030101 before committing. Also update NOTICE (repo-root file with no extension, outside files_scope because the scope linter rejects extensionless names) lines 6-9 to the new URL and contributors. In tests/test_docs_contract.py change the SHA row at line 24, add the Version 0.2 row and a NOTICE row, and add test_vendored_spec_matches_upstream_hash."
+        },
+        "items": [
+          {
+            "id": "vendor-spec-v02.ac1",
+            "title": "references/spec.md names commit 0b87c52c6ef999286c745e19998fdfcd03d5dbee, records the upstream deprecation and the v0.3 successor repository, and contains the line '**Version 0.2**'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "vendor-spec-v02.ac2",
+            "title": "test_vendored_spec_matches_upstream_hash passes: it reads references/spec.md with read_bytes(), splits on the marker line, and the SHA-256 of the part after '<!-- BEGIN VENDORED SPEC.md -->\\n' equals 26aa5da029278939f914e578107242d9607d4f2dc5fe153272b82f9ed1030101 (test_vendored_spec_matches_upstream_hash)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "vendor-spec-v02.ac3",
+            "title": "NOTICE contains https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/0b87c52c6ef999286c745e19998fdfcd03d5dbee/SPEC.md and grep -c knowledge-catalog NOTICE prints 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "conformance-doc",
+        "title": "Rewrite references/conformance.md to list exactly the emitted codes",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "docs",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "references/conformance.md",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "test_conformance_doc_lists_exactly_emitted_codes passes"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-10"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-12. Rewrite references/conformance.md with the sections listed in WI-12: validate (exit 0/2, table of the eight codes, rules D9-D12), lint (exit codes D8, table with a 'Gated by default' column, rules D13-D16), gates and config (lint.gate, lint.oversized_tokens, default gate, example), --base (D17), command errors (three codes), deprecated scripts (renamed codes in plain words without backticks). Add test_conformance_doc_lists_exactly_emitted_codes: table first-column codes equal set(okf.validate.CODES) | set(okf.lint.CODES) | set(okf.findings.COMMAND_CODES), and a source scan of scripts/okf/{findings,validate,lint,gitbase,walk,cli}.py and scripts/okf/commands/{validate,lint}.py finds no E_*/L_* string literal outside that union."
+        },
+        "items": [
+          {
+            "id": "conformance-doc.ac1",
+            "title": "grep -cE 'E_RESERVED_AS_CONCEPT|L_LOG_STALE|L_CONCEPT_OVERSIZED|L_CITATION_MISSING' references/conformance.md prints 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "conformance-doc.ac2",
+            "title": "test_conformance_doc_lists_exactly_emitted_codes passes: the codes in the first column of conformance.md's tables equal the union of okf.validate.CODES, okf.lint.CODES and okf.findings.COMMAND_CODES (validate and lint codes only; E_LOG_ARGS and P_* are out of scope)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "conformance-doc.ac3",
+            "title": "references/conformance.md contains the statement that L_LINK_TARGET_MISSING is not gated by default and that the default gate is L_INBOUND_INVALID, L_INBOUND_UNRESOLVED, L_SECTION_ID_DUPLICATE, L_SECTION_ID_INVALID",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "docs-readme-skill-usage",
+        "title": "Add the README 'Validate vs lint' section and update the SKILL.md and USAGE command docs",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "README.md",
+            "SKILL.md",
+            "docs/USAGE.md",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py passes including test_readme_command_table_matches_skill"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-11"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-13 and D23. README: new '## Validate vs lint' section after '## Command-line interface' with the content listed in WI-13, the two new command table rows, quickstart step 5, the CLI code block lines, and the shim sentence that adds scripts/validate.py and scripts/diff_lint.py. SKILL.md: the same table rows (command cells must equal README's), line 80 names .github/workflows/okf.yml, rewrite the /okf validate and /okf lint sections as specified (keep the semantic-patrol bullets and 'writes nothing without explicit confirmation'). docs/USAGE.md: same changes to its validate and lint sections. Leave the SKILL.md workflow lines that say validate.py --strict. Add the contract rows listed in WI-13."
+        },
+        "items": [
+          {
+            "id": "docs-readme-skill-usage.ac1",
+            "title": "README.md has a '## Validate vs lint' heading whose section says broken links are L_LINK_TARGET_MISSING lint findings that do not fail okf.py validate, and shows a .okf/config.yml lint.gate example",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-readme-skill-usage.ac2",
+            "title": "README.md and SKILL.md command tables both contain the cells '`/okf validate`' and exactly '`/okf lint`', with the flags in the summary column, so test_readme_command_table_matches_skill passes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-readme-skill-usage.ac3",
+            "title": "SKILL.md contains '.github/workflows/okf.yml' and grep -c 'conformance.yml' SKILL.md prints 0; docs/USAGE.md's validate section lists only exit codes 0 and 2",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "docs-sections-workflow",
+        "title": "Point references/sections.md, workflow.md and lint-prompt.md at okf.py validate and okf.py lint",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T17:05:07Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-2",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "references/sections.md",
+            "references/workflow.md",
+            "references/lint-prompt.md",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py passes with the updated workflow row"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-11"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-14. references/sections.md lines 5, 21, 23, 51, 97, 111 name okf.py lint instead of validate.py; line 97 says the four codes are lint codes that okf.py lint --gate fails on by default and that OKF v0.2 §11 does not cover them; line 5 points at OKF-4's upgrade-bundle for older bundles. references/workflow.md lines 29, 35, 57 name okf.yml, okf.py validate and okf.py lint --gate as given in WI-14. references/lint-prompt.md line 3 ends '...never blocks merges, and never replaces okf.py validate or okf.py lint.' Change the contract row at tests/test_docs_contract.py:84 to match 'okf\\.py lint --gate --base'."
+        },
+        "items": [
+          {
+            "id": "docs-sections-workflow.ac1",
+            "title": "grep -c 'validate.py' references/sections.md prints 0, and the file states that okf.py lint --gate fails on the four section and inbound codes by default",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-sections-workflow.ac2",
+            "title": "references/workflow.md contains '.github/workflows/okf.yml' and 'okf.py lint --gate --base', and grep -cE 'conformance.yml|diff_lint' references/workflow.md prints 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-sections-workflow.ac3",
+            "title": "references/lint-prompt.md line 3 names okf.py validate and okf.py lint and still contains 'never blocks merges' (tests/test_docs_contract.py passes)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "findings-module",
+        "to": "validate-concepts",
+        "type": "blocks"
+      },
+      {
+        "from": "findings-module",
+        "to": "lint-command-gate",
+        "type": "blocks"
+      },
+      {
+        "from": "validate-concepts",
+        "to": "validate-index",
+        "type": "blocks"
+      },
+      {
+        "from": "validate-index",
+        "to": "validate-log",
+        "type": "blocks"
+      },
+      {
+        "from": "validate-concepts",
+        "to": "lint-command-gate",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-command-gate",
+        "to": "lint-ported-checks",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-ported-checks",
+        "to": "lint-orphan-oversized",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-command-gate",
+        "to": "lint-base",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-ported-checks",
+        "to": "legacy-shims",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-base",
+        "to": "ci-template",
+        "type": "blocks"
+      },
+      {
+        "from": "validate-log",
+        "to": "conformance-doc",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-orphan-oversized",
+        "to": "conformance-doc",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-base",
+        "to": "conformance-doc",
+        "type": "blocks"
+      },
+      {
+        "from": "vendor-spec-v02",
+        "to": "conformance-doc",
+        "type": "blocks"
+      },
+      {
+        "from": "conformance-doc",
+        "to": "docs-readme-skill-usage",
+        "type": "blocks"
+      },
+      {
+        "from": "ci-template",
+        "to": "docs-readme-skill-usage",
+        "type": "blocks"
+      },
+      {
+        "from": "docs-readme-skill-usage",
+        "to": "docs-sections-workflow",
+        "type": "blocks"
+      }
+    ]
+  },
+  "status": "active"
+}

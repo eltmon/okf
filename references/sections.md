@@ -2,7 +2,7 @@
 
 Status: a local extension of OKF v0.1. It is not part of the OKF specification ([spec.md](spec.md)). It may be proposed upstream later. Every part is optional: a bundle with no attribute blocks and no `references/inbound.yaml` behaves exactly as before.
 
-Bundles created before this extension run older vendored scripts in .okf/scripts/; copy the current okf_common.py and validate.py from the skill into the bundle, or its CI will not check section IDs or references/inbound.yaml.
+Bundles created before this extension run older vendored scripts in .okf/scripts/. Refresh them with OKF-4's upgrade-bundle, which vendors the okf.py package, or the bundle's CI will not run okf.py lint on section IDs or references/inbound.yaml.
 
 The extension lets a document outside a bundle cite one section of a concept, and keeps that citation stable when the heading text changes. All parsing lives in `scripts/okf_common.py`, so the validator, extraction and the publisher agree on every rule below.
 
@@ -18,9 +18,9 @@ A section ID is an explicit, author-chosen name for one heading:
 - **Grammar.** The content must match `^(?!fn-|fnref-)[a-z][a-z0-9-]*$`: a lowercase letter, then lowercase letters, digits or hyphens. It must not start with `fn-` or `fnref-`, because the publisher uses those prefixes for footnote anchors.
 - **Top-level headings only.** Only an ATX heading (`#` to `######`, indented at most 3 spaces) in the concept body can carry a section ID. A heading inside a fenced code block, inside a blockquote, or indented 4 or more spaces is not a top-level heading.
 - **Closing hashes.** Closing `#` sequences are stripped before and after the attribute block, so `## T {#x} ##` and `## T ## {#x}` both give text `T` and ID `x`.
-- **Invalid blocks.** A block that has the attribute shape but fails the grammar (`{#Bad_ID}`, `{#fn-x}`, `{#}`) is not a section ID. It stays as literal heading text in every output, and `validate.py` reports it.
+- **Invalid blocks.** A block that has the attribute shape but fails the grammar (`{#Bad_ID}`, `{#fn-x}`, `{#}`) is not a section ID. It stays as literal heading text in every output, and `okf.py lint` reports it.
 - **Escaped blocks.** `\{#x\}` and a block inside a code span are not attribute blocks, because the `{` is not preceded by whitespace or the start of the text.
-- **Duplicates.** A section ID should be unique within its concept. When more than one heading uses it, an address resolves to the first, the publisher gives the later ones derived anchors, and `validate.py` reports the duplicate.
+- **Duplicates.** A section ID should be unique within its concept. When more than one heading uses it, an address resolves to the first, the publisher gives the later ones derived anchors, and `okf.py lint` reports the duplicate.
 - **Stability.** Once something outside the bundle may cite a section ID, never change or remove it. Change the heading text freely.
 
 ## Sections
@@ -48,7 +48,7 @@ An address is `concept-id` or `concept-id#section-id`, for example `capture/kafk
 - The concept ID is the bundle-relative path without `.md`. Each `/`-separated segment must be non-empty, contain no whitespace, `#` or `\`, and not start with `.`. An address ending in `.md` is malformed.
 - The section ID, when present, must match the grammar above. `concept-id#` with nothing after the `#` is malformed.
 
-Resolution, with the exact reason strings that `validate.py` and `/okf extract` print:
+Resolution, with the exact reason strings that `okf.py lint` and `/okf extract` print:
 
 | Case | Status | Reason |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ Private documents (the default) never appear on a published site.
 
 ## Checks
 
-All four validator codes are LINT tier, because OKF v0.1 conformance allows only its own three rules. The bundle CI template runs `validate.py --strict`, so these findings still fail bundle CI. No message contains a line number.
+All four codes are lint codes, because OKF v0.2 §11 conformance does not cover section IDs or inbound references, so `okf.py validate` never reports them. `okf.py lint --gate` fails on all four by default (`lint.gate` in `.okf/config.yml` can change that), and the bundle CI template runs it on pull requests, so these findings still fail bundle CI. No message contains a line number.
 
 | Code | Path | Message |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ All four validator codes are LINT tier, because OKF v0.1 conformance allows only
 ## Tools
 
 - `/okf extract "concept-id#section-id"` (`scripts/search.py`) returns only that section's source text and exits 2 with the reason when the address does not resolve. A query with `#` that is not an address, such as `C# generics`, runs the normal search.
-- `/okf validate` (`scripts/validate.py`) reports the four LINT codes above.
+- `/okf lint` (`scripts/okf.py lint`) reports the four lint codes above.
 - `/okf publish` (`scripts/publish.py`) renders a heading with a section ID with that `id`, keeps the attribute block out of heading text, page titles and the search index, and lists public inbound documents in a "Referenced from" section on each cited concept page.
 
 ## For other renderers

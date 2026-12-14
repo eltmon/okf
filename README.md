@@ -62,10 +62,11 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
    /okf retro
    ```
 
-5. Validate before opening or merging the knowledge PR:
+5. Check conformance and run the gated house checks before opening or merging the knowledge PR:
 
    ```bash
-   /okf validate --strict
+   /okf validate
+   /okf lint --gate
    ```
 
 ## Commands
@@ -80,8 +81,8 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 | `/okf study "<focus>"` | Pre-feature pass that documents current behavior. |
 | `/okf retro` | Post-implementation pass that captures rediscovered knowledge. |
 | `/okf extract "<query>" [--budget <tokens>]` | Return ranked, token-budgeted, cited concepts for prompts. |
-| `/okf validate [--strict]` | Run the deterministic conformance gate. |
-| `/okf lint` | Run advisory semantic patrol. |
+| `/okf validate` | Check OKF v0.2 conformance (exit 0 or 2). |
+| `/okf lint` | Run deterministic house checks (`--gate`, `--base <ref>`), then the optional semantic patrol. |
 | `/okf embed [--profile <name>]` | Update embedding shards and rebuild the local index. |
 | `/okf publish --out <dir> [--check]` | Build a public static site from public concepts, with redaction. |
 
@@ -91,6 +92,8 @@ The scripts behind the commands are also one command-line tool, `scripts/okf.py`
 
 ```bash
 python3 scripts/okf.py doctor --json                     # bundle facts and available tools
+python3 scripts/okf.py validate                          # OKF v0.2 conformance (exit 0 or 2)
+python3 scripts/okf.py lint --gate                       # house checks; fails only on gated codes
 python3 scripts/okf.py reindex                           # regenerate index.md listings
 python3 scripts/okf.py log ingest "Added the payroll rules"   # dated log.md entry
 python3 scripts/okf.py publish --check                   # or: publish --out _site
@@ -98,7 +101,23 @@ python3 scripts/okf.py publish --check                   # or: publish --out _si
 
 Each command finds the bundle from `--bundle`, then the `OKF_BUNDLE` environment variable, then the `bundle:` key of the nearest `.okf.yml` (up to the git root), then the current directory. [docs/CLI.md](docs/CLI.md) lists every command and argument; it is generated from the code.
 
-`scripts/reindex.py`, `scripts/publish.py` and `scripts/okf_common.py` still work as before. They are kept as shims until v0.3.
+`scripts/reindex.py`, `scripts/publish.py`, `scripts/okf_common.py`, `scripts/validate.py` and `scripts/diff_lint.py` still work as before. They are kept as shims until v0.3.
+
+## Validate vs lint
+
+`okf.py validate` checks only OKF v0.2 conformance: every concept has parseable frontmatter with a non-empty `type`, and `index.md` and `log.md` follow the spec's structure. It exits 0 when the bundle conforms and 2 when it does not.
+
+`okf.py lint` runs house checks: descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs and inbound references. Its findings are advisory. A broken link is a lint finding (`L_LINK_TARGET_MISSING`), not a conformance error, because the spec allows links to knowledge that is not written yet. So a broken link never fails `okf.py validate`.
+
+`okf.py lint --gate` fails (exit 2) only on findings whose code is in `lint.gate` in `.okf/config.yml`. Without that key, the gate is the section ID and inbound reference codes. `okf.py lint --base origin/main` reports only the findings that are new since the merge base, so old problems do not block a pull request. Bundle CI (`.github/workflows/okf.yml`) runs `validate` on every push and pull request, and `lint --gate --base` on pull requests.
+
+```yaml
+# .okf/config.yml: also fail the gate on stale indexes
+lint:
+  gate: [L_INBOUND_INVALID, L_INBOUND_UNRESOLVED, L_SECTION_ID_DUPLICATE, L_SECTION_ID_INVALID, L_INDEX_STALE]
+```
+
+[references/conformance.md](references/conformance.md) lists every code, its rule and its default gate.
 
 ## The Three Loops
 

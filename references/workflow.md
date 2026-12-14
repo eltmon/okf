@@ -26,13 +26,13 @@ remote: git@github.com:example/example-knowledge.git
 - `--local <subdir>`: create an in-repo bundle and skip companion-repo creation.
 - Pointer file: `.okf.yml` at the code repo root with `bundle:` and, when available, `remote:`.
 - Discovery line: exactly one line in `CLAUDE.md` or `AGENTS.md` telling agents where the bundle lives.
-- CI: `.github/workflows/conformance.yml` runs `validate.py --strict` and `diff_lint.py`.
+- CI: `.github/workflows/okf.yml` runs `okf.py validate` and, on pull requests, `okf.py lint --gate --base origin/<base branch>`.
 - Cache policy: `.gitignore` excludes `.okf-index/`; shared shards remain commit-eligible by profile.
 
 ## Branches And Gates
 
 - Keep the knowledge bundle in its own repo by default.
-- Run `validate.py --strict` in CI.
+- Run `okf.py validate` and `okf.py lint --gate` in CI.
 - Use CODEOWNERS or repository branch protection when available.
 - Generated `index.md` and `log.md` sections should be marker-delimited once regeneration scripts exist.
 
@@ -54,7 +54,7 @@ remote: git@github.com:example/example-knowledge.git
 5. Update affected concepts with cited evidence.
 6. Append exactly one dated `log.md` entry for the sync pass.
 7. Run `reindex.py` so marker-delimited `index.md` sections reflect the updated concepts.
-8. Run `validate.py --strict`.
+8. Run `okf.py validate` and `okf.py lint --gate`.
 9. Open a knowledge PR with `gh pr create`.
 
 Sync never pushes directly to the default branch. A failed validation run blocks the PR until the bundle is fixed.

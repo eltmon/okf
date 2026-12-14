@@ -39,6 +39,17 @@ Report the resolved bundle, its OKF and vendored versions, its config, files tha
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
 | `--json` | no | - | print the report as JSON |
 
+## `lint`
+
+Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references). Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--json` | no | - | print findings as a JSON list; each has a gated flag |
+| `--gate` | no | - | exit 2 only when a reported finding has a gated code |
+| `--base REF` | no | - | report only findings that are not in the bundle at the merge base of REF and HEAD |
+
 ## `log`
 
 Append `* **Op**: text` under `## YYYY-MM-DD` in the bundle root log.md. The file stays newest first; log.md is created when missing.
@@ -70,3 +81,12 @@ Regenerate the marker-delimited listing in the root index.md and in every direct
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+
+## `validate`
+
+Check the bundle against OKF v0.2 §11: parseable frontmatter with a non-empty type in every concept, and index.md and log.md structure. Broken links and other house checks are okf.py lint. Exits 0 when the bundle conforms and 2 when it does not.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--json` | no | - | print findings as a JSON list |

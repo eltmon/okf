@@ -33,8 +33,8 @@ The bundle is the source of truth. Keep changes small, cited, and PR-gated. Dete
 | `/okf study "<focus>"` | Pre-feature pass that documents current behavior for a topic. | `references/workflow.md`, `references/taxonomy.md`, `references/model-bridges.md` |
 | `/okf retro` | Post-implementation pass that captures what would have helped. | `references/workflow.md`, `references/model-bridges.md` |
 | `/okf extract "<query>" [--budget <tokens>]` | Return ranked, token-budgeted, cited concepts for prompt use. | `references/spec.md` |
-| `/okf validate [--strict]` | Run the deterministic conformance gate. | `references/conformance.md` |
-| `/okf lint` | Run advisory semantic patrol for stale or weak knowledge. | `references/lint-prompt.md`, `references/conformance.md` |
+| `/okf validate` | Check OKF v0.2 conformance (exit 0 or 2). | `references/conformance.md` |
+| `/okf lint` | Run deterministic house checks (`--gate`, `--base <ref>`), then the optional semantic patrol. | `references/conformance.md`, `references/lint-prompt.md` |
 | `/okf embed [--profile <name>]` | Update shareable embedding shards and rebuild the local index. | `references/workflow.md` |
 | `/okf publish --out <dir> [--check]` | Build a public static site from public concepts, with redaction. | `references/publish.md` |
 
@@ -77,7 +77,7 @@ Create a knowledge bundle and pointer file.
 
 - Default target: a peer directory named `../<project>-knowledge`; initialize it as a git repo and create the remote with `gh repo create` when requested.
 - Overrides: `--dir <path>` for any external directory, or `--local <subdir>` for an in-repo bundle with no companion repo.
-- Copy `templates/repo/` into the bundle, including README, CONTRIBUTING, CODEOWNERS, `.github/workflows/conformance.yml`, `index.md`, `log.md`, `.gitignore`, Overview, and the first Decision concept.
+- Copy `templates/repo/` into the bundle, including README, CONTRIBUTING, CODEOWNERS, `.github/workflows/okf.yml`, `index.md`, `log.md`, `.gitignore`, Overview, and the first Decision concept.
 - Copy `templates/okf-embeddings.yaml` to the bundle root. The default profile is keyless Ollama: `ollama` / `nomic-embed-text` / `768` / `share: true`.
 - Write `.okf.yml` at the code repo root with `bundle: ../<project>-knowledge` and `remote: <created remote>`; for `--local`, point `bundle:` at the local subdirectory and omit companion repo creation.
 - Add exactly one discovery line to `CLAUDE.md` or `AGENTS.md`, preserving it without duplication on repeated init.
@@ -163,23 +163,28 @@ Return compact prompt context.
 - If no cited concept answers the query, say what is missing instead of inventing an answer.
 - When the query is an address (concept-id#section-id), extract returns only that section and exits 2 with a reason when it does not resolve.
 
-## `/okf validate [--strict]`
+## `/okf validate`
 
-Run deterministic checks.
+Check OKF v0.2 conformance with `python3 scripts/okf.py validate`.
 
-- Exit 0 when the bundle is conformant.
-- Exit 1 for lint-only findings when not strict.
-- Exit 2 for conformance errors.
-- See `references/conformance.md` for the code vocabulary.
-- Section ID and inbound reference checks (L_SECTION_ID_*, L_INBOUND_*) are LINT findings; see references/conformance.md and references/sections.md.
+- Checks only OKF v0.2 §11: parseable frontmatter with a non-empty `type` in every concept, and `index.md` and `log.md` structure.
+- Exit 0 when the bundle conforms; exit 2 when it does not.
+- Broken links, missing descriptions, missing indexes and unknown types or keys never fail validate; they are lint findings.
+- See `references/conformance.md` for the codes and rules.
 
 ## `/okf lint`
 
-Run advisory semantic patrol.
+First run the deterministic pass: `python3 scripts/okf.py lint [--gate] [--base <ref>]`.
+
+- It reports descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs and inbound references as `L_*` findings. They are advisory unless their code is gated.
+- `--gate` exits 2 only for codes in `.okf/config.yml` `lint.gate` (default: the section ID and inbound codes). `--base <ref>` reports only findings that are new since the merge base.
+- See `references/conformance.md` for the codes and `references/sections.md` for section IDs and inbound references.
+
+Then run the optional semantic patrol.
 
 - Use `references/lint-prompt.md` as the prompt fixture.
 - Surface contradictions, staleness, orphans, and oversized-concept split candidates from embedding `max_tokens`.
-- Report advisory findings only; lint never gates merges and writes nothing without explicit confirmation.
+- Report semantic findings as advisory only; the semantic patrol never gates merges and writes nothing without explicit confirmation.
 
 ## `/okf embed [--profile <name>]`
 

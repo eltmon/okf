@@ -5,6 +5,7 @@ Each row is (relative_file, pattern, label). Patterns are the selftest's
 OKF-9 replaces this table when it rewrites SKILL.md.
 """
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -21,10 +22,16 @@ CHECKS = [
     ('SKILL.md', 'answer only from loaded concepts', 'reading rule: answer only from loaded concepts'),
     ('SKILL.md', 'cite concept IDs', 'reading rule: cite concept IDs'),
     ('SKILL.md', 'never invent missing knowledge', 'reading rule: never invent'),
-    ('references/spec.md', 'ee67a5ca27044ebe7c38385f5b6cffc2305a9c1a', 'spec includes upstream source commit SHA'),
+    ('references/spec.md', '0b87c52c6ef999286c745e19998fdfcd03d5dbee', 'spec includes upstream source commit SHA'),
+    ('references/spec.md', r'^\*\*Version 0\.2\*\*$', 'spec is OKF v0.2'),
+    ('NOTICE', 'https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/0b87c52c6ef999286c745e19998fdfcd03d5dbee/SPEC.md', 'NOTICE names the vendored v0.2 spec'),
     ('references/spec.md', 'Apache-2.0', 'spec includes Apache-2.0 attribution'),
     ('references/spec.md', '^# Open Knowledge Format \\(OKF\\)', 'spec includes vendored OKF text'),
     ('README.md', 'mkdir -p ~/.claude/skills', 'README includes standalone copy-install path'),
+    ('README.md', '^## Validate vs lint$', 'README explains validate vs lint'),
+    ('README.md', r'okf\.py validate', 'README names okf.py validate'),
+    ('README.md', r'okf\.py lint --gate', 'README names okf.py lint --gate'),
+    ('SKILL.md', r'\.github/workflows/okf\.yml', 'init copies the okf.yml bundle CI workflow'),
     ('README.md', 'git, gh, Python 3, and PyYAML', 'README names standalone requirements'),
     ('references/okf-embeddings.md', 'okf_embeddings_version: "0.1"', 'okf-embeddings doc includes manifest schema'),
     ('references/okf-embeddings.md', '"id":"tables/orders#0"', 'okf-embeddings doc includes shard line format'),
@@ -81,7 +88,7 @@ CHECKS = [
     ('SKILL.md', 'Default target: a peer directory named `../<project>-knowledge`', 'init defaults to peer directory'),
     ('SKILL.md', 'Write `.okf.yml` at the code repo root', 'init writes pointer file'),
     ('SKILL.md', 'Add exactly one discovery line', 'init de-duplicates discovery line'),
-    ('references/workflow.md', 'validate.py --strict` and `diff_lint.py', 'init CI runs conformance commands'),
+    ('references/workflow.md', r'okf\.py lint --gate --base', 'init CI runs conformance commands'),
     # OKF-1 CLI and publish-path docs (readme-publish-docs).
     ("README.md", "^## Command-line interface$", "README has a command-line interface section"),
     ("README.md", r"\[docs/CLI\.md\]\(docs/CLI\.md\)", "README links the generated CLI reference"),
@@ -126,3 +133,40 @@ def test_no_doc_names_the_old_redact_module():
     docs = [REPO_ROOT / "README.md", *sorted((REPO_ROOT / "docs").rglob("*.md")), *sorted((REPO_ROOT / "references").rglob("*.md"))]
     offenders = [str(path.relative_to(REPO_ROOT)) for path in docs if "scripts/publish_redact.py" in path.read_text(encoding="utf-8")]
     assert offenders == []
+
+
+SPEC_MARKER = b"<!-- BEGIN VENDORED SPEC.md -->\n"
+SPEC_SHA256 = "26aa5da029278939f914e578107242d9607d4f2dc5fe153272b82f9ed1030101"
+
+
+def test_vendored_spec_matches_upstream_hash():
+    header, vendored = (REPO_ROOT / "references" / "spec.md").read_bytes().split(SPEC_MARKER, 1)
+    digest = hashlib.sha256(vendored).hexdigest()
+    assert f"Upstream file SHA-256: `{digest}`".encode() in header
+    assert digest == SPEC_SHA256
+
+
+DOCUMENTED_CODE = re.compile(r"^\| `([EL]_[A-Z0-9_]+)` \|", re.MULTILINE)
+CODE_LITERAL = re.compile(r"[\"']([EL]_[A-Z][A-Z0-9_]*)[\"']")
+CODE_SOURCES = [
+    "scripts/okf/findings.py",
+    "scripts/okf/validate.py",
+    "scripts/okf/lint.py",
+    "scripts/okf/gitbase.py",
+    "scripts/okf/walk.py",
+    "scripts/okf/cli.py",
+    "scripts/okf/commands/validate.py",
+    "scripts/okf/commands/lint.py",
+]
+
+
+def test_conformance_doc_lists_exactly_emitted_codes():
+    from okf import findings, lint, validate
+
+    registered = set(validate.CODES) | set(lint.CODES) | set(findings.COMMAND_CODES)
+    documented = DOCUMENTED_CODE.findall(_read("references/conformance.md"))
+    assert sorted(documented) == sorted(set(documented)), "a code is documented twice"
+    assert set(documented) == registered
+    for relative in CODE_SOURCES:
+        unregistered = set(CODE_LITERAL.findall(_read(relative))) - registered
+        assert unregistered == set(), f"{relative} uses unregistered codes {sorted(unregistered)}"

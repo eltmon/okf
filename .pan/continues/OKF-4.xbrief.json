@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-4",
   "created": "2026-12-14T19:09:21.893Z",
-  "updated": "2026-12-14T19:12:15.939Z",
+  "updated": "2026-12-14T19:12:19.828Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -78,6 +78,11 @@
     "validate-version-warning.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T19:12:15.939Z"
+    },
+    "upgrade-command": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:12:19.827Z"
     }
   }
 }

@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-8",
   "created": "2026-12-14T23:22:26.634Z",
-  "updated": "2026-12-14T23:25:56.509Z",
+  "updated": "2026-12-14T23:26:01.546Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -34,6 +34,11 @@
     "viewer-core.ac5": {
       "status": "completed",
       "doneAt": "2026-12-14T23:25:56.508Z"
+    },
+    "snapshot": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-8",
+      "claimedAt": "2026-12-14T23:26:01.546Z"
     }
   }
 }

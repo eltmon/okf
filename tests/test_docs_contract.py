@@ -117,6 +117,15 @@ CHECKS = [
     ("README.md", "^## The Loop$", "README describes the loop"),
     ("SKILL.md", r"references/ops/ingest\.md", "SKILL.md points to the ingest playbook"),
     ("README.md", r"okf\.py source add", "README names okf.py source add"),
+    # OKF-13 reading path and diagrams.
+    ("SKILL.md", r"Karpathy Wikis steps in references/conversion\.md", "convert points to the Karpathy wiki steps"),
+    ("references/conversion.md", "^## Karpathy Wikis$", "conversion reference has Karpathy wiki steps"),
+    ("references/conversion.md", "type: Guide", "conversion makes the reading path a Guide concept"),
+    ("references/conversion.md", "Start here", "conversion keeps the Start here line"),
+    ("SKILL.md", "pan knowledge open --native", "open offers the standalone viewer under Overdeck"),
+    ("SKILL.md", r"npx @overdeck/okf <bundle path>", "open offers the standalone viewer without Overdeck"),
+    ("references/reading-path.md", "OKF:PATH:BEGIN", "reading path reference names the markers"),
+    ("references/diagrams.md", r"raw/artifacts/live\.yaml", "diagrams reference names the observation file"),
 ]
 
 COMMAND_ROW = re.compile(r"\| `(/okf [^`]+)` \|")
@@ -168,6 +177,8 @@ CODE_SOURCES = [
     "scripts/okf/findings.py",
     "scripts/okf/validate.py",
     "scripts/okf/lint.py",
+    "scripts/okf/reading_path.py",
+    "scripts/okf/diagrams.py",
     "scripts/okf/gitbase.py",
     "scripts/okf/walk.py",
     "scripts/okf/cli.py",

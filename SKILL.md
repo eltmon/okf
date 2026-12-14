@@ -29,7 +29,7 @@ The bundle is the source of truth. Keep changes small, cited, and PR-gated. Dete
 | `/okf upgrade-bundle` | Refresh a bundle's vendored okf scripts and `.okf/VERSION`. | `references/workflow.md` |
 | `/okf source add <url\|file\|->` | Capture a source verbatim into `references/` with its outcome (`okf.py source add`). | `templates/source.md`, `references/ops/ingest.md` |
 | `/okf ingest <source…> [--batch]` | Capture sources, then compile the wiki pages they touch (Karpathy ingest). | `references/ops/ingest.md` |
-| `/okf open [--no-install] [--no-browser]` | Open the configured bundle in the local visual knowledge viewer. | `references/overdeck.md` |
+| `/okf open [--native] [--no-install] [--no-browser]` | Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`. | `references/overdeck.md` |
 | `/okf author "<topic>"` | Write or refresh one focused concept. | `templates/concept.md`, `references/taxonomy.md`, `references/model-bridges.md` |
 | `/okf convert <path>` | Convert existing docs into OKF concepts without deleting originals. | `references/conversion.md` |
 | `/okf sync [--topic "<focus>"]` | Update concepts from code or documentation changes. | `references/workflow.md`, `references/model-bridges.md` |
@@ -127,17 +127,20 @@ Follow `references/ops/ingest.md`.
 
 - Capture each source with `okf.py source add --json`, gate it for relevance, discuss the takeaways with the user (skipped with `--batch`), then rewrite the concepts it touches and create one per new idea.
 - Quote a source only with its exact words, in a footnote whose label is the source id; `L_QUOTE_NOT_IN_SOURCE` reports quotes that are not in the Source text.
+- When the bundle has a reading path (wiki/toc.md or toc.md), add each concept the ingest creates to it: to .okf/reading-path.yml then okf.py reindex, or as an entry in the toc.
 - Finish with `okf.py reindex`, `okf.py log ingest "<text>"`, `okf.py validate` and `okf.py lint`, then fix the findings on the pages the ingest wrote.
 
-## `/okf open [--no-install] [--no-browser]`
+## `/okf open [--native] [--no-install] [--no-browser]`
 
-Open the configured bundle in the local visual knowledge viewer.
+Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`.
 
 - Resolve the bundle from `.okf.yml`; under Overdeck, the canonical resolver also honors the project's `knowledge_repo` setting.
 - When `pan` is available, delegate to `pan knowledge open` and pass through `--no-install` and `--no-browser`.
 - By default, an explicit open request progressively installs the separately licensed GPL-3.0 `@inkeep/open-knowledge` program. `--no-install` requires an existing `ok` binary instead.
 - The viewer is an arm's-length subprocess served over HTTP. Overdeck launches it against a disposable snapshot, reuses healthy lock-reported processes, and never lets viewer edits touch the canonical PR-gated bundle.
 - Never import, require, or bundle `@inkeep/open-knowledge` into the portable OKF scripts or Overdeck packages.
+- `--native` opens the read-only standalone viewer, which needs no install and no Node.js 24: with pan available, run `pan knowledge open --native` (pass `--no-browser` through); without pan, run `npx @overdeck/okf <bundle path>`, which needs Node.js 22+.
+- Offer `--native` as the no-install option whenever the OpenKnowledge viewer is not installed.
 
 ## `/okf author "<topic>"`
 
@@ -148,6 +151,7 @@ Write or update one concept for one idea.
 - Preserve unknown frontmatter keys on updates.
 - Give a heading an explicit section ID ({#section-id}) when something outside the bundle cites it, and never change or remove an existing section ID; see references/sections.md.
 - Add relative or bundle-root links only when they point to real concepts or clearly planned knowledge.
+- When the bundle has a reading path (wiki/toc.md or toc.md), add the new concept to it: to .okf/reading-path.yml then okf.py reindex, or as an entry in the toc.
 - Run `reindex.py`, append a dated `log.md` entry, then run `validate.py --strict` before offering the change.
 
 ## `/okf convert <path>`
@@ -159,7 +163,8 @@ Convert existing docs into OKF without destructive edits.
 - Apply renames only after explicit confirmation.
 - Never delete or rename a README or source document.
 - Preserve citations and convert wiki-style links where possible.
-- After confirmed edits, run `reindex.py` and `validate.py --strict`.
+- For a Karpathy wiki (index.md, log.md, wiki/ and wiki/toc.md), follow the Karpathy Wikis steps in references/conversion.md: the reading path becomes a type: Guide concept titled Reading path, index.md keeps its "Start here" line above the index markers, raw/ is ignored, and the assets folder and diagrams.yaml stay beside the pages.
+- After confirmed edits, run `reindex.py` and `validate.py --strict`, then `okf.py lint`.
 
 ## `/okf sync [--topic "<focus>"]`
 
@@ -250,7 +255,7 @@ Check OKF v0.2 conformance with `python3 scripts/okf.py validate`.
 
 First run the deterministic pass: `python3 scripts/okf.py lint [--gate] [--base <ref>]`.
 
-- It reports descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references and the source checks (captured Sources, footnote quotes, unsourced concepts) as `L_*` findings. They are advisory unless their code is gated.
+- It reports descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, the source checks (captured Sources, footnote quotes, unsourced concepts), the reading path (L_PATH_*) and diagrams (L_DIAGRAM_*); see references/reading-path.md and references/diagrams.md, as `L_*` findings. They are advisory unless their code is gated.
 - `--gate` exits 2 only for codes in `.okf/config.yml` `lint.gate` (default: the section ID and inbound codes). `--base <ref>` reports only findings that are new since the merge base.
 - See `references/conformance.md` for the codes and `references/sections.md` for section IDs and inbound references.
 

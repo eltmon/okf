@@ -1,0 +1,14 @@
+version: 1
+diagrams:
+  - id: demo-slu-01
+    file: diagrams/demo-slug/demo-slu-01.svg
+    status: current
+    source_slug: demo-slug
+    source_version: v1
+    alt: A request moving through the client, service and database.
+  - id: demo-slu-02
+    file: diagrams/demo-slug/demo-slu-02.mmd
+    status: current
+    source_slug: demo-slug
+    source_version: v1
+    alt: A graph of Client, Service and Database, left to right.

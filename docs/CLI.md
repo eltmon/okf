@@ -95,7 +95,7 @@ One of --dir, --local may be given.
 
 ## `lint`
 
-Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, captured Sources, footnote quotes, unsourced concepts). Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.
+Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, captured Sources, footnote quotes, unsourced concepts, the reading path, diagrams). Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.
 
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |
@@ -130,7 +130,7 @@ One of --out, --check is required.
 
 ## `reindex`
 
-Regenerate the marker-delimited listing in the root index.md and in every directory that holds a concept. Files that do not parse are reported on stderr and skipped.
+Regenerate the marker-delimited listing in the root index.md and in every directory that holds a concept. Files that do not parse are reported on stderr and skipped. When .okf/reading-path.yml exists, it also writes the reading path (wiki/toc.md or toc.md) between the OKF:PATH markers.
 
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |

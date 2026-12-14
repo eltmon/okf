@@ -30,20 +30,23 @@ python3 scripts/okf.py reindex --bundle ../acme-knowledge
 - Run it from the okf skill checkout, then reindex and commit the bundle.
 - It refuses a `.okf/VERSION` newer than the skill. `okf.py validate` warns when `.okf/VERSION` is older.
 
-## `/okf open [--no-install] [--no-browser]`
+## `/okf open [--native] [--no-install] [--no-browser]`
 
-Open the configured bundle in the local visual viewer.
+Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`.
 
 ```bash
 /okf open
 /okf open --no-install
 /okf open --no-browser
+/okf open --native
 ```
 
 - Resolves the bundle from `.okf.yml` (or Overdeck's `knowledge_repo` setting).
 - Delegates to `pan knowledge open` when Overdeck is available.
 - Progressively installs the separate GPL-3.0 `ok` program only after the explicit open request; `--no-install` opts out.
 - `--no-browser` starts or reuses the viewer and prints its URL without launching a browser.
+- `--native` opens the read-only standalone viewer, which needs no install and no Node.js 24: with pan available, run `pan knowledge open --native` (pass `--no-browser` through); without pan, run `npx @overdeck/okf <bundle path>`, which needs Node.js 22+.
+- Offer `--native` as the no-install option whenever the OpenKnowledge viewer is not installed.
 
 ## `/okf author "<topic>"`
 
@@ -66,11 +69,13 @@ Convert existing docs non-destructively.
 ```bash
 /okf convert docs/billing.md
 /okf convert wiki-export/
+/okf convert wiki-root/
 ```
 
 - Starts with a dry-run plan.
 - Adds frontmatter before rename operations.
 - Never deletes README files or source documents.
+- For a Karpathy wiki (index.md, log.md, wiki/ and wiki/toc.md), follows the Karpathy Wikis steps in references/conversion.md.
 
 ## `/okf sync [--topic "<focus>"]`
 
@@ -200,6 +205,7 @@ python3 scripts/okf.py lint --bundle . --gate --base origin/main
 - The deterministic pass reports descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs and inbound references. Its findings are advisory.
 - Exit 0 when nothing is reported and 1 when anything is. With `--gate`, exit 2 only when a finding's code is in `.okf/config.yml` `lint.gate` (default: the section ID and inbound codes), otherwise 0.
 - `--base <ref>` reports only findings that are new since the merge base of `<ref>` and `HEAD`.
+- It also reports the reading path (`L_PATH_*`) and diagrams (`L_DIAGRAM_*`); see references/reading-path.md and references/diagrams.md.
 - The semantic patrol finds contradictions, stale concepts, orphaned links, missing citations, and oversized concepts. It is advisory and does not replace `okf.py validate`.
 - See [references/conformance.md](../references/conformance.md) for every code.
 

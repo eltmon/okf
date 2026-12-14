@@ -1,0 +1,4 @@
+ignore:
+  - raw/
+  - CLAUDE.md
+  - AGENTS.md

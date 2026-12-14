@@ -17,6 +17,37 @@ from okf.lint import DEFAULT_GATE, DEFAULT_OVERSIZED_TOKENS, LintSettings, lint_
 A = "---\ntype: Note\ndescription: A.\n---\n# A\n\nSee [B](/b.md).\n"
 B = "---\ntype: Note\ndescription: B.\n---\n# B\n\nSee [A](/a.md).\n"
 INDEX_FRESH = "# Index\n\n<!-- OKF:INDEX:BEGIN -->\n* [a](a.md) - A.\n* [b](b.md) - B.\n<!-- OKF:INDEX:END -->\n"
+PATH_A = "---\ntype: Note\ntitle: A\ndescription: A desc.\n---\n# A\n"
+PATH_B = "---\ntype: Note\ntitle: B\ndescription: B desc.\n---\n# B\n"
+PATH_ORDER_A = "parts:\n  - title: Guide\n    concepts:\n      - wiki/a\n"
+PATH_ORDER_AB = "parts:\n  - title: Guide\n    concepts:\n      - wiki/a\n      - wiki/b\n"
+
+
+def _toc(entries: str) -> str:
+    return (
+        "---\ntype: Guide\ntitle: Reading path\ndescription: The order to read this bundle in.\n---\n\n"
+        "# Reading path\n\n<!-- OKF:PATH:BEGIN -->\n## Guide\n\n" + entries + "<!-- OKF:PATH:END -->\n"
+    )
+
+
+DIAGRAM_SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+DIAGRAM_MANIFEST = (
+    "version: 1\ndiagrams:\n  - id: demo-01\n    file: diagrams/demo/demo-01.svg\n    status: current\n"
+    "    source_slug: demo\n    source_version: v1\n    alt: Demo diagram\n"
+)
+DIAGRAM_CAPTION = "*Figure: Something. Source: [T](https://example.com), version v1.*\n"
+DIAGRAM_PAGE_OK = (
+    "---\ntype: Note\ntitle: A\ndescription: A desc.\n---\n# A\n\n"
+    "![Demo diagram](assets/diagrams/demo/demo-01.svg)\n" + DIAGRAM_CAPTION
+)
+DIAGRAM_PAGE_NO_EMBED = "---\ntype: Note\ntitle: A\ndescription: A desc.\n---\n# A\n"
+DIAGRAM_PAGE_NO_ALT = (
+    "---\ntype: Note\ntitle: A\ndescription: A desc.\n---\n# A\n\n![](assets/diagrams/demo/demo-01.svg)\n" + DIAGRAM_CAPTION
+)
+DIAGRAM_PAGE_NO_CAPTION = (
+    "---\ntype: Note\ntitle: A\ndescription: A desc.\n---\n# A\n\n"
+    "![Demo diagram](assets/diagrams/demo/demo-01.svg)\nNo caption here.\n"
+)
 INBOUND = 'okf_inbound_version: "0.1"\ndocuments:\n  - title: Roadmap deck\n    cites:\n      - {cite}\n'
 DUPLICATE_IDS = "---\ntype: Note\ndescription: X.\n---\n# X\n\n## Two layers {#two-layers}\n\n## Again {#two-layers}\n"
 BROKEN = "---\ntype: Note\ndescription: A.\n---\n# A\n\nSee [missing](/missing.md).\n"
@@ -101,6 +132,83 @@ CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "L_SOURCE_OUTCOME": (
         {"a.md": A, "b.md": B, "references/s.md": _source("", _sha(""), "unreadable", "HTTP 404 Not Found")},
         {"a.md": A, "b.md": B, "references/s.md": _source("Original text.\n", _sha("Original text.\n"))},
+    ),
+    "L_PATH_MISSING": (
+        {"wiki/toc.md": _toc("1. [A](a.md)\n"), "wiki/a.md": PATH_A, "wiki/b.md": PATH_B},
+        {"wiki/toc.md": _toc("1. [A](a.md)\n2. [B](b.md)\n"), "wiki/a.md": PATH_A, "wiki/b.md": PATH_B},
+    ),
+    "L_PATH_DUPLICATE": (
+        {"wiki/toc.md": _toc("1. [A](a.md)\n2. [A](a.md)\n"), "wiki/a.md": PATH_A},
+        {"wiki/toc.md": _toc("1. [A](a.md)\n"), "wiki/a.md": PATH_A},
+    ),
+    "L_PATH_STALE": (
+        {".okf/reading-path.yml": PATH_ORDER_A, "wiki/toc.md": _toc("1. [Old](old.md)\n"), "wiki/a.md": PATH_A},
+        {"wiki/a.md": PATH_A},
+    ),
+    "L_PATH_ORDER_INVALID": (
+        {".okf/reading-path.yml": "parts: []\n", "wiki/a.md": PATH_A},
+        {"wiki/a.md": PATH_A},
+    ),
+    "L_DIAGRAM_MANIFEST_INVALID": (
+        {"wiki/assets/diagrams.yaml": "version: 2\ndiagrams: []\n", "wiki/a.md": PATH_A},
+        {"wiki/a.md": PATH_A},
+    ),
+    "L_DIAGRAM_FILE_MISSING": (
+        {"wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST, "wiki/a.md": DIAGRAM_PAGE_OK},
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+        },
+    ),
+    "L_DIAGRAM_UNUSED": (
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_NO_EMBED,
+        },
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+        },
+    ),
+    "L_DIAGRAM_NO_ALT": (
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_NO_ALT,
+        },
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+        },
+    ),
+    "L_DIAGRAM_NO_CAPTION": (
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_NO_CAPTION,
+        },
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+        },
+    ),
+    "L_DIAGRAM_STALE": (
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+            "raw/artifacts/live.yaml": "artifacts:\n  demo: {version: v2}\n",
+        },
+        {
+            "wiki/assets/diagrams.yaml": DIAGRAM_MANIFEST,
+            "wiki/assets/diagrams/demo/demo-01.svg": DIAGRAM_SVG,
+            "wiki/a.md": DIAGRAM_PAGE_OK,
+        },
     ),
 }
 
@@ -373,6 +481,25 @@ def test_log_link_does_not_clear_orphan(tmp_path):
     assert _orphans(bundle) == ["LINT L_ORPHAN c.md: no other concept links to this concept"]
 
 
+def test_reading_path_concept_is_not_an_orphan(tmp_path):
+    bundle = _bundle(
+        tmp_path,
+        {
+            "wiki/toc.md": _toc("1. [A](a.md)\n"),
+            "wiki/a.md": PATH_A,
+            "index.md": "# Index\n\n**Start here:** [the reading path](wiki/toc.md).\n",
+        },
+    )
+    assert _orphans(bundle) == []
+
+
+def test_path_codes_are_not_gated_by_default(tmp_path, scripts_dir):
+    bundle = _bundle(tmp_path, {"wiki/toc.md": _toc("1. [A](a.md)\n"), "wiki/a.md": PATH_A, "wiki/b.md": PATH_B})
+    result = _okf(scripts_dir, "lint", bundle, "--gate")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert any(line.startswith("LINT L_PATH_MISSING ") for line in result.stdout.splitlines())
+
+
 def test_oversized_boundary(tmp_path, scripts_dir):
     header = "---\ntype: Note\ndescription: A.\n---\n"
     bundle = _bundle(tmp_path, {"a.md": header + "x" * 16001, "b.md": B.replace("[A](/a.md)", "[A](/a.md)")})
@@ -606,3 +733,10 @@ def test_template_has_no_unsourced(tmp_path, scripts_dir):
     result = _okf(scripts_dir, "lint", bundle)
     assert result.returncode in (0, 1), result.stderr
     assert _lines(result, "L_UNSOURCED") == []
+
+
+def test_bundle_without_manifest_has_no_diagram_findings(tmp_path, scripts_dir, fixtures_dir):
+    bundle = tmp_path / "bundle"
+    shutil.copytree(fixtures_dir / "v02_full", bundle)
+    result = _okf(scripts_dir, "lint", bundle)
+    assert not any(line.startswith("LINT L_DIAGRAM_") for line in result.stdout.splitlines()), result.stdout

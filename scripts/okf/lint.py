@@ -21,12 +21,14 @@ import re
 from typing import Any
 
 from okf.config import CONFIG_PATH, load_config
+from okf.diagrams import diagram_findings
 from okf.findings import LINT, Finding, sort_findings
 from okf.index import is_source
 from okf.links import markdown_links, resolve_concept_link, resolved_concept_links
 from okf.model import ConceptDocument, concept_from_document
 from okf.quotes import footnote_quotes, normalize_ws, quote_in
 from okf.readable import body_digest
+from okf.reading_path import path_findings, reading_path_id
 from okf.reindex import BEGIN, END, listing_for_directory
 from okf.sections import INBOUND_FILE, body_sections, load_inbound, resolve_address
 from okf.walk import BundleWalk, walk_bundle
@@ -45,6 +47,16 @@ CODES: dict[str, str] = {
     "L_SOURCE_OUTCOME": "a Source has a non-ok or missing capture outcome",
     "L_QUOTE_NOT_IN_SOURCE": "a footnote quote is not in the Source it cites",
     "L_UNSOURCED": "an LLM-generated concept has no sources",
+    "L_PATH_MISSING": "the reading path does not list a concept",
+    "L_PATH_DUPLICATE": "the reading path lists a concept more than once",
+    "L_PATH_STALE": "the reading path marker section differs from what okf.py reindex would write",
+    "L_PATH_ORDER_INVALID": ".okf/reading-path.yml does not match its schema",
+    "L_DIAGRAM_MANIFEST_INVALID": "the diagram manifest or raw/artifacts/live.yaml does not match its schema",
+    "L_DIAGRAM_FILE_MISSING": "a current diagram's file is missing",
+    "L_DIAGRAM_UNUSED": "no page embeds a current diagram",
+    "L_DIAGRAM_NO_ALT": "a diagram embedding has no alt text",
+    "L_DIAGRAM_NO_CAPTION": "a diagram embedding has no cited caption",
+    "L_DIAGRAM_STALE": "a diagram's source version differs from the artifact's live version",
 }
 DEFAULT_GATE = frozenset({"L_INBOUND_INVALID", "L_INBOUND_UNRESOLVED", "L_SECTION_ID_DUPLICATE", "L_SECTION_ID_INVALID"})
 DEFAULT_OVERSIZED_TOKENS = 4000
@@ -178,10 +190,11 @@ def _check_orphans(walk: BundleWalk) -> list[Finding]:
     linked: set[str] = set()
     for concept in walk.concepts:
         linked |= _linked_concepts(concept, walk.root)
+    path_id = reading_path_id(walk)  # D9: index.md links the reading path
     return [
         Finding(LINT, "L_ORPHAN", _relative(walk.root, concept.path), "no other concept links to this concept")
         for concept in walk.concepts
-        if concept.concept_id not in linked
+        if concept.concept_id not in linked and concept.concept_id != path_id
     ]
 
 
@@ -334,4 +347,6 @@ def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
     findings += _check_orphans(walk)
     findings += _check_index_stale(walk)
     findings += _check_inbound(walk.root)
+    findings += path_findings(walk)
+    findings += diagram_findings(walk)
     return LintResult(findings=sort_findings(findings), skipped=len(walk.errors))

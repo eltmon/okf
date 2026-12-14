@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-4",
   "created": "2026-12-14T19:09:21.893Z",
-  "updated": "2026-12-14T19:11:46.748Z",
+  "updated": "2026-12-14T19:11:49.879Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -56,6 +56,11 @@
     "template-v2.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T19:11:46.748Z"
+    },
+    "validate-version-warning": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:11:49.879Z"
     }
   }
 }

@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-2",
   "created": "2026-12-14T17:13:42.446Z",
-  "updated": "2026-12-14T17:26:00.879Z",
+  "updated": "2026-12-14T17:26:04.539Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -238,6 +238,11 @@
     "vendor-spec-v02.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T17:26:00.879Z"
+    },
+    "conformance-doc": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-2",
+      "claimedAt": "2026-12-14T17:26:04.539Z"
     }
   }
 }

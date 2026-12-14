@@ -1,0 +1,557 @@
+{
+  "xBRIEFInfo": {
+    "version": "0.8",
+    "created": "2026-12-14T23:14:01Z",
+    "author": "overdeck/0.0.0",
+    "description": "Plan for OKF-8: Standalone viewer: `okf open` without Overdeck (`ok` with consent, or static `okf viz`)",
+    "updated": "2026-12-14T23:21:45.829Z"
+  },
+  "plan": {
+    "id": "okf-8",
+    "title": "Standalone viewer: `okf open` without Overdeck (`ok` with consent, or static `okf viz`)",
+    "status": "proposed",
+    "uid": "f3e4bbcd-7f01-45e5-b05e-117c7c4cef19",
+    "author": "agent:claude-opus-5-5",
+    "sequence": 2,
+    "created": "2026-12-14T23:14:01Z",
+    "updated": "2026-12-14T23:21:45.829Z",
+    "references": [
+      {
+        "uri": "https://github.com/eltmon/okf/issues/8",
+        "label": "OKF-8",
+        "type": "issue"
+      },
+      {
+        "uri": ".pan/drafts/OKF-8.md",
+        "label": "OKF-8 PRD",
+        "type": "prd"
+      },
+      {
+        "uri": ".pan/drafts/okf-v0.2-redesign.md",
+        "label": "v0.2 redesign §6 OKF-8",
+        "type": "prd"
+      }
+    ],
+    "tags": [
+      "okf",
+      "viewer",
+      "cli",
+      "open"
+    ],
+    "narratives": {
+      "Problem": "/okf open is prose only: it delegates to pan knowledge open and by default installs the separately licensed GPL-3.0 @inkeep/open-knowledge viewer. Standalone users get no scripted path, and the no-install read-only viewer (pan knowledge open --native, npx @overdeck/okf) is opt-in.",
+      "Proposal": "Per the operator's 2026-12-14 triage comment, add a scripted okf.py open that launches Overdeck's read-only viewer by default, trying pan knowledge open --native (only when the bundle came from .okf.yml), then overdeck-okf on PATH, then npx @overdeck/okf <bundle> (Node.js 22+, skipped with --no-install). The OpenKnowledge editor ok runs only with --viewer ok, on a temporary snapshot without .git that is deleted afterwards. With no viewer available it exits 2 with E_NO_VIEWER and an npx hint. The viewer runs in the foreground until Ctrl-C. SKILL.md, README (new 'Viewing a bundle'), docs/USAGE.md and references/overdeck.md stop saying the GPL viewer is installed by default. Full design: .pan/drafts/OKF-8.md decisions D1-D12.",
+      "NonGoals": "- No okf viz command, viz.html, viz template, Cytoscape or marked (dropped at triage).\n- okf scripts never install @inkeep/open-knowledge, Node.js or any package; only npm's own npx download runs, and --no-install skips it.\n- auto mode never launches ok.\n- No changes to okf.py doctor or tests/snapshots/doctor_*.json.\n- No references/hosts/overdeck.md (OKF-9 creates the hosts files).\n- No changes to Overdeck (pan knowledge open, @overdeck/okf).\n- No viewer reuse, lock files, daemonizing or health polling; one foreground process per run.\n- No fall-through to the next tier after a launched viewer fails.\n- No edits to the untracked .claude/skills/okf/ copy."
+    },
+    "autoDecisions": [
+      {
+        "summary": "Follow the 2026-12-14 triage comment: drop okf viz and use the order pan knowledge open -> npx @overdeck/okf -> ok (with consent).",
+        "rationale": "It is the operator's later, explicit scoping decision on the issue and supersedes the issue body and redesign §6; it is a re-scope, not a contradiction."
+      },
+      {
+        "summary": "The pan tier runs 'pan knowledge open --native', never plain 'pan knowledge open'.",
+        "rationale": "Plain pan knowledge open prompts to install the GPL viewer; the triage requires that the GPL viewer is no longer installed by default."
+      },
+      {
+        "summary": "ok is used only with --viewer ok; auto stops after pan, overdeck-okf and npx.",
+        "rationale": "The literal reading of 'ok (with consent)': the flag is the consent, and ok is an editor whose edits on the snapshot are discarded."
+      },
+      {
+        "summary": "The pan tier is used only when the bundle was resolved from .okf.yml; pan runs with cwd = the pointer's directory.",
+        "rationale": "pan knowledge open takes no path and resolves its own bundle, so with --bundle or OKF_BUNDLE okf cannot make it open the same bundle."
+      },
+      {
+        "summary": "Viewers run in the foreground with inherited stdio; a failing viewer does not fall through to the next tier.",
+        "rationale": "All three native launchers block until Ctrl-C; a failure may come after long use, so retrying another viewer would surprise the user."
+      },
+      {
+        "summary": "--no-install skips the npx tier; okf never installs anything itself.",
+        "rationale": "npx may download @overdeck/okf; pan and overdeck-okf install nothing, and ok installs stay a user decision in SKILL.md prose."
+      },
+      {
+        "summary": "Keep viewer notes in references/overdeck.md instead of creating references/hosts/overdeck.md.",
+        "rationale": "OKF-9 creates references/hosts/{claude-code,codex,pi,overdeck}.md; references/overdeck.md has a pinned Write Boundary section."
+      },
+      {
+        "summary": "Remove the --native slash-command flag; keep the pinned strings 'pan knowledge open --native' and 'npx @overdeck/okf <bundle path>' in SKILL.md.",
+        "rationale": "The native viewer is now the default, so the flag no longer selects anything."
+      },
+      {
+        "summary": "Leave okf.py doctor unchanged.",
+        "rationale": "Adding node/npx probes rewrites four doctor snapshots; open --dry-run already states which viewer would run."
+      }
+    ],
+    "metadata": {
+      "sizeJustification": "One command (okf.py open) with its two helper modules, its tests and the four doc files that describe it: 16 files. The 13 'subsystems' are directory buckets (scripts/okf, scripts/okf/commands, tests, docs, references, repo-root SKILL.md/README.md) that every okf command touches together; the contract tests (test_cli_docs, test_docs_contract, test_readme_command_table_matches_skill) require the command, its error codes, docs/CLI.md and the SKILL/README rows to change together, so a sibling-issue split would ship a red suite or an undocumented command.",
+      "canonicalFilename": "2026-12-14-OKF-8-standalone-viewer-okf-open-without-overdeck-ok-with-consent-or-static-okf-viz.xbrief.json",
+      "promotionIntent": "automatic"
+    },
+    "items": [
+      {
+        "id": "viewer-core",
+        "title": "Add scripts/okf/viewer.py: pure viewer-tier planning for okf.py open",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T23:14:01Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-8",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "foundationFor": [
+            "open-command",
+            "open-e2e"
+          ],
+          "files_scope": [
+            "scripts/okf/viewer.py",
+            "tests/test_viewer.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_viewer.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_viewer.py passes",
+            "compileall under Python 3.10 exits 0"
+          ],
+          "traces": [
+            "FR-2",
+            "FR-3",
+            "FR-4",
+            "FR-6",
+            "NFR-1",
+            "NFR-2"
+          ]
+        },
+        "narrative": {
+          "Action": "Implement PRD WI-1 (.pan/drafts/OKF-8.md) exactly: new module scripts/okf/viewer.py with Launch and NoViewer frozen dataclasses, plan_viewer(resolution, probes, *, viewer, no_install, no_browser, port), ok_init_argv, ok_start_argv, launch_line and no_viewer_lines, following decisions D4 (tier order pan -> overdeck-okf -> npx, eligibility rules and reason strings, argv and cwd), D6 (ok argv), D7 (launch line) and D9 (no-viewer lines). plan_viewer only calls probes.which and probes.run (pan knowledge open --help with cwd = pointer parent, node --version); it never opens sockets, writes files or launches viewers. Check pan eligibility in the order which -> resolution.source == 'okf.yml' -> help probe. auto mode never returns tier ok. Add tests/test_viewer.py with a FakeProbes class and the ten named tests in WI-1 (including test_no_flags_when_not_requested). Append --no-open/--no-browser only when no_browser is True and --port only when port is not None. Never write a line matching 'from pan', 'import pan', 'from overdeck' or 'import overdeck' anywhere in the file, comments and docstrings included (tests/test_imports.py rejects it; PRD H6)."
+        },
+        "items": [
+          {
+            "id": "viewer-core.ac1",
+            "title": "Given a Resolution with source 'okf.yml', pan on PATH and help output containing --native, plan_viewer returns tier 'pan' with argv [pan, 'knowledge', 'open', '--native', '--no-browser', '--port', '4700'] and cwd equal to the pointer's parent (test_pan_tier_from_pointer)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "viewer-core.ac2",
+            "title": "Given source 'flag' with pan and npx present and node v22.1.0, plan_viewer returns tier 'npx' with argv [npx, '@overdeck/okf', <bundle>, ...] and the fake probes record no pan help call (test_pan_skipped_for_flag_bundle)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "viewer-core.ac3",
+            "title": "Given node v20.11.0, or no_install=True, plan_viewer returns NoViewer whose reasons include 'node: v20.11.0 is older than 22' or 'npx: skipped (--no-install)' respectively",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "viewer-core.ac4",
+            "title": "Given only ok on PATH and viewer='auto', plan_viewer returns NoViewer with ok_available True; with viewer='ok' it returns Launch('ok', (ok_path,), None) (test_auto_never_picks_ok, test_viewer_ok)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "viewer-core.ac5",
+            "title": "ok_init_argv and ok_start_argv return exactly the D6 lists with '--open' only when open_browser is True, and with no_browser=False and port=None the pan, overdeck-okf and npx argv contain none of '--no-browser', '--no-open' or '--port' (test_ok_argv_shapes, test_no_flags_when_not_requested)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "snapshot",
+        "title": "Add scripts/okf/snapshot.py: disposable bundle copy for the ok viewer",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T23:14:01Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-8",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "files_scope": [
+            "scripts/okf/snapshot.py",
+            "tests/test_snapshot.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_snapshot.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_snapshot.py passes",
+            "compileall under Python 3.10 exits 0"
+          ],
+          "traces": [
+            "FR-5",
+            "NFR-1",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "Implement PRD WI-2 and decision D8: new module scripts/okf/snapshot.py with SKIPPED = frozenset({'.git', '.ok', '.okf-index'}), make_snapshot(bundle, git) copying into Path(tempfile.mkdtemp(prefix='okf-open-')) / 'bundle' with shutil.copytree(symlinks=False) and an ignore callable that drops SKIPPED names at every level, then running [git, 'init', '--quiet', dest] (check=False, captured) when git is not None; remove_snapshot(snapshot) runs shutil.rmtree(snapshot.parent, ignore_errors=True). Never write inside the source bundle. Add tests/test_snapshot.py with the four named tests in WI-2."
+        },
+        "items": [
+          {
+            "id": "snapshot.ac1",
+            "title": "Given a copy of tests/fixtures/v02_full with added .git/MARKER, .ok/x, .okf-index/i and llm/.git/MARKER, make_snapshot produces a copy that contains llm/lifecycle.md, .okf/VERSION and .github/notes.md and none of the four added paths",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "snapshot.ac2",
+            "title": "After make_snapshot then remove_snapshot, the source bundle's os.stat().st_mtime_ns and sorted file list are unchanged",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "snapshot.ac3",
+            "title": "When git is available, the snapshot has a .git directory that contains no MARKER file; remove_snapshot deletes the snapshot's parent directory",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "open-command",
+        "title": "Add the okf.py open command with its E_NO_VIEWER/E_VIEWER_FAILED codes and CLI reference",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T23:14:01Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-8",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "foundationFor": [
+            "open-e2e",
+            "skill-readme-open"
+          ],
+          "files_scope": [
+            "scripts/okf/commands/open.py",
+            "scripts/okf/findings.py",
+            "references/conformance.md",
+            "tests/test_docs_contract.py",
+            "tests/test_cli_docs.py",
+            "docs/CLI.md",
+            "tests/test_open_command.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_open_command.py tests/test_cli_docs.py tests/test_docs_contract.py tests/test_cli.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_open_command.py, tests/test_cli_docs.py, tests/test_docs_contract.py and tests/test_cli.py pass",
+            "docs/CLI.md contains a '## `open`' section"
+          ],
+          "traces": [
+            "FR-1",
+            "FR-7",
+            "FR-8",
+            "NFR-4"
+          ]
+        },
+        "narrative": {
+          "Action": "Implement PRD WI-3: new scripts/okf/commands/open.py (NAME 'open', HELP and DESCRIPTION exactly as in the PRD, flags --viewer {auto,ok}, --no-install, --no-browser, --dry-run, --port with a 0..65535 int parser). run() resolves with okf.cli.resolve_or_report, plans with okf.viewer.plan_viewer and SystemProbes, prints the D7 launch line (flushed) and runs the viewer in the foreground with subprocess.run(argv, cwd=cwd, check=False) per D5 (0/130/-2 and KeyboardInterrupt -> exit 0; other codes -> E_VIEWER_FAILED exit 2, no fall-through to another tier). For tier ok, follow D6 steps (a)-(f) using okf.snapshot, with --dry-run returning before the snapshot. NoViewer -> command_error('E_NO_VIEWER', bundle, 'no viewer is available') plus no_viewer_lines on stderr, exit 2. In the same commit: add E_NO_VIEWER and E_VIEWER_FAILED to okf.findings.COMMAND_CODES and the references/conformance.md Command errors table; add scripts/okf/viewer.py and scripts/okf/commands/open.py to CODE_SOURCES in tests/test_docs_contract.py; add 'open' to the list in tests/test_cli_docs.py; regenerate docs/CLI.md with PYTHONPATH=scripts python3 -m okf.clidoc > docs/CLI.md. Add tests/test_open_command.py with the six named tests, including test_ok_tier_runs_init_then_start_on_snapshot, (monkeypatch okf.commands.open.SystemProbes and okf.commands.open.subprocess.run). Before launching, install a SIGTERM handler that raises KeyboardInterrupt (PRD D5) so a background okf.py open stops its viewer and removes an ok snapshot. Never write a line matching 'from pan' or 'import pan' in commands/open.py (PRD H6)."
+        },
+        "items": [
+          {
+            "id": "open-command.ac1",
+            "title": "Given the npx tier, okf.py open --dry-run --no-browser prints exactly 'okf open: npx: <npx path> @overdeck/okf <bundle> --no-open' on stdout, never calls subprocess.run, and exits 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "open-command.ac2",
+            "title": "Given a viewer return code of 0, 130 or -2, or a KeyboardInterrupt while it runs, okf.py open exits 0; given return code 3 it prints 'ERROR E_VIEWER_FAILED <bundle>: npx exited with code 3' on stderr, exits 2, and subprocess.run was called exactly once",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "open-command.ac3",
+            "title": "Given --viewer ok --no-browser, subprocess.run receives the D6 'ok init' argv then the 'ok start' argv, both with --cwd set to a directory other than the bundle, stdout contains 'Viewer: http://127.0.0.1:', and the snapshot directory no longer exists after run returns (test_ok_tier_runs_init_then_start_on_snapshot)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "open-command.ac4",
+            "title": "references/conformance.md and okf.findings.COMMAND_CODES both list E_NO_VIEWER and E_VIEWER_FAILED, and test_conformance_doc_lists_exactly_emitted_codes passes with viewer.py and commands/open.py in CODE_SOURCES",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "open-command.ac5",
+            "title": "docs/CLI.md equals the clidoc output and has a '## `open`' section, and test_every_command_has_a_section passes with 'open' in its list",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "open-e2e",
+        "title": "Add subprocess tests with stub pan/npx/node/ok binaries for okf.py open",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T23:14:01Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "test",
+          "issueLabel": "okf-8",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "files_scope": [
+            "tests/test_open_e2e.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_open_e2e.py"
+          ],
+          "expected_outputs": [
+            "tests/test_open_e2e.py passes"
+          ],
+          "traces": [
+            "FR-3",
+            "FR-5",
+            "FR-6",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "Implement PRD WI-4: new tests/test_open_e2e.py running [sys.executable, scripts/okf.py, 'open', ...] with PATH set to a stub directory only (pattern of tests/test_doctor.py _stub/stub_env). Stubs append JSON {argv, cwd} lines to $OKF_STUB_LOG and exit $OKF_STUB_EXIT (default 0); the pan stub prints --native for a --help call; the node stub prints $OKF_STUB_NODE (default v22.1.0); the ok stub records whether <--cwd>/.git/MARKER exists and writes edited.md into its --cwd on start. Write the six named tests in WI-4, including test_sigterm_stops_viewer_and_removes_snapshot (POSIX only; bounded polling of the stub log every 0.05 s for at most 5 s, then SIGTERM, then wait(timeout=10)). Never put a real pan, npx, node, ok or git on the test PATH."
+        },
+        "items": [
+          {
+            "id": "open-e2e.ac1",
+            "title": "Given a project with .git/ and .okf.yml (bundle: kb), okf.py open --no-browser run from the project logs a pan call 'knowledge open --native --no-browser' with cwd equal to the project, and with --bundle kb the pan stub is never called and the npx stub receives '@overdeck/okf <absolute kb path> --no-open'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "open-e2e.ac2",
+            "title": "Given a PATH with no pan, overdeck-okf or ok and --no-install, okf.py open exits 2 and stderr contains 'ERROR E_NO_VIEWER', the absolute bundle path and 'npx @overdeck/okf'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "open-e2e.ac3",
+            "title": "Given --viewer ok --no-browser and a bundle with .git/MARKER, the ok stub is called for init then start with --cwd different from the bundle, sees no .git/MARKER, and afterwards the bundle has no edited.md and no .ok/, its st_mtime_ns and file list are unchanged, and the snapshot directory no longer exists",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "open-e2e.ac4",
+            "title": "Given a running --viewer ok whose ok stub sleeps, sending SIGTERM to okf.py open makes it exit 0, the stub process no longer exists, and the snapshot directory is removed",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "open-e2e.ac5",
+            "title": "Given only an ok stub on PATH and no --viewer flag, okf.py open exits 2, the ok stub is never called, and stderr contains 'okf.py open --viewer ok'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "skill-readme-open",
+        "title": "Rewrite the /okf open row and section in SKILL.md and README, and add README 'Viewing a bundle'",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T23:14:01Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-8",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "files_scope": [
+            "SKILL.md",
+            "README.md",
+            "tests/test_docs_contract.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py",
+            "! grep -qi 'progressively installs' SKILL.md README.md docs/USAGE.md"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py passes, including test_readme_command_table_matches_skill and test_no_doc_installs_the_gpl_viewer_by_default",
+            "the grep command exits 0"
+          ],
+          "traces": [
+            "FR-9"
+          ]
+        },
+        "narrative": {
+          "Action": "Implement PRD WI-5 verbatim: replace the SKILL.md command-table row (line 32) and the '## `/okf open ...`' section (lines 144-154) with the PRD text; change the README.md row (line 83) to the same command cell; add the okf.py open line to the README CLI block after the embed --init line; add the '## Viewing a bundle' section immediately before '## Publishing a bundle'. In tests/test_docs_contract.py add 'open' to COMMANDS, add the three new CHECKS rows, keep the two pinned rows for 'pan knowledge open --native' and 'npx @overdeck/okf <bundle path>', and add test_no_doc_installs_the_gpl_viewer_by_default asserting 'progressively installs' is absent from the lower-cased text of SKILL.md, README.md and docs/USAGE.md (USAGE.md is rewritten by usage-overdeck-open, which lands first). Leave the SKILL.md frontmatter unchanged."
+        },
+        "items": [
+          {
+            "id": "skill-readme-open.ac1",
+            "title": "SKILL.md has the heading '## `/okf open [--viewer ok] [--no-install] [--no-browser]`', names 'scripts/okf.py open', 'pan knowledge open --native' and 'npx @overdeck/okf <bundle path>', and test_no_doc_installs_the_gpl_viewer_by_default passes with a case-insensitive check over SKILL.md, README.md and docs/USAGE.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-readme-open.ac2",
+            "title": "README.md has a '## Viewing a bundle' section placed before '## Publishing a bundle' that names 'npx @overdeck/okf' and '--viewer ok', and its /okf open command cell equals SKILL.md's (test_readme_command_table_matches_skill passes)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-readme-open.ac3",
+            "title": "SKILL.md contains the instruction to ask the user before running 'npm install -g @inkeep/open-knowledge', and the instruction to start okf.py open as a background process with --no-browser and report the URL it prints",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-readme-open.ac4",
+            "title": "SKILL.md tells agents that when E_NO_VIEWER output names 'okf.py open --viewer ok', they ask the user and on yes rerun with --viewer ok, and that Ctrl-C or SIGTERM stops the viewer",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "usage-overdeck-open",
+        "title": "Update docs/USAGE.md open section and references/overdeck.md viewer sections",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T23:14:01Z",
+        "metadata": {
+          "difficulty": "trivial",
+          "kind": "docs",
+          "issueLabel": "okf-8",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "files_scope": [
+            "docs/USAGE.md",
+            "references/overdeck.md"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py",
+            "! grep -qi 'progressively installs' docs/USAGE.md"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py passes",
+            "the grep command exits 0"
+          ],
+          "traces": [
+            "FR-9"
+          ]
+        },
+        "narrative": {
+          "Action": "Implement PRD WI-6: rewrite docs/USAGE.md lines 33-49 (heading, one sentence, four examples, bullets as listed in the PRD; no --native flag and no 'progressively installs'); in references/overdeck.md prepend the given sentence to '## OpenKnowledge Viewer Runtime' and add the given sentence to '## Standalone Viewer'. Leave every other section of references/overdeck.md, including '## Write Boundary', unchanged."
+        },
+        "items": [
+          {
+            "id": "usage-overdeck-open.ac1",
+            "title": "docs/USAGE.md has the heading '## `/okf open [--viewer ok] [--no-install] [--no-browser]`', shows '/okf open --viewer ok' as an example, and contains no 'progressively installs'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "usage-overdeck-open.ac2",
+            "title": "references/overdeck.md contains 'uses this viewer by default' under '## Standalone Viewer', states that '/okf open' runs 'pan knowledge open --native' under '## OpenKnowledge Viewer Runtime', and still has '## Write Boundary'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "viewer-core",
+        "to": "open-command",
+        "type": "blocks"
+      },
+      {
+        "from": "snapshot",
+        "to": "open-command",
+        "type": "blocks"
+      },
+      {
+        "from": "open-command",
+        "to": "open-e2e",
+        "type": "blocks"
+      },
+      {
+        "from": "open-command",
+        "to": "skill-readme-open",
+        "type": "blocks"
+      },
+      {
+        "from": "open-command",
+        "to": "usage-overdeck-open",
+        "type": "informs"
+      },
+      {
+        "from": "usage-overdeck-open",
+        "to": "skill-readme-open",
+        "type": "blocks"
+      }
+    ]
+  },
+  "status": "proposed"
+}

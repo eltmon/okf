@@ -26,6 +26,7 @@ COMMAND_CODES: dict[str, str] = {
     "E_NOW_INVALID": "OKF_NOW is not an ISO 8601 instant",
     "E_SYNC_FAILED": "okf.py sync was run without --plan",
     "E_VERIFY_FAILED": "okf.py verify cannot resolve a concept or write its frontmatter",
+    "E_COMMIT_FAILED": "okf.py commit cannot make the commit, branch or pull request",
 }
 
 

@@ -30,6 +30,16 @@ Each glob is matched with Python's `fnmatch.fnmatchcase` against the file's bund
 
 Symlinked directories are not followed. A file that does not parse is reported and skipped; it never stops a command.
 
+## `commit`
+
+Make one commit of the bundle directory only, with subject 'okf <op>: <summary>' and an 'Okf-Op: <op>' trailer. Every write playbook ends with it, and no other okf command commits. .okf/config.yml write_mode picks where the commit goes: direct (the default) commits on the current branch and never pushes, but refuses first when GitHub reports that branch as the protected default branch; branch commits on a new branch okf/<op>-<date> and switches back; pr does the same, pushes the branch and opens a pull request with gh. It refuses outside a git work tree, on a detached HEAD, and while okf.py validate reports errors. Nothing to commit prints 'ok - nothing to commit'. Exit 0 on success, 2 on any error.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `<op>` | yes | - | the write op: ingest, author, study, sync, retro, convert or verify |
+| `<summary>` | yes | - | one line, at most 200 characters, for the commit subject |
+
 ## `context`
 
 Print the evidence header, how to search with okf.py extract, the concepts that are not Sources, drafts or deprecated (one line each with its trust tier, in ID order) and the 5 newest log.md entries. The whole output stays within --budget estimated tokens when the budget covers the header. Files that do not parse are left out silently.

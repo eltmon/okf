@@ -14,6 +14,9 @@ from okf.lint import DEFAULT_GATE, DEFAULT_OVERSIZED_TOKENS, LintSettings, lint_
 
 A = "---\ntype: Note\ndescription: A.\n---\n# A\n\nSee [B](/b.md).\n"
 B = "---\ntype: Note\ndescription: B.\n---\n# B\n\nSee [A](/a.md).\n"
+INDEX_FRESH = "# Index\n\n<!-- OKF:INDEX:BEGIN -->\n* [a](a.md) - A.\n* [b](b.md) - B.\n<!-- OKF:INDEX:END -->\n"
+INBOUND = 'okf_inbound_version: "0.1"\ndocuments:\n  - title: Roadmap deck\n    cites:\n      - {cite}\n'
+DUPLICATE_IDS = "---\ntype: Note\ndescription: X.\n---\n# X\n\n## Two layers {#two-layers}\n\n## Again {#two-layers}\n"
 BROKEN = "---\ntype: Note\ndescription: A.\n---\n# A\n\nSee [missing](/missing.md).\n"
 
 # code -> (positive files: the code is reported, negative files: the code is absent)
@@ -25,6 +28,26 @@ CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "L_LINK_TARGET_MISSING": (
         {"a.md": BROKEN},
         {"a.md": A, "b.md": B},
+    ),
+    "L_INDEX_STALE": (
+        {"a.md": A, "b.md": B, "index.md": INDEX_FRESH.replace(" - B.", " - old text")},
+        {"a.md": A, "b.md": B, "index.md": INDEX_FRESH},
+    ),
+    "L_SECTION_ID_DUPLICATE": (
+        {"a.md": A, "b.md": B, "x.md": DUPLICATE_IDS},
+        {"a.md": A, "b.md": B},
+    ),
+    "L_SECTION_ID_INVALID": (
+        {"a.md": A.replace("# A\n", "# A\n\n## Bad {#Bad_ID}\n")},
+        {"a.md": A.replace("# A\n", "# A\n\n## Good {#good}\n"), "b.md": B},
+    ),
+    "L_INBOUND_INVALID": (
+        {"a.md": A, "b.md": B, "references/inbound.yaml": INBOUND.format(cite="a").replace('"0.1"', "1")},
+        {"a.md": A, "b.md": B, "references/inbound.yaml": INBOUND.format(cite="a")},
+    ),
+    "L_INBOUND_UNRESOLVED": (
+        {"a.md": A, "b.md": B, "references/inbound.yaml": INBOUND.format(cite="gone")},
+        {"a.md": A, "b.md": B, "references/inbound.yaml": INBOUND.format(cite="a")},
     ),
 }
 
@@ -208,3 +231,58 @@ def test_missing_bundle(tmp_path, scripts_dir):
     result = _okf(scripts_dir, "lint", missing)
     assert result.returncode == 2
     assert result.stderr == f"ERROR E_BUNDLE_MISSING {missing}: bundle directory not found\n"
+
+
+def test_fresh_reindex_is_not_stale_until_a_description_changes(tmp_path, scripts_dir):
+    bundle = _bundle(tmp_path, {"a.md": A, "b.md": B, "sub/c.md": "---\ntype: Note\ndescription: C.\n---\n[a](/a.md)\n"})
+    reindex = _okf(scripts_dir, "reindex", bundle)
+    assert reindex.returncode == 0, reindex.stderr
+    assert "L_INDEX_STALE" not in _okf(scripts_dir, "lint", bundle).stdout
+    _write(bundle, {"sub/c.md": "---\ntype: Note\ndescription: Changed.\n---\n[a](/a.md)\n"})
+    stale = [line for line in _okf(scripts_dir, "lint", bundle).stdout.splitlines() if "L_INDEX_STALE" in line]
+    assert stale == ["LINT L_INDEX_STALE sub/index.md: marker-delimited index section is stale; run okf.py reindex"]
+
+
+def test_index_without_markers_is_never_stale(tmp_path, scripts_dir):
+    bundle = _bundle(tmp_path, {"a.md": A, "b.md": B, "index.md": "# Index\n\n* [Something else](a.md)\n"})
+    assert "L_INDEX_STALE" not in _okf(scripts_dir, "lint", bundle).stdout
+
+
+def test_duplicate_section_id_message(tmp_path, scripts_dir):
+    bundle = _bundle(tmp_path, {"x.md": DUPLICATE_IDS})
+    result = _okf(scripts_dir, "lint", bundle)
+    assert "LINT L_SECTION_ID_DUPLICATE x.md: section ID two-layers is used by 2 headings" in result.stdout.splitlines()
+
+
+def test_invalid_section_id_message(tmp_path):
+    bundle = _bundle(tmp_path, {"x.md": "---\ntype: Note\ndescription: X.\n---\n# X\n\n## Empty {#}\n"})
+    messages = [f.message for f in lint_bundle(bundle, LintSettings()).findings if f.code == "L_SECTION_ID_INVALID"]
+    assert messages == [
+        'heading "Empty {#}" has invalid section ID ""; use a lowercase letter, '
+        "then lowercase letters, digits or hyphens, and do not start with fn- or fnref-"
+    ]
+
+
+def test_inbound_unresolved_message(tmp_path):
+    bundle = _bundle(tmp_path, {"references/inbound.yaml": INBOUND.format(cite="gone")})
+    lines = [f.line() for f in lint_bundle(bundle, LintSettings()).findings]
+    assert lines == [
+        'LINT L_INBOUND_UNRESOLVED references/inbound.yaml: "Roadmap deck" cites gone, '
+        "which does not resolve: concept gone does not exist"
+    ]
+
+
+def test_unresolved_inbound_fails_default_gate(tmp_path, scripts_dir):
+    bundle = _bundle(tmp_path, {"a.md": A, "b.md": B, "references/inbound.yaml": INBOUND.format(cite="gone")})
+    result = _okf(scripts_dir, "lint", bundle, "--gate")
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert result.stdout.splitlines()[-1] == "gate - 1 finding(s) have gated codes: L_INBOUND_UNRESOLVED"
+    _write(bundle, {".okf/config.yml": "lint: {gate: []}\n"})
+    assert _okf(scripts_dir, "lint", bundle, "--gate").returncode == 0
+
+
+def test_gate_accepts_only_registered_codes(tmp_path):
+    for code in sorted(okf_lint.CODES):
+        bundle = _bundle(tmp_path, {".okf/config.yml": f"lint: {{gate: [{code}]}}\n"})
+        assert load_lint_settings(bundle) == (LintSettings(gate=frozenset({code})), [])
+    assert DEFAULT_GATE <= set(okf_lint.CODES)

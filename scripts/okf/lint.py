@@ -23,11 +23,18 @@ from okf.config import CONFIG_PATH, load_config
 from okf.findings import LINT, Finding, sort_findings
 from okf.links import markdown_links, resolve_concept_link
 from okf.model import ConceptDocument
-from okf.walk import walk_bundle
+from okf.reindex import BEGIN, END, listing_for_directory
+from okf.sections import INBOUND_FILE, body_sections, load_inbound, resolve_address
+from okf.walk import BundleWalk, walk_bundle
 
 CODES: dict[str, str] = {
     "L_DESCRIPTION_MISSING": "a concept has no description",
     "L_LINK_TARGET_MISSING": "a concept links to a concept that does not exist yet",
+    "L_INDEX_STALE": "an index.md marker section differs from what okf.py reindex would write",
+    "L_SECTION_ID_DUPLICATE": "two headings in a concept use the same section ID",
+    "L_SECTION_ID_INVALID": "a heading's {#…} block does not match the section ID grammar",
+    "L_INBOUND_INVALID": "references/inbound.yaml does not match its schema",
+    "L_INBOUND_UNRESOLVED": "an address in references/inbound.yaml does not resolve",
 }
 DEFAULT_GATE = frozenset({"L_INBOUND_INVALID", "L_INBOUND_UNRESOLVED", "L_SECTION_ID_DUPLICATE", "L_SECTION_ID_INVALID"})
 DEFAULT_OVERSIZED_TOKENS = 4000
@@ -46,16 +53,11 @@ class LintResult:
     skipped: int = 0  # walked files that do not parse (okf.py validate reports them)
 
 
-def _known_codes() -> frozenset[str]:
-    return frozenset(CODES) | DEFAULT_GATE
-
-
 def _parse_gate(raw: Any, errors: list[str]) -> frozenset[str] | None:
     if not isinstance(raw, list) or not all(isinstance(item, str) for item in raw):
         errors.append("lint.gate must be a list of lint codes")
         return None
-    known = _known_codes()
-    unknown = [code for code in dict.fromkeys(raw) if code not in known]
+    unknown = [code for code in dict.fromkeys(raw) if code not in CODES]
     errors.extend(f"lint.gate has unknown code {code}" for code in unknown)
     return None if unknown else frozenset(raw)
 
@@ -118,6 +120,73 @@ def _check_link_targets(concept: ConceptDocument, relative: str, root: Path) -> 
     ]
 
 
+def _check_section_ids(concept: ConceptDocument, relative: str) -> list[Finding]:
+    findings: list[Finding] = []
+    sections = body_sections(concept.body)
+    id_counts: dict[str, int] = {}
+    for section in sections:
+        if section.section_id is not None:
+            id_counts[section.section_id] = id_counts.get(section.section_id, 0) + 1
+    for section_id, count in id_counts.items():
+        if count > 1:
+            findings.append(
+                Finding(LINT, "L_SECTION_ID_DUPLICATE", relative, f"section ID {section_id} is used by {count} headings")
+            )
+    for section in sections:
+        if section.invalid_id is not None:
+            findings.append(
+                Finding(
+                    LINT,
+                    "L_SECTION_ID_INVALID",
+                    relative,
+                    f'heading "{section.text}" has invalid section ID "{section.invalid_id}"; use a lowercase letter, '
+                    "then lowercase letters, digits or hyphens, and do not start with fn- or fnref-",
+                )
+            )
+    return findings
+
+
+def _check_index_stale(walk: BundleWalk) -> list[Finding]:
+    """D16: only an existing index.md holding both markers is checked."""
+    findings: list[Finding] = []
+    for path in walk.index_files:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue  # okf.py validate reports files it cannot read
+        if BEGIN not in text or END not in text:
+            continue
+        current = text.split(BEGIN, 1)[1].split(END, 1)[0]
+        if current != "\n" + listing_for_directory(walk.root, path.parent, walk):
+            findings.append(
+                Finding(
+                    LINT,
+                    "L_INDEX_STALE",
+                    _relative(walk.root, path),
+                    "marker-delimited index section is stale; run okf.py reindex",
+                )
+            )
+    return findings
+
+
+def _check_inbound(root: Path) -> list[Finding]:
+    documents, errors = load_inbound(root)
+    findings = [Finding(LINT, "L_INBOUND_INVALID", INBOUND_FILE, error) for error in errors]
+    for document in documents:
+        for address in document.cites:
+            resolution = resolve_address(root, address)
+            if resolution.status != "ok":
+                findings.append(
+                    Finding(
+                        LINT,
+                        "L_INBOUND_UNRESOLVED",
+                        INBOUND_FILE,
+                        f'"{document.title}" cites {address}, which does not resolve: {resolution.reason}',
+                    )
+                )
+    return findings
+
+
 def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
     """Walk the bundle once and return its sorted lint findings."""
     walk = walk_bundle(bundle_root, ignore_globs=settings.ignore)
@@ -126,4 +195,7 @@ def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
         relative = _relative(walk.root, concept.path)
         findings += _check_description(concept, relative)
         findings += _check_link_targets(concept, relative, walk.root)
+        findings += _check_section_ids(concept, relative)
+    findings += _check_index_stale(walk)
+    findings += _check_inbound(walk.root)
     return LintResult(findings=sort_findings(findings), skipped=len(walk.errors))

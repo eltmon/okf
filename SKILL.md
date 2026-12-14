@@ -29,7 +29,7 @@ The bundle is the source of truth. Keep changes small and cited. Agents write dr
 | `/okf upgrade-bundle` | Refresh a bundle's vendored okf scripts and `.okf/VERSION`. | `references/workflow.md` |
 | `/okf source add <url\|file\|->` | Capture a source verbatim into `references/` with its outcome (`okf.py source add`). | `templates/source.md`, `references/ops/ingest.md` |
 | `/okf ingest <source…> [--batch]` | Capture sources, then compile the wiki pages they touch (Karpathy ingest). | `references/ops/ingest.md` |
-| `/okf open [--native] [--no-install] [--no-browser]` | Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`. | `references/overdeck.md` |
+| `/okf open [--viewer ok] [--no-install] [--no-browser]` | Open the bundle in a local viewer (`okf.py open`): Overdeck's read-only viewer by default, the OpenKnowledge editor only with `--viewer ok`. | `references/overdeck.md` |
 | `/okf author "<topic>"` | Write or refresh one focused concept. | `references/ops/author.md`, `templates/concept.md`, `references/taxonomy.md`, `references/model-bridges.md` |
 | `/okf convert <path>` | Convert existing docs into OKF concepts without deleting originals. | `references/conversion.md` |
 | `/okf sync [--topic "<focus>"]` | Rewrite the concepts whose cited code or sources changed (`okf.py sync --plan`). | `references/ops/sync.md`, `references/workflow.md`, `references/model-bridges.md` |
@@ -141,17 +141,16 @@ Follow `references/ops/ingest.md`.
 - When the bundle has a reading path (wiki/toc.md or toc.md), add each concept the ingest creates to it: to .okf/reading-path.yml then okf.py reindex, or as an entry in the toc.
 - Finish with `okf.py reindex`, `okf.py log ingest "<text>"`, `okf.py validate` and `okf.py lint`, then fix the findings on the pages the ingest wrote.
 
-## `/okf open [--native] [--no-install] [--no-browser]`
+## `/okf open [--viewer ok] [--no-install] [--no-browser]`
 
-Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`.
+Open the bundle in a local viewer with `python3 <okf-skill-dir>/scripts/okf.py open`. It runs in the foreground until Ctrl-C: start it as a background process with `--no-browser` and give the user the URL it prints.
 
-- Resolve the bundle from `.okf.yml`; under Overdeck, the canonical resolver also honors the project's `knowledge_repo` setting.
-- When `pan` is available, delegate to `pan knowledge open` and pass through `--no-install` and `--no-browser`.
-- By default, an explicit open request progressively installs the separately licensed GPL-3.0 `@inkeep/open-knowledge` program. `--no-install` requires an existing `ok` binary instead.
-- The viewer is an arm's-length subprocess served over HTTP. Overdeck launches it against a disposable snapshot, reuses healthy lock-reported processes, and never lets viewer edits touch the canonical bundle.
-- Never import, require, or bundle `@inkeep/open-knowledge` into the portable OKF scripts or Overdeck packages.
-- `--native` opens the read-only standalone viewer, which needs no install and no Node.js 24: with pan available, run `pan knowledge open --native` (pass `--no-browser` through); without pan, run `npx @overdeck/okf <bundle path>`, which needs Node.js 22+.
-- Offer `--native` as the no-install option whenever the OpenKnowledge viewer is not installed.
+- The default viewer is Overdeck's read-only viewer. okf tries `pan knowledge open --native` (only when the bundle came from `.okf.yml`), then `overdeck-okf` on PATH, then `npx @overdeck/okf <bundle path>`, which needs Node.js 22+.
+- `--no-install` skips npx, which may download the package. `--dry-run` prints the viewer it would start.
+- `--viewer ok` runs the separately licensed GPL-3.0 OpenKnowledge editor (`ok`) on a temporary copy of the bundle; edits there are discarded. Use it only when the user asks for that editor.
+- Never install `@inkeep/open-knowledge` on your own. When the user asks for the OpenKnowledge editor and `ok` is missing, ask first, then run `npm install -g @inkeep/open-knowledge` (Node.js 24) and `okf.py open --viewer ok`.
+- When `okf.py open` exits with `E_NO_VIEWER`, tell the user what it printed: install Node.js 22 or newer, or install Overdeck. When it also prints `okf.py open --viewer ok`, ask the user whether to open the OpenKnowledge editor on a copy; on yes, rerun with `--viewer ok`.
+- To stop the viewer, press Ctrl-C or end the background process (SIGTERM); okf stops the viewer and deletes the `ok` copy.
 
 ## `/okf author "<topic>"`
 

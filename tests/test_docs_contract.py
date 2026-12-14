@@ -13,7 +13,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-COMMANDS = ["init", "upgrade-bundle", "source add", "ingest", "author", "convert", "sync", "study", "retro", "extract", "context", "eval", "validate", "lint", "review", "verify", "embed", "publish"]
+COMMANDS = ["init", "upgrade-bundle", "source add", "ingest", "author", "convert", "sync", "study", "retro", "extract", "context", "eval", "validate", "lint", "open", "review", "verify", "embed", "publish"]
 
 CHECKS = [
     *[("SKILL.md", f"^## `/okf {command}", f"SKILL.md documents /okf {command}") for command in COMMANDS],
@@ -135,6 +135,10 @@ CHECKS = [
     ("SKILL.md", r"npx @overdeck/okf <bundle path>", "open offers the standalone viewer without Overdeck"),
     ("references/reading-path.md", "OKF:PATH:BEGIN", "reading path reference names the markers"),
     ("references/diagrams.md", r"raw/artifacts/live\.yaml", "diagrams reference names the observation file"),
+    # OKF-8 standalone viewer.
+    ("SKILL.md", r"scripts/okf\.py open", "SKILL.md runs okf.py open"),
+    ("README.md", "^## Viewing a bundle$", "README describes viewing a bundle"),
+    ("README.md", r"npx @overdeck/okf", "README names the npx viewer"),
 ]
 
 COMMAND_ROW = re.compile(r"\| `(/okf [^`]+)` \|")
@@ -161,6 +165,11 @@ def test_readme_command_table_matches_skill():
     )
     mutated = "\n".join(line for line in readme.splitlines() if "`/okf lint`" not in line)
     assert _readme_drifts(skill, mutated), "drift check did not detect a removed /okf lint row"
+
+
+def test_no_doc_installs_the_gpl_viewer_by_default():
+    for relative in ("SKILL.md", "README.md", "docs/USAGE.md"):
+        assert "progressively installs" not in _read(relative).lower(), relative
 
 
 def test_no_doc_names_the_old_redact_module():

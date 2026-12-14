@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-2",
   "created": "2026-12-14T17:13:42.446Z",
-  "updated": "2026-12-14T17:23:44.322Z",
+  "updated": "2026-12-14T17:23:49.155Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -180,6 +180,11 @@
     "lint-base.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T17:23:44.322Z"
+    },
+    "legacy-shims": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-2",
+      "claimedAt": "2026-12-14T17:23:49.155Z"
     }
   }
 }

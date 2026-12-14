@@ -193,6 +193,7 @@ CODE_SOURCES = [
     "scripts/okf/commands/context.py",
     "scripts/okf/sources.py",
     "scripts/okf/commands/source.py",
+    "scripts/okf/commands/sync.py",
 ]
 
 

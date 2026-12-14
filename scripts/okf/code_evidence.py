@@ -4,7 +4,9 @@ A concept cites code with a `sources[]` resource `repo:<path>@<sha>`: a file
 in the paired code repository, pinned to a commit. `resolve_code_repo` finds
 the local checkout from `.okf/config.yml` `code_repo` or `OKF_CODE_REPO`; it
 never clones, fetches or touches the network. `changed_evidence` reports each
-citation whose file changed after its commit as L_EVIDENCE_CHANGED.
+citation whose file changed after its commit as L_EVIDENCE_CHANGED, and
+`sync_candidates` turns those findings and re-captured Sources into the
+`okf.py sync --plan` list (D18).
 
 Probes are any object with `which(name)` and `run(argv, cwd=None)`, such as
 `okf.doctor.SystemProbes`; this module does not import `okf.doctor`, which
@@ -21,7 +23,9 @@ from typing import Mapping, Protocol
 from okf.config import CONFIG_PATH, BundleConfig
 from okf.findings import LINT, Finding
 from okf.index import is_source
+from okf.links import resolve_concept_link
 from okf.model import concept_from_document
+from okf.trust import format_instant, generated_at
 from okf.walk import BundleWalk
 
 REPO_CITATION = re.compile(r"^repo:/?(?P<path>[^@\s]+)@(?P<sha>[0-9a-fA-F]{7,40})$")
@@ -216,3 +220,48 @@ def changed_evidence(walk: BundleWalk, code_repo: CodeRepo, probes: Probes) -> E
         if message is not None:
             findings.append(Finding(LINT, "L_EVIDENCE_CHANGED", citation.concept_path, message))
     return EvidenceResult(findings=tuple(findings), cited=cited, note=None)
+
+
+@dataclass(frozen=True)
+class SyncCandidate:
+    concept_id: str
+    path: str
+    reasons: tuple[str, ...]
+
+
+def sync_candidates(walk: BundleWalk, evidence: EvidenceResult) -> list[SyncCandidate]:
+    """Return the non-Source, non-deprecated concepts to rewrite, sorted by concept ID (D18).
+
+    Reasons are the concept's L_EVIDENCE_CHANGED messages, then one line per cited Source whose
+    `generated.at` is later than the concept's, sorted by Source ID.
+    """
+    documents = {document.concept_id: document for document in walk.concepts}
+    sources = {concept_id for concept_id, document in documents.items() if is_source(document.frontmatter)}
+    evidence_by_path: dict[str, list[str]] = {}
+    for finding in evidence.findings:
+        evidence_by_path.setdefault(finding.path, []).append(finding.message)
+    candidates: list[SyncCandidate] = []
+    for concept_id in sorted(documents):
+        if concept_id in sources:
+            continue
+        document = documents[concept_id]
+        concept = concept_from_document(document, walk.root)
+        if concept.status == "deprecated":
+            continue
+        reasons = list(evidence_by_path.get(concept.path, []))
+        written = generated_at(concept)
+        recaptured: dict[str, str] = {}
+        for ref in concept.sources if written is not None else ():
+            source_id = resolve_concept_link(document.path, ref.resource, walk.root)
+            if source_id not in sources or source_id in recaptured:
+                continue
+            captured = generated_at(concept_from_document(documents[source_id], walk.root))
+            if captured is not None and captured > written:
+                recaptured[source_id] = (
+                    f"source {source_id} re-captured at {format_instant(captured)} "
+                    f"after this concept was generated at {format_instant(written)}"
+                )
+        reasons += [recaptured[source_id] for source_id in sorted(recaptured)]
+        if reasons:
+            candidates.append(SyncCandidate(concept_id=concept_id, path=concept.path, reasons=tuple(reasons)))
+    return candidates

@@ -151,6 +151,16 @@ Regenerate the marker-delimited listing in the root index.md and in every direct
 | `--resource RESOURCE` | no | - | resource string that identifies the source (one input only) |
 | `--json` | no | - | print one JSON list of capture results |
 
+## `sync`
+
+With --plan, list the concepts to rewrite: each concept whose repo:<path>@<sha> evidence changed in the code repo since that commit (the L_EVIDENCE_CHANGED messages), and each concept that cites a Source re-captured after the concept was generated. Sources and deprecated concepts are never candidates. It never writes or commits; the /okf sync playbook (references/ops/sync.md) does the rewrite. Exit 0 with no candidates, 1 with candidates, 2 without --plan, on a config or OKF_NOW error, or when a concept cites repo: evidence and the code repo cannot be reached (the plan is then incomplete, but the Source-based candidates are still listed).
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--plan` | no | - | list the sync candidates and change nothing |
+| `--json` | no | - | print the candidates and the code repo state as JSON |
+
 ## `upgrade-bundle`
 
 Copy okf.py, the okf package and the v0.1 shims validate.py, reindex.py, okf_common.py and diff_lint.py into .okf/scripts, remove package files this okf no longer has, and write .okf/README and .okf/VERSION. Other files are left alone, and index files are not regenerated. It refuses a .okf/VERSION newer than this okf, and changes nothing when run from the bundle's own vendored copy.

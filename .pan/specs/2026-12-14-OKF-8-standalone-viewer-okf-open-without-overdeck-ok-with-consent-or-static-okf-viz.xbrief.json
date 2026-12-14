@@ -4,17 +4,17 @@
     "created": "2026-12-14T23:14:01Z",
     "author": "overdeck/0.0.0",
     "description": "Plan for OKF-8: Standalone viewer: `okf open` without Overdeck (`ok` with consent, or static `okf viz`)",
-    "updated": "2026-12-14T23:21:45.829Z"
+    "updated": "2026-12-14T23:21:59.328Z"
   },
   "plan": {
     "id": "okf-8",
     "title": "Standalone viewer: `okf open` without Overdeck (`ok` with consent, or static `okf viz`)",
-    "status": "proposed",
+    "status": "running",
     "uid": "f3e4bbcd-7f01-45e5-b05e-117c7c4cef19",
     "author": "agent:claude-opus-5-5",
-    "sequence": 2,
+    "sequence": 5,
     "created": "2026-12-14T23:14:01Z",
-    "updated": "2026-12-14T23:21:45.829Z",
+    "updated": "2026-12-14T23:21:59.328Z",
     "references": [
       {
         "uri": "https://github.com/eltmon/okf/issues/8",
@@ -553,5 +553,5 @@
       }
     ]
   },
-  "status": "proposed"
+  "status": "active"
 }

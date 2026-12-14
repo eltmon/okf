@@ -30,23 +30,22 @@ python3 scripts/okf.py reindex --bundle ../acme-knowledge
 - Run it from the okf skill checkout, then reindex and commit the bundle.
 - It refuses a `.okf/VERSION` newer than the skill. `okf.py validate` warns when `.okf/VERSION` is older.
 
-## `/okf open [--native] [--no-install] [--no-browser]`
+## `/okf open [--viewer ok] [--no-install] [--no-browser]`
 
-Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`.
+Open the bundle in a local viewer with `okf.py open`.
 
 ```bash
 /okf open
-/okf open --no-install
 /okf open --no-browser
-/okf open --native
+/okf open --no-install
+/okf open --viewer ok
 ```
 
-- Resolves the bundle from `.okf.yml` (or Overdeck's `knowledge_repo` setting).
-- Delegates to `pan knowledge open` when Overdeck is available.
-- Progressively installs the separate GPL-3.0 `ok` program only after the explicit open request; `--no-install` opts out.
-- `--no-browser` starts or reuses the viewer and prints its URL without launching a browser.
-- `--native` opens the read-only standalone viewer, which needs no install and no Node.js 24: with pan available, run `pan knowledge open --native` (pass `--no-browser` through); without pan, run `npx @overdeck/okf <bundle path>`, which needs Node.js 22+.
-- Offer `--native` as the no-install option whenever the OpenKnowledge viewer is not installed.
+- The default viewer is Overdeck's read-only viewer: `pan knowledge open --native` (only when the bundle came from `.okf.yml`), then `overdeck-okf` on PATH, then `npx @overdeck/okf <bundle path>` (Node.js 22+).
+- `--no-install` skips the `npx` tier, which may download the package.
+- `--no-browser` prints the URL without launching a browser.
+- `--viewer ok` runs the separately licensed GPL-3.0 OpenKnowledge editor (`ok`) on a temporary copy of the bundle; edits there are discarded. Use it only on request.
+- Nothing is installed by `okf.py open` itself.
 
 ## `/okf author "<topic>"`
 

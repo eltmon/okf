@@ -13,6 +13,8 @@ Detection is by command execution, never by Python or TypeScript imports.
 
 ## OpenKnowledge Viewer Runtime
 
+`/okf open` never takes this path by default: it runs `pan knowledge open --native`. The flow below applies when an operator runs `pan knowledge open` without `--native`.
+
 `pan knowledge open` and the dashboard Knowledge page use an assisted Node.js 24 resolution flow for the OpenKnowledge viewer. Overdeck first reuses a working `ok`, then checks `OVERDECK_OPEN_KNOWLEDGE_NODE`, then searches installed runtimes under nvm, fnm, Volta, mise, and asdf. If a download is required, the operator sees the exact setup steps and must consent before they run; shell profiles and the ambient/default Node.js version remain unchanged. A fresh nvm bootstrap suppresses profile edits and restores or removes the `default` alias to match its pre-setup state.
 
 Set `OVERDECK_OPEN_KNOWLEDGE_NODE=/absolute/path/to/node` to pin the viewer to a specific Node.js 24+ binary. Overdeck rejects relative overrides and resolves the absolute path before writing the shim, so the override affects only the separate `ok` subprocess and cannot drift with `PATH`.
@@ -20,6 +22,8 @@ Set `OVERDECK_OPEN_KNOWLEDGE_NODE=/absolute/path/to/node` to pin the viewer to a
 ## Standalone Viewer
 
 `pan knowledge open --native` serves the bundle read-only on port 4650 (or a free port; `--port <n>` sets it) until Ctrl-C. Outside Overdeck, `npx @overdeck/okf <bundle path>` runs the same viewer (bin `overdeck-okf`, Node.js 22+). It never writes to the bundle.
+
+`okf.py open` uses this viewer by default: `pan knowledge open --native` when the bundle comes from `.okf.yml` (pan resolves its own bundle and takes no path), otherwise `overdeck-okf` or `npx @overdeck/okf <bundle path>`.
 
 ## Optional OpenKnowledge MCP Registration
 

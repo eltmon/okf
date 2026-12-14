@@ -54,6 +54,10 @@ CASES: dict[str, tuple[dict[str, object], dict[str, object]]] = {
         {"a.md": GOOD, "index.md": "* [A](a.md)\n\n# Index\n"},
         {"a.md": GOOD, "index.md": "# Index\n\n* [A](a.md) - a note\n"},
     ),
+    "E_LOG_STRUCTURE": (
+        {"a.md": GOOD, "log.md": "# Directory Update Log\n\n## 29-09-2026\n\n* entry\n"},
+        {"a.md": GOOD, "log.md": "# Directory Update Log\n\n## 2026-09-29\n\n* newer\n\n## 2026-08-06\n* older\n"},
+    ),
 }
 
 
@@ -320,3 +324,59 @@ def test_fixture_and_template_indexes_conform(bundle, tmp_path, scripts_dir):
     result = _okf_validate(scripts_dir, copy)
     index_lines = [line for line in result.stdout.splitlines() if " E_INDEX_" in line]
     assert index_lines == []
+
+
+def _log_findings(tmp_path: Path, text: str) -> list[str]:
+    (tmp_path / "log.md").write_text(text, encoding="utf-8")
+    return [finding.message for finding in validate_bundle(tmp_path) if finding.code == "E_LOG_STRUCTURE"]
+
+
+def test_log_heading_not_yyyy_mm_dd(tmp_path, scripts_dir):
+    (tmp_path / "log.md").write_text("# Log\n\n## 29-09-2026\n* entry\n", encoding="utf-8")
+    result = _okf_validate(scripts_dir, tmp_path)
+    assert result.returncode == 2
+    assert result.stdout == 'ERROR E_LOG_STRUCTURE log.md: date heading "## 29-09-2026" is not YYYY-MM-DD (OKF v0.2 §9)\n'
+
+
+def test_log_heading_with_extra_text_is_not_a_date(tmp_path):
+    assert _log_findings(tmp_path, "## 2026-07-07 extra\n") == [
+        'date heading "## 2026-07-07 extra" is not YYYY-MM-DD (OKF v0.2 §9)'
+    ]
+    assert _log_findings(tmp_path, "##\n") == ['date heading "##" is not YYYY-MM-DD (OKF v0.2 §9)']
+
+
+def test_log_heading_not_a_calendar_date(tmp_path):
+    assert _log_findings(tmp_path, "## 2026-02-30\n") == ['date heading "## 2026-02-30" is not a calendar date']
+
+
+def test_log_dates_out_of_order(tmp_path):
+    assert _log_findings(tmp_path, "## 2026-08-06\n* a\n\n## 2026-09-29\n* b\n") == [
+        "date heading 2026-09-29 comes after 2026-08-06; log.md must be newest first"
+    ]
+
+
+def test_log_equal_dates_h3_and_blank_lines_pass(tmp_path):
+    text = "# Log\n\n## 2026-09-29  \n\n* a\n\n### Notes\n\nprose\n\n## 2026-09-29\n* b\n## 2026-01-01\n"
+    assert _log_findings(tmp_path, text) == []
+
+
+def test_log_frontmatter_fails(tmp_path):
+    assert _log_findings(tmp_path, "---\ntitle: x\n---\n## 2026-09-29\n") == ["log.md must not have frontmatter"]
+
+
+def test_log_heading_inside_fence_is_ignored(tmp_path):
+    assert _log_findings(tmp_path, "## 2026-08-06\n\n```\n## 2026-09-29\n## not a date\n```\n") == []
+
+
+def test_subdirectory_log_is_checked(tmp_path):
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "log.md").write_text("## yesterday\n", encoding="utf-8")
+    assert [(f.code, f.path) for f in validate_bundle(tmp_path)] == [("E_LOG_STRUCTURE", "sub/log.md")]
+
+
+@pytest.mark.parametrize("bundle", [*_fixture_bundles(), TEMPLATE], ids=lambda path: path.name)
+def test_fixture_and_template_logs_conform(bundle, tmp_path, scripts_dir):
+    copy = tmp_path / "bundle"
+    shutil.copytree(bundle, copy)
+    result = _okf_validate(scripts_dir, copy)
+    assert [line for line in result.stdout.splitlines() if " E_LOG_STRUCTURE " in line] == []

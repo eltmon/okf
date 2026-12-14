@@ -12,6 +12,7 @@ E_ENCODING, E_READ) pass through unchanged.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 import re
 from typing import Any, Sequence
@@ -32,11 +33,14 @@ CODES: dict[str, str] = {
     "E_TYPE_EMPTY": "a concept's type is empty",
     "E_INDEX_FRONTMATTER": "an index.md has frontmatter other than okf_version at the bundle root",
     "E_INDEX_STRUCTURE": "an index.md does not group its entries under headings",
+    "E_LOG_STRUCTURE": "a log.md has frontmatter, a non-YYYY-MM-DD date heading, or dates out of newest-first order",
 }
 
 ATX_HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]+|$)")
 INDEX_ENTRY = re.compile(r"^[*-] \[")
 INDEX_ENTRY_LINK = re.compile(r'^[*-] \[[^\]\n]+\]\([^)\s]+(?:\s+"[^"]*")?\)')
+LOG_H2 = re.compile(r"^ {0,3}##(?:[ \t]+(.*?))?[ \t]*$")
+LOG_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 NO_FRONTMATTER_MESSAGES = frozenset(
     {"concept is missing YAML frontmatter", "concept frontmatter is missing closing delimiter"}
@@ -193,6 +197,37 @@ def _check_index(path: Path, root: Path) -> list[Finding]:
     )
 
 
+def _check_log(path: Path, root: Path) -> list[Finding]:
+    """D10: no frontmatter; every ## heading is a real YYYY-MM-DD date; dates are newest first."""
+    text = _read_reserved(path, root)
+    if isinstance(text, Finding):
+        return [text]
+    relative = _relative(root, path)
+    reserved = _split_reserved(text)
+    messages: list[str] = []
+    if reserved.has_frontmatter:
+        messages.append("log.md must not have frontmatter")
+    previous: date | None = None
+    for line in _content_lines(reserved.body.split("\n")):
+        match = LOG_H2.match(line)
+        if not match:
+            continue
+        value = match.group(1) or ""
+        heading = line.strip()
+        if not LOG_DAY.match(value):
+            messages.append(f'date heading "{heading}" is not YYYY-MM-DD (OKF v0.2 §9)')
+            continue
+        try:
+            day = date.fromisoformat(value)
+        except ValueError:
+            messages.append(f'date heading "{heading}" is not a calendar date')
+            continue
+        if previous is not None and day > previous:
+            messages.append(f"date heading {day.isoformat()} comes after {previous.isoformat()}; log.md must be newest first")
+        previous = day
+    return [Finding(ERROR, "E_LOG_STRUCTURE", relative, message) for message in messages]
+
+
 def validate_bundle(bundle_root: Path, *, ignore_globs: Sequence[str] | None = None) -> list[Finding]:
     """Return the bundle's conformance findings, sorted by (path, code, message)."""
     walk = walk_bundle(bundle_root, ignore_globs=ignore_globs)
@@ -201,4 +236,6 @@ def validate_bundle(bundle_root: Path, *, ignore_globs: Sequence[str] | None = N
         findings += _check_type(concept, walk.root)
     for path in walk.index_files:
         findings += _check_index(path, walk.root)
+    for path in walk.log_files:
+        findings += _check_log(path, walk.root)
     return sort_findings(findings)

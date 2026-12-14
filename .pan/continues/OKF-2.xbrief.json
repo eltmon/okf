@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-2",
   "created": "2026-12-14T17:13:42.446Z",
-  "updated": "2026-12-14T17:14:04.312Z",
+  "updated": "2026-12-14T17:15:07.875Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -26,6 +26,11 @@
     "findings-module.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T17:14:04.312Z"
+    },
+    "validate-concepts": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-2",
+      "claimedAt": "2026-12-14T17:15:07.875Z"
     }
   }
 }

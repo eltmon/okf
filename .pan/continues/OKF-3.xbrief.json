@@ -2,9 +2,15 @@
   "version": "1",
   "issueId": "OKF-3",
   "created": "2026-12-14T18:07:45.112Z",
-  "updated": "2026-12-14T18:26:07.423Z",
+  "updated": "2026-12-14T18:32:42.953Z",
   "gitState": {},
-  "decisions": [],
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: Python project: tests live in tests/test_*.py, not *.test.ts. The requested regression test is tests/test_extract.py::test_author_then_extract_finds_new_concept (commit 0dedcff0f3), plus tests/test_index.py::test_new_concept_is_indexed_without_rebuild and test_search.py::test_new_concept_is_found_after_first_search.",
+      "recordedAt": "2026-12-14T18:32:42.953Z"
+    }
+  ],
   "hazards": [],
   "resumePoint": null,
   "sessionHistory": [],

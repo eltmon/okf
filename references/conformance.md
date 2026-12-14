@@ -107,6 +107,7 @@ A command error stops a command before it produces findings. It prints as `ERROR
 | `E_EMBED_FAILED` | okf.py embed cannot read the manifest or reach the provider |
 | `E_INIT_FAILED` | okf.py init cannot scaffold the bundle or write the pointer |
 | `E_UPGRADE_FAILED` | okf.py upgrade-bundle cannot vendor the scripts into the bundle |
+| `E_SOURCE_FAILED` | okf.py source add cannot read an input or write the Source |
 
 ## Deprecated scripts
 

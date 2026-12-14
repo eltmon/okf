@@ -60,5 +60,6 @@ def test_command_codes_keys():
         "E_EMBED_FAILED",
         "E_INIT_FAILED",
         "E_UPGRADE_FAILED",
+        "E_SOURCE_FAILED",
     }
     assert all(COMMAND_CODES.values())

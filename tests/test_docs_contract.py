@@ -173,6 +173,8 @@ CODE_SOURCES = [
     "scripts/okf/commands/extract.py",
     "scripts/okf/commands/eval.py",
     "scripts/okf/commands/context.py",
+    "scripts/okf/sources.py",
+    "scripts/okf/commands/source.py",
 ]
 
 

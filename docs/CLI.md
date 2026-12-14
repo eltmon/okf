@@ -136,6 +136,21 @@ Regenerate the marker-delimited listing in the root index.md and in every direct
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
 
+## `source`
+
+`source add` stores each input verbatim as a Source concept references/<slug>.md, with a captured block that records the body's SHA-256 and the outcome (ok, silent, unreadable or skipped:<reason>); HTML, PDF and unsupported originals are also kept under references/assets/. Only http and https URLs are fetched, with a 30 s timeout, and an original over 50 MiB is recorded as skipped:too-large. Re-adding a source with the same resource writes nothing when its text is unchanged, keeps an earlier ok capture when the new one fails, and otherwise rewrites the Source; every input adds one log.md line. Exit 0 when every input was captured ok, 1 when any was recorded non-ok or kept, 2 on a bad argument or a write error (nothing is written for a bad argument). It never commits and never reindexes.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `<action>` | yes | - | the action; add captures the inputs. Choices: add. |
+| `<inputs>` | yes | - | URL (http or https), file path, or - for stdin |
+| `--id ID` | no | - | slug for the Source file (required for -; one input only) |
+| `--title TITLE` | no | - | Source title (one input only) |
+| `--description DESCRIPTION` | no | - | Source description (one input only) |
+| `--resource RESOURCE` | no | - | resource string that identifies the source (one input only) |
+| `--json` | no | - | print one JSON list of capture results |
+
 ## `upgrade-bundle`
 
 Copy okf.py, the okf package and the v0.1 shims validate.py, reindex.py, okf_common.py and diff_lint.py into .okf/scripts, remove package files this okf no longer has, and write .okf/README and .okf/VERSION. Other files are left alone, and index files are not regenerated. It refuses a .okf/VERSION newer than this okf, and changes nothing when run from the bundle's own vendored copy.

@@ -20,8 +20,10 @@ from typing import Mapping, Sequence
 
 import yaml
 
+from okf.findings import LINT, Finding
 from okf.frontmatter import normalize_newlines
 from okf.index import is_source
+from okf.links import resolve_concept_link
 from okf.model import ConceptDocument
 from okf.walk import BundleWalk
 
@@ -205,3 +207,80 @@ def required_ids(walk: BundleWalk, toc_rel: str) -> list[str]:
             continue
         ids.append(concept_id)
     return sorted(ids)
+
+
+def reading_path_id(walk: BundleWalk) -> str | None:
+    """The reading path file's concept ID, when it is a walked concept (D2, D8, D9)."""
+    toc_rel = reading_path_file(walk.root)
+    if toc_rel is None:
+        return None
+    toc_id = toc_rel[: -len(".md")]
+    return toc_id if any(concept.concept_id == toc_id for concept in walk.concepts) else None
+
+
+def path_findings(walk: BundleWalk) -> list[Finding]:
+    """L_PATH_* findings (WI-3): order file validity, marker staleness, missing/duplicate entries."""
+    root = walk.root
+    parts, problems = load_order(root)
+    findings: list[Finding] = [Finding(LINT, "L_PATH_ORDER_INVALID", ORDER_FILE, problem) for problem in problems]
+    concepts = {concept.concept_id: concept for concept in walk.concepts}
+
+    if parts is not None:
+        toc_rel = target_file(root)
+        toc_path = root / toc_rel
+        if not toc_path.is_file():
+            findings.append(Finding(LINT, "L_PATH_STALE", toc_rel, "reading path file is missing; run okf.py reindex"))
+        else:
+            existing = toc_path.read_text(encoding="utf-8")
+            if PATH_BEGIN not in existing or PATH_END not in existing:
+                findings.append(
+                    Finding(
+                        LINT,
+                        "L_PATH_STALE",
+                        toc_rel,
+                        "reading path has no OKF:PATH markers; put them before the first ## part heading "
+                        "and after the last entry, then run okf.py reindex",
+                    )
+                )
+            else:
+                current = existing.split(PATH_BEGIN, 1)[1].split(PATH_END, 1)[0]
+                section, _warnings = render_section(toc_rel, parts, concepts)
+                if current != "\n" + section:
+                    findings.append(
+                        Finding(LINT, "L_PATH_STALE", toc_rel, "marker-delimited reading path is stale; run okf.py reindex")
+                    )
+
+    toc_id = reading_path_id(walk)
+    if toc_id is not None:
+        toc_rel = f"{toc_id}.md"
+        toc_concept = concepts[toc_id]
+        resolved: list[str] = []
+        for entry in parse_reading_path(toc_concept.body):
+            target = resolve_concept_link(toc_concept.path, entry.href, root)
+            if target is not None:
+                resolved.append(target)
+        counts: dict[str, int] = {}
+        for target in resolved:
+            counts[target] = counts.get(target, 0) + 1
+        listed = set(resolved)
+
+        for concept_id in required_ids(walk, toc_rel):
+            if concept_id not in listed:
+                findings.append(
+                    Finding(
+                        LINT,
+                        "L_PATH_MISSING",
+                        f"{concept_id}.md",
+                        f"the reading path {toc_rel} does not list this concept; add it to {ORDER_FILE} and run "
+                        f"okf.py reindex, or add an entry to {toc_rel}",
+                    )
+                )
+        for concept_id, count in counts.items():
+            if count > 1:
+                findings.append(
+                    Finding(
+                        LINT, "L_PATH_DUPLICATE", toc_rel, f"{concept_id} is listed {count} times; list each concept once"
+                    )
+                )
+
+    return findings

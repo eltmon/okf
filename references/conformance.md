@@ -59,6 +59,10 @@ When the bundle has `.okf/scripts/`, validate also prints `warning - …` on std
 | `L_SOURCE_OUTCOME` | a Source has a non-ok or missing capture outcome | no |
 | `L_QUOTE_NOT_IN_SOURCE` | a footnote quote is not in the Source it cites | no |
 | `L_UNSOURCED` | an LLM-generated concept has no sources | no |
+| `L_PATH_MISSING` | the reading path does not list a concept | no |
+| `L_PATH_DUPLICATE` | the reading path lists a concept more than once | no |
+| `L_PATH_STALE` | the reading path marker section differs from what okf.py reindex would write | no |
+| `L_PATH_ORDER_INVALID` | .okf/reading-path.yml does not match its schema | no |
 
 Rules:
 
@@ -71,6 +75,7 @@ Rules:
 - **Quotes.** A footnote definition `[^label]: "<text>"` (outside fenced code; straight or curly double quotes; only the definition line, never continuation lines) is a quote. The text between the opening quote and the last closing quote is checked, and text after the closing quote, such as `(p. 3)`, is ignored. When `label` equals the `id` of an entry in the concept's `sources` and that entry's `resource` resolves to a walked Source, the quote must appear in the Source body after whitespace normalisation (every whitespace run becomes one space); case, punctuation and Unicode forms are compared exactly. Not checked: a label with no matching `sources[].id`, an external resource such as a URL, a resource that resolves to a missing file or a non-Source concept, and footnotes inside Source bodies. To make fabricated quotes fail CI, list `L_QUOTE_NOT_IN_SOURCE` in `lint.gate` in `.okf/config.yml` together with the default codes, because that list replaces the default gate.
 - **Unsourced concepts.** A concept that is not a Source and whose `generated.by` is a non-empty actor that starts with neither `human:` nor `process:` was written by an LLM, so it must list its sources: frontmatter `sources`, or for a v0.1 concept a `# Citations` list. Without any, it gets `L_UNSOURCED`. Concepts with no `generated.by` (v0.1 `timestamp`-only concepts included) and human or process actors are never flagged.
 - **Source bodies.** A Source (type `Source`) holds verbatim captured text, so its body is not checked for link targets, section IDs or size, and its body links do not count against orphans. Its description and its own orphan status are still checked.
+- **Reading path.** When the bundle has wiki/toc.md or toc.md as a concept, it must list each concept in its folder once, except Sources and root README, CONTRIBUTING, CLAUDE, AGENTS and schema pages. See [reading-path.md](reading-path.md).
 
 Files that do not parse are skipped, with `note - <n> file(s) do not parse and were skipped; run okf.py validate` on stderr.
 

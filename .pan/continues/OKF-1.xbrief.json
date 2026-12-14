@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T15:54:47.051Z",
+  "updated": "2026-12-14T15:54:51.054Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -328,6 +328,11 @@
     "doctor-core.ac5": {
       "status": "completed",
       "doneAt": "2026-12-14T15:54:47.051Z"
+    },
+    "doctor-embeddings": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:54:51.053Z"
     }
   }
 }

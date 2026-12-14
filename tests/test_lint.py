@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -27,6 +28,14 @@ CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     ),
     "L_LINK_TARGET_MISSING": (
         {"a.md": BROKEN},
+        {"a.md": A, "b.md": B},
+    ),
+    "L_ORPHAN": (
+        {"a.md": A, "b.md": B, "c.md": "---\ntype: Note\ndescription: C.\n---\n[A](/a.md)\n"},
+        {"a.md": A, "b.md": B},
+    ),
+    "L_OVERSIZED": (
+        {"a.md": A + "x" * 16001, "b.md": B},
         {"a.md": A, "b.md": B},
     ),
     "L_INDEX_STALE": (
@@ -129,7 +138,7 @@ def test_description_gate_and_empty_gate(tmp_path, scripts_dir):
     (bundle / ".okf" / "config.yml").write_text("lint: {gate: []}\n", encoding="utf-8")
     result = _okf(scripts_dir, "lint", bundle, "--gate")
     assert result.returncode == 0
-    assert result.stdout.splitlines()[-1] == "ok - 1 advisory finding(s); none has a gated code"
+    assert result.stdout.splitlines()[-1] == "ok - 2 advisory finding(s); none has a gated code"  # + L_ORPHAN
 
 
 def test_lint_without_gate_exit_codes(tmp_path, scripts_dir):
@@ -193,7 +202,7 @@ def test_duplicate_links_to_one_missing_target_give_one_finding(tmp_path):
         {"a.md": "---\ntype: Note\ndescription: A.\n---\n[x](/missing.md) [y](missing.md) [z](/missing.md#part) [w](/other.md)\n"},
     )
     findings = lint_bundle(bundle, LintSettings()).findings
-    assert [finding.message for finding in findings] == [
+    assert [finding.message for finding in findings if finding.code == "L_LINK_TARGET_MISSING"] == [
         "link target missing.md does not exist; write the concept or fix the link",
         "link target other.md does not exist; write the concept or fix the link",
     ]
@@ -201,14 +210,16 @@ def test_duplicate_links_to_one_missing_target_give_one_finding(tmp_path):
 
 def test_link_target_in_ignored_directory_is_present(tmp_path):
     bundle = _bundle(tmp_path, {"a.md": "---\ntype: Note\ndescription: A.\n---\n[d](/drafts/d.md)\n", "drafts/d.md": "x"})
-    assert _codes(bundle, LintSettings(ignore=("drafts",))) == []
+    assert "L_LINK_TARGET_MISSING" not in _codes(bundle, LintSettings(ignore=("drafts",)))
 
 
 def test_json_has_gated_key(tmp_path, scripts_dir):
     bundle = _bundle(tmp_path, {"a.md": BROKEN, ".okf/config.yml": "lint: {gate: [L_LINK_TARGET_MISSING]}\n"})
     result = _okf(scripts_dir, "lint", bundle, "--json", "--gate")
     assert result.returncode == 2
-    assert json.loads(result.stdout) == [
+    data = json.loads(result.stdout)
+    assert {item["code"]: item["gated"] for item in data} == {"L_LINK_TARGET_MISSING": True, "L_ORPHAN": False}
+    assert [item for item in data if item["code"] == "L_LINK_TARGET_MISSING"] == [
         {
             "code": "L_LINK_TARGET_MISSING",
             "gated": True,
@@ -286,3 +297,63 @@ def test_gate_accepts_only_registered_codes(tmp_path):
         bundle = _bundle(tmp_path, {".okf/config.yml": f"lint: {{gate: [{code}]}}\n"})
         assert load_lint_settings(bundle) == (LintSettings(gate=frozenset({code})), [])
     assert DEFAULT_GATE <= set(okf_lint.CODES)
+
+
+def _orphans(bundle: Path) -> list[str]:
+    return [f.line() for f in lint_bundle(bundle, LintSettings()).findings if f.code == "L_ORPHAN"]
+
+
+C_ONLY_IN_INDEX = "---\ntype: Note\ndescription: C.\n---\n# C\n\nSee [myself](/c.md).\n"
+
+
+def test_concept_linked_only_from_index_is_orphan(tmp_path, scripts_dir):
+    bundle = _bundle(tmp_path, {"a.md": A, "b.md": B, "c.md": C_ONLY_IN_INDEX, "index.md": "# Index\n\n* [C](c.md)\n"})
+    result = _okf(scripts_dir, "lint", bundle)
+    assert "LINT L_ORPHAN c.md: no other concept links to this concept" in result.stdout.splitlines()
+    assert _orphans(bundle) == ["LINT L_ORPHAN c.md: no other concept links to this concept"]
+
+
+def test_body_link_from_another_concept_clears_orphan(tmp_path):
+    bundle = _bundle(tmp_path, {"a.md": A.replace("[B](/b.md)", "[B](/b.md) and [C](c.md)"), "b.md": B, "c.md": C_ONLY_IN_INDEX})
+    assert _orphans(bundle) == []
+
+
+def test_sources_resource_clears_orphan(tmp_path):
+    a = A.replace("description: A.\n", "description: A.\nsources:\n  - resource: /c.md\n  - resource: https://example.com/x\n")
+    bundle = _bundle(tmp_path, {"a.md": a, "b.md": B, "c.md": C_ONLY_IN_INDEX})
+    assert _orphans(bundle) == []
+
+
+def test_log_link_does_not_clear_orphan(tmp_path):
+    bundle = _bundle(tmp_path, {"a.md": A, "b.md": B, "c.md": C_ONLY_IN_INDEX, "log.md": "## 2026-12-14\n* [C](c.md)\n"})
+    assert _orphans(bundle) == ["LINT L_ORPHAN c.md: no other concept links to this concept"]
+
+
+def test_oversized_boundary(tmp_path, scripts_dir):
+    header = "---\ntype: Note\ndescription: A.\n---\n"
+    bundle = _bundle(tmp_path, {"a.md": header + "x" * 16001, "b.md": B.replace("[A](/a.md)", "[A](/a.md)")})
+    result = _okf(scripts_dir, "lint", bundle)
+    assert (
+        "LINT L_OVERSIZED a.md: body is about 4001 tokens, over the 4000-token limit; split it into smaller concepts"
+        in result.stdout.splitlines()
+    )
+    _write(bundle, {"a.md": header + "x" * 16000})
+    assert "L_OVERSIZED" not in _okf(scripts_dir, "lint", bundle).stdout
+
+
+def test_oversized_limit_from_config(tmp_path, scripts_dir):
+    bundle = _bundle(tmp_path, {"a.md": A + "x" * 50, "b.md": B, ".okf/config.yml": "lint: {oversized_tokens: 10}\n"})
+    lines = [line for line in _okf(scripts_dir, "lint", bundle).stdout.splitlines() if "L_OVERSIZED" in line]
+    assert lines == [
+        "LINT L_OVERSIZED a.md: body is about 18 tokens, over the 10-token limit; split it into smaller concepts"
+    ]
+
+
+TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "repo"
+
+
+def test_template_passes_lint_gate(tmp_path, scripts_dir):
+    copy = tmp_path / "bundle"
+    shutil.copytree(TEMPLATE, copy)
+    result = _okf(scripts_dir, "lint", copy, "--gate")
+    assert result.returncode == 0, result.stdout + result.stderr

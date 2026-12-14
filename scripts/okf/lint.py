@@ -21,7 +21,7 @@ from typing import Any
 
 from okf.config import CONFIG_PATH, load_config
 from okf.findings import LINT, Finding, sort_findings
-from okf.links import markdown_links, resolve_concept_link
+from okf.links import markdown_links, resolve_concept_link, resolved_concept_links
 from okf.model import ConceptDocument
 from okf.reindex import BEGIN, END, listing_for_directory
 from okf.sections import INBOUND_FILE, body_sections, load_inbound, resolve_address
@@ -30,7 +30,9 @@ from okf.walk import BundleWalk, walk_bundle
 CODES: dict[str, str] = {
     "L_DESCRIPTION_MISSING": "a concept has no description",
     "L_LINK_TARGET_MISSING": "a concept links to a concept that does not exist yet",
+    "L_ORPHAN": "no other concept links to a concept",
     "L_INDEX_STALE": "an index.md marker section differs from what okf.py reindex would write",
+    "L_OVERSIZED": "a concept body is over lint.oversized_tokens estimated tokens",
     "L_SECTION_ID_DUPLICATE": "two headings in a concept use the same section ID",
     "L_SECTION_ID_INVALID": "a heading's {#…} block does not match the section ID grammar",
     "L_INBOUND_INVALID": "references/inbound.yaml does not match its schema",
@@ -120,6 +122,54 @@ def _check_link_targets(concept: ConceptDocument, relative: str, root: Path) -> 
     ]
 
 
+def estimated_tokens(body: str) -> int:
+    """D15: characters divided by four, rounded up (frontmatter excluded)."""
+    return (len(body) + 3) // 4
+
+
+def _check_oversized(concept: ConceptDocument, relative: str, limit: int) -> list[Finding]:
+    tokens = estimated_tokens(concept.body)
+    if tokens <= limit:
+        return []
+    return [
+        Finding(
+            LINT,
+            "L_OVERSIZED",
+            relative,
+            f"body is about {tokens} tokens, over the {limit}-token limit; split it into smaller concepts",
+        )
+    ]
+
+
+def _source_resources(frontmatter: dict[str, Any]) -> list[str]:
+    raw = frontmatter.get("sources")
+    entries = [raw] if isinstance(raw, dict) else raw if isinstance(raw, list) else []
+    return [entry["resource"] for entry in entries if isinstance(entry, dict) and isinstance(entry.get("resource"), str)]
+
+
+def _linked_concepts(concept: ConceptDocument, root: Path) -> set[str]:
+    """Concept IDs this concept links to through body links and string sources[].resource values."""
+    targets = set(resolved_concept_links(concept.path, concept.body, root))
+    for resource in _source_resources(concept.frontmatter):
+        target = resolve_concept_link(concept.path, resource, root)
+        if target is not None:
+            targets.add(target)
+    targets.discard(concept.concept_id)
+    return targets
+
+
+def _check_orphans(walk: BundleWalk) -> list[Finding]:
+    """D14: links from index.md, log.md and the concept itself do not count."""
+    linked: set[str] = set()
+    for concept in walk.concepts:
+        linked |= _linked_concepts(concept, walk.root)
+    return [
+        Finding(LINT, "L_ORPHAN", _relative(walk.root, concept.path), "no other concept links to this concept")
+        for concept in walk.concepts
+        if concept.concept_id not in linked
+    ]
+
+
 def _check_section_ids(concept: ConceptDocument, relative: str) -> list[Finding]:
     findings: list[Finding] = []
     sections = body_sections(concept.body)
@@ -196,6 +246,8 @@ def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
         findings += _check_description(concept, relative)
         findings += _check_link_targets(concept, relative, walk.root)
         findings += _check_section_ids(concept, relative)
+        findings += _check_oversized(concept, relative, settings.oversized_tokens)
+    findings += _check_orphans(walk)
     findings += _check_index_stale(walk)
     findings += _check_inbound(walk.root)
     return LintResult(findings=sort_findings(findings), skipped=len(walk.errors))

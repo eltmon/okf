@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-3",
   "created": "2026-12-14T18:07:45.112Z",
-  "updated": "2026-12-14T18:14:26.620Z",
+  "updated": "2026-12-14T18:14:27.601Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -86,6 +86,11 @@
     "search-bm25.ac5": {
       "status": "completed",
       "doneAt": "2026-12-14T18:14:26.619Z"
+    },
+    "search-vectors": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:14:27.601Z"
     }
   }
 }

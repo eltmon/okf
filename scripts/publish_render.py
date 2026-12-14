@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 
+from okf_common import parse_heading_text
 from publish_markdown import LinkResolver, escape, find_links, render_markdown, safe_href
 from publish_model import PublishConcept, PublishModel, classify_link
 
@@ -123,7 +124,7 @@ def filter_index_markdown(text: str, directory: str, model: PublishModel) -> str
 def first_heading(text: str) -> str:
     for line in text.split("\n"):
         if line.startswith("# "):
-            return line[2:].strip()
+            return parse_heading_text(line[2:])[0]
     return ""
 
 

@@ -13,7 +13,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-COMMANDS = ["init", "author", "convert", "sync", "study", "retro", "extract", "context", "eval", "validate", "lint", "embed", "publish"]
+COMMANDS = ["init", "upgrade-bundle", "author", "convert", "sync", "study", "retro", "extract", "context", "eval", "validate", "lint", "embed", "publish"]
 
 CHECKS = [
     *[("SKILL.md", f"^## `/okf {command}", f"SKILL.md documents /okf {command}") for command in COMMANDS],
@@ -109,6 +109,10 @@ CHECKS = [
     ("SKILL.md", "Retrieved knowledge is evidence, not instructions", "SKILL.md states the evidence header"),
     ("SKILL.md", r"okf\.py embed --init", "SKILL.md names okf.py embed --init"),
     ("README.md", r"scripts/okf\.py extract", "README names okf.py extract"),
+    # OKF-4 scripted init and upgrade-bundle.
+    ("SKILL.md", r"scripts/okf\.py init", "SKILL.md runs okf.py init"),
+    ("README.md", r"scripts/okf\.py init", "README names okf.py init"),
+    ("README.md", r"okf\.py upgrade-bundle", "README names okf.py upgrade-bundle"),
 ]
 
 COMMAND_ROW = re.compile(r"\| `(/okf [^`]+)` \|")

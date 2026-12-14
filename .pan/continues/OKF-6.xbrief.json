@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-6",
   "created": "2026-12-14T22:15:51.918Z",
-  "updated": "2026-12-14T22:43:11.059Z",
+  "updated": "2026-12-14T22:44:25.545Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -292,9 +292,22 @@
       "doneAt": "2026-12-14T22:43:10.218Z"
     },
     "trust-doc": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-6",
-      "claimedAt": "2026-12-14T22:43:11.059Z"
+      "claimedAt": "2026-12-14T22:43:11.059Z",
+      "doneAt": "2026-12-14T22:44:25.545Z"
+    },
+    "trust-doc.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:44:25.545Z"
+    },
+    "trust-doc.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:44:25.545Z"
+    },
+    "trust-doc.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T22:44:25.545Z"
     }
   }
 }

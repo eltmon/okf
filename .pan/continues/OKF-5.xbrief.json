@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:11:53.302Z",
+  "updated": "2026-12-14T20:11:54.139Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -208,6 +208,11 @@
     "wi10-ops-ingest.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T20:11:53.301Z"
+    },
+    "wi11-docs-skill-readme": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:11:54.139Z"
     }
   }
 }

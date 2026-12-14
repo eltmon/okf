@@ -220,7 +220,7 @@ def _request_embeddings(profile: dict[str, Any], texts: list[str], timeout: floa
     raise EmbedError(f"unsupported provider: {provider}")
 
 
-def _profile_dim(profile: dict[str, Any]) -> int:
+def profile_dim(profile: dict[str, Any]) -> int:
     try:
         return int(profile["dim"])
     except (TypeError, ValueError) as error:
@@ -229,7 +229,7 @@ def _profile_dim(profile: dict[str, Any]) -> int:
 
 def provider_embed(profile: dict[str, Any], texts: list[str], timeout: float = BUILD_TIMEOUT) -> list[list[float]]:
     provider = profile["provider"]
-    dim = _profile_dim(profile)
+    dim = profile_dim(profile)
 
     if provider == "fake":
         return fake_embed(texts, dim)
@@ -335,7 +335,7 @@ def update_shard(
     vectors_dir = manifest.get("vectors_dir", "embeddings")
     chunking = manifest["chunking"]
     max_tokens = int(chunking.get("max_tokens", 512))
-    dim = _profile_dim(profile)
+    dim = profile_dim(profile)
     path = shard_path(bundle_root, vectors_dir, profile_name)
     existing = read_shard(path)
     lines_by_id: dict[str, str] = {}

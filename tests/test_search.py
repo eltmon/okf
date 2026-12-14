@@ -378,3 +378,17 @@ def test_mnemos_with_only_unknown_ids_is_none(karpathy: Path, tmp_path: Path, mo
     _configure_mnemos(karpathy)
     result = search(karpathy, "wiki")
     assert result.tier == "none" and result.navigation
+
+
+def test_vectors_with_another_dim_are_not_current(karpathy: Path, monkeypatch):
+    """A shard written for another dim (model or profile changed) degrades to bm25-only, never an empty hybrid."""
+    _write_current_shard(karpathy)  # 4-dimensional vectors
+    _write(karpathy / "okf-embeddings.yaml", FAKE_MANIFEST.replace("dim: 4", "dim: 8"))
+
+    def must_not_call(*args, **kwargs):
+        raise AssertionError("provider called without a usable vector")
+
+    monkeypatch.setattr(okf.search, "provider_embed", must_not_call)
+    result = search(karpathy, "wiki")
+    assert result.tier == "bm25-only"
+    assert result.vectors["reason"].startswith("no current vectors for profile test")

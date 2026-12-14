@@ -64,10 +64,14 @@ def _mode_text(mode: str, path: str) -> str:
     return "full"
 
 
+def _one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
 def _meta(hit: Hit, mode: str) -> str:
-    lines = [f"## {hit.concept_id}", f"type: {hit.type} | trust: {hit.trust_tier} | status: {hit.status}"]
-    if hit.description:
-        lines.append(f"description: {hit.description}")
+    lines = [f"## {hit.concept_id}", f"type: {_one_line(hit.type)} | trust: {hit.trust_tier} | status: {_one_line(hit.status)}"]
+    if hit.description.strip():
+        lines.append(f"description: {_one_line(hit.description)}")
     lines.append(f"citation: {hit.path}")
     lines.append(f"body: {_mode_text(mode, hit.path)}")
     return "".join(f"{line}\n" for line in lines)
@@ -107,12 +111,19 @@ def truncate_lines(text: str, room: int) -> str:
 def choose_excerpt(body: str, terms: list[str], room: int) -> str:
     """The best matching sections that fit `room` (document order, joined by `[…]`), else the best one truncated."""
     lines = body.split("\n")
-    sections = [(section.line, section.end_line, section_text(body, section)) for section in body_sections(body)]
+    parsed = body_sections(body)
+    sections = [(section.line, section.end_line, section_text(body, section)) for section in parsed]
+    # A section's own text runs from its heading to its first child heading (subsections score separately).
+    own = [
+        "\n".join(lines[section.line - 1 : min(section.end_line, parsed[index + 1].line - 1) if index + 1 < len(parsed) else section.end_line])
+        for index, section in enumerate(parsed)
+    ]
     if not sections:
         sections = [(1, len(lines), _ends_with_newline(body))]
+        own = [body]
     patterns = [re.compile(r"\b" + re.escape(term), re.IGNORECASE) for term in terms]
     scored = sorted(
-        ((sum(len(pattern.findall(section[2])) for pattern in patterns), position, section) for position, section in enumerate(sections)),
+        ((sum(len(pattern.findall(own[position])) for pattern in patterns), position, section) for position, section in enumerate(sections)),
         key=lambda item: (-item[0], item[1]),
     )
 

@@ -24,7 +24,7 @@ from typing import Any
 import yaml
 
 from okf.config import BundleConfig, load_config
-from okf.embed import QUERY_TIMEOUT, EmbedError, current_vectors, load_bundle_manifest, profile_config, provider_embed
+from okf.embed import QUERY_TIMEOUT, EmbedError, current_vectors, load_bundle_manifest, profile_config, profile_dim, provider_embed
 from okf.frontmatter import OkfError, split_frontmatter
 from okf.index import concept_description, concept_title, open_index
 from okf.model import _status, trust_tier
@@ -191,12 +191,13 @@ def vector_hits(
     name: str | None = None
     try:
         name, profile_cfg = profile_config(manifest, profile)
+        dim = profile_dim(profile_cfg)
         stored = current_vectors(root, manifest, name)
         rows = conn.execute("SELECT * FROM concepts WHERE (? OR is_source = 0)", (int(include_sources),)).fetchall()
         candidates = [
             (row, stored[row["id"]][1])
             for row in rows
-            if row["id"] in stored and stored[row["id"]][0] == row["content_hash"]
+            if row["id"] in stored and stored[row["id"]][0] == row["content_hash"] and len(stored[row["id"]][1]) == dim
         ]
         if not candidates:
             raise EmbedError(f"no current vectors for profile {name}; run okf.py embed")

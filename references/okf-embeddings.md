@@ -108,7 +108,7 @@ The preferred search order is:
 
 1. Hybrid BM25 + vector search with reciprocal rank fusion.
 2. BM25-only search.
-3. Index-guided reading from `index.md`.
+3. No match: report `tier: none` and read the root `index.md` for navigation.
 
 The local `.okf-index/` cache is a rebuildable SQLite FTS5 cache; vectors are read from shards at query time, and only a vector whose hash equals the concept's current content hash is used. The cache is derived and should not be committed.
 

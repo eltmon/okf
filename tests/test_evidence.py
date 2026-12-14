@@ -182,5 +182,19 @@ def test_truncate_lines_and_excerpt_rules():
     assert cut.endswith("[…truncated]\n") and estimated_tokens(cut) <= 10
     assert truncate_lines("a" * 100, 3) == ""
     body = "# Title\n\n## One\n\nalpha\n\n## Two\n\nbeta zebra\n"
-    assert choose_excerpt(body, ["zebra"], 1000).startswith("# Title")
+    assert choose_excerpt(body, ["zebra"], 1000) == "## One\n\nalpha\n[…]\n## Two\n\nbeta zebra\n"
     assert choose_excerpt(body, ["zebra"], 5) == "## Two\n\nbeta zebra\n"
+
+
+def test_excerpt_scores_a_section_by_its_own_text():
+    """Under a `# Title` wrapper the matching `##` section wins, even when it must be truncated."""
+    body = "# Title\n\nIntro.\n\n## Other\n\n" + "filler line\n" * 200 + "\n## Match\n\n" + "zebra line\n" * 200
+    excerpt = choose_excerpt(body, ["zebra"], 30)
+    assert excerpt.startswith("## Match\n")
+    assert "zebra line" in excerpt and "filler line" not in excerpt
+    assert excerpt.endswith("[…truncated]\n") and estimated_tokens(excerpt) <= 30
+
+
+def test_multiline_description_stays_on_one_line():
+    output = render_prompt(_result([_hit("a", "Body.\n", description="First line\nsecond line.")]), 2000)
+    assert "description: First line second line." in output.splitlines()

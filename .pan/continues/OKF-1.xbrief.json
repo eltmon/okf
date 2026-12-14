@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T16:01:05.153Z",
+  "updated": "2026-12-14T16:01:09.779Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -480,6 +480,11 @@
     "cli-reference-doc.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T16:01:05.153Z"
+    },
+    "readme-publish-docs": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T16:01:09.779Z"
     }
   }
 }

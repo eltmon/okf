@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-4",
   "created": "2026-12-14T19:09:21.893Z",
-  "updated": "2026-12-14T19:19:14.162Z",
+  "updated": "2026-12-14T19:19:14.995Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -196,6 +196,11 @@
     "init-command.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T19:19:14.162Z"
+    },
+    "init-e2e-tests": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-4",
+      "claimedAt": "2026-12-14T19:19:14.994Z"
     }
   }
 }

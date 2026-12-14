@@ -1,4 +1,4 @@
-"""okf.search: BM25 ranking, Source exclusion, tier none, addresses, backend config, vectors (PRD OKF-3 WI-3, WI-4).
+"""okf.search: BM25 ranking, Source exclusion, tier none, addresses, backend config, vectors, mnemos (PRD OKF-3 WI-3, WI-4, WI-5).
 
 Fixture bundles are copied to tmp_path before any search (NFR-5, H4).
 """
@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import shutil
+import subprocess
 import socket
 
 import pytest
@@ -297,3 +298,83 @@ def test_no_bm25_hit_is_none_even_with_vectors(karpathy: Path):
     _embed_fake(karpathy)
     result = search(karpathy, "quantum chromodynamics lattice")
     assert result.tier == "none" and result.hits == ()
+
+
+# --- mnemos (WI-5) --------------------------------------------------------
+
+MNEMOS_ITEMS = '[{"citation": "llm/lifecycle.md#growth"}, {"file": "nowhere/unknown.md"}, {"citation": "references/karpathy-llm-wiki-gist.md"}]'
+
+
+def _stub_mnemos(tmp_path: Path, monkeypatch, output: str | None, code: int = 0) -> None:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    if output is not None:
+        stub = bin_dir / "mnemos"
+        stub.write_text(f"#!/bin/sh\nprintf '%s' '{output}'\nexit {code}\n", encoding="utf-8")
+        stub.chmod(0o755)
+    monkeypatch.setenv("PATH", str(bin_dir))
+
+
+def _configure_mnemos(bundle: Path) -> None:
+    _write(bundle / ".okf" / "config.yml", "search:\n  backend: mnemos\n")
+
+
+def test_mnemos_on_path_but_unconfigured_is_not_used(karpathy: Path, tmp_path: Path, monkeypatch):
+    _stub_mnemos(tmp_path, monkeypatch, MNEMOS_ITEMS)
+    result = search(karpathy, "wiki")
+    assert result.tier == "bm25-only"
+    assert result.backend["configured"] == "builtin" and result.backend["used"] == "builtin"
+
+
+def test_mnemos_configured_is_used(karpathy: Path, tmp_path: Path, monkeypatch):
+    _stub_mnemos(tmp_path, monkeypatch, MNEMOS_ITEMS)
+    _configure_mnemos(karpathy)
+    result = search(karpathy, "wiki")
+    assert result.tier == "mnemos"
+    assert _ids(result) == ["llm/lifecycle"]
+    assert result.hits[0].source == "mnemos" and result.hits[0].body.strip()
+    assert result.backend["used"] == "mnemos" and result.backend["reason"] is None
+    assert "references/karpathy-llm-wiki-gist" in _ids(search(karpathy, "wiki", include_sources=True))
+
+
+def test_mnemos_configured_but_missing_falls_back(karpathy: Path, tmp_path: Path, monkeypatch):
+    _stub_mnemos(tmp_path, monkeypatch, None)
+    _configure_mnemos(karpathy)
+    result = search(karpathy, "wiki")
+    assert result.tier == "bm25-only"
+    assert result.backend["configured"] == "mnemos" and result.backend["used"] == "builtin"
+    assert "mnemos" in result.backend["reason"]
+
+
+def test_mnemos_bad_json_falls_back(karpathy: Path, tmp_path: Path, monkeypatch):
+    _stub_mnemos(tmp_path, monkeypatch, "not json")
+    _configure_mnemos(karpathy)
+    result = search(karpathy, "wiki")
+    assert result.tier == "bm25-only"
+    assert result.backend["reason"] == "mnemos printed output that is not JSON"
+
+
+def test_mnemos_nonzero_exit_falls_back(karpathy: Path, tmp_path: Path, monkeypatch):
+    _stub_mnemos(tmp_path, monkeypatch, "[]", code=3)
+    _configure_mnemos(karpathy)
+    result = search(karpathy, "wiki")
+    assert result.tier == "bm25-only"
+    assert result.backend["reason"].startswith("mnemos exited 3")
+
+
+def test_mnemos_timeout_falls_back(karpathy: Path, monkeypatch):
+    def timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired(args[0], okf.search.MNEMOS_TIMEOUT)
+
+    monkeypatch.setattr(okf.search.subprocess, "run", timeout)
+    _configure_mnemos(karpathy)
+    result = search(karpathy, "wiki")
+    assert result.tier == "bm25-only"
+    assert result.backend["reason"] == "mnemos timed out after 30s"
+
+
+def test_mnemos_with_only_unknown_ids_is_none(karpathy: Path, tmp_path: Path, monkeypatch):
+    _stub_mnemos(tmp_path, monkeypatch, '[{"file": "nowhere/unknown.md"}]')
+    _configure_mnemos(karpathy)
+    result = search(karpathy, "wiki")
+    assert result.tier == "none" and result.navigation

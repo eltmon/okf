@@ -15,8 +15,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from pathlib import Path
+import json
 import re
 import sqlite3
+import subprocess
 from typing import Any
 
 import yaml
@@ -223,6 +225,50 @@ def rrf_merge(bm25: list[Hit], vectors: list[Hit], limit: int) -> list[Hit]:
     ]
 
 
+def _mnemos_items(root: Path, query: str, limit: int) -> tuple[list[Any] | None, str | None]:
+    """Run mnemos; return (items, None) or (None, one-line reason)."""
+    command = ["mnemos", "search", str(root), query, "--json", "--limit", str(limit)]
+    try:
+        proc = subprocess.run(command, capture_output=True, text=True, timeout=MNEMOS_TIMEOUT, check=False)
+    except FileNotFoundError:
+        return None, "mnemos not found on PATH"
+    except subprocess.TimeoutExpired:
+        return None, f"mnemos timed out after {MNEMOS_TIMEOUT}s"
+    except OSError as error:
+        return None, f"mnemos could not run: {error}"
+    if proc.returncode != 0:
+        detail = " ".join((proc.stderr or "").split())
+        return None, f"mnemos exited {proc.returncode}" + (f": {detail}" if detail else "")
+    try:
+        items = json.loads(proc.stdout or "")
+    except ValueError:
+        return None, "mnemos printed output that is not JSON"
+    if not isinstance(items, list):
+        return None, "mnemos printed JSON that is not a list"
+    return items, None
+
+
+def mnemos_hits(conn: sqlite3.Connection, items: list[Any], limit: int, include_sources: bool) -> list[Hit]:
+    """Map mnemos items to concepts in the fresh index; unknown IDs and (by default) Sources are dropped."""
+    hits: list[Hit] = []
+    seen: set[str] = set()
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        citation = str(item.get("citation") or item.get("file") or "")
+        concept_id = citation.split("#", 1)[0].removesuffix(".md")
+        if not concept_id or concept_id in seen:
+            continue
+        row = conn.execute("SELECT * FROM concepts WHERE id = ? AND (? OR is_source = 0)", (concept_id, int(include_sources))).fetchone()
+        if row is None:
+            continue
+        seen.add(concept_id)
+        hits.append(_row_hit(row, "mnemos", len(hits) + 1, None))
+        if len(hits) == limit:
+            break
+    return hits
+
+
 def search(
     bundle_root: Path,
     query: str,
@@ -241,6 +287,18 @@ def search(
     conn, refresh = open_index(root, ignore_globs=config.ignore)
     try:
         skipped = len(refresh.errors)
+        if backend_info["configured"] == "mnemos":
+            items, reason = _mnemos_items(root, query, limit)
+            if items is None:
+                backend_info["reason"] = (reason or "mnemos failed")[:REASON_LIMIT]
+            else:
+                backend_info["used"] = "mnemos"
+                hits = mnemos_hits(conn, items, limit, include_sources)
+                if hits:
+                    return SearchResult(query, "mnemos", tuple(hits), _vectors("skipped"), backend_info, skipped_files=skipped)
+                return SearchResult(
+                    query, "none", (), _vectors("skipped"), backend_info, navigation=navigation_text(root), skipped_files=skipped
+                )
         match = fts_match(query)
         hits = bm25_hits(conn, match, limit, include_sources) if match is not None else []
         if not hits:

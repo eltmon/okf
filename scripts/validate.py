@@ -9,10 +9,13 @@ from pathlib import Path
 import sys
 
 from okf_common import (
+    INBOUND_FILE,
     OkfError,
     body_sections,
+    load_inbound,
     markdown_links,
     parse_concept,
+    resolve_address,
     resolve_concept_link,
     split_frontmatter,
 )
@@ -122,6 +125,25 @@ def validate_bundle(bundle_root: Path) -> list[Finding]:
             findings.extend(validate_reserved(path, bundle_root))
         else:
             findings.extend(validate_concept(path, bundle_root))
+    findings.extend(validate_inbound(bundle_root))
+    return findings
+
+
+def validate_inbound(bundle_root: Path) -> list[Finding]:
+    documents, errors = load_inbound(bundle_root)
+    findings = [Finding(LINT, "L_INBOUND_INVALID", INBOUND_FILE, error) for error in errors]
+    for document in documents:
+        for address in document.cites:
+            resolution = resolve_address(bundle_root, address)
+            if resolution.status != "ok":
+                findings.append(
+                    Finding(
+                        LINT,
+                        "L_INBOUND_UNRESOLVED",
+                        INBOUND_FILE,
+                        f'"{document.title}" cites {address}, which does not resolve: {resolution.reason}',
+                    )
+                )
     return findings
 
 

@@ -80,10 +80,12 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 | `/okf sync [--topic "<focus>"]` | Update concepts from code or documentation diffs. |
 | `/okf study "<focus>"` | Pre-feature pass that documents current behavior. |
 | `/okf retro` | Post-implementation pass that captures rediscovered knowledge. |
-| `/okf extract "<query>" [--budget <tokens>]` | Return ranked, token-budgeted, cited concepts for prompts. |
+| `/okf extract "<query>" [--budget <tokens>]` | Return ranked concepts as cited evidence within a token budget. |
+| `/okf context [--budget <tokens>]` | Print a budgeted bundle digest for automatic agent context. |
+| `/okf eval` | Measure retrieval recall@k on golden questions from `.okf/config.yml`. |
 | `/okf validate` | Check OKF v0.2 conformance (exit 0 or 2). |
 | `/okf lint` | Run deterministic house checks (`--gate`, `--base <ref>`), then the optional semantic patrol. |
-| `/okf embed [--profile <name>]` | Update embedding shards and rebuild the local index. |
+| `/okf embed [--profile <name>] [--init]` | Opt in to embeddings and update the shareable shards. |
 | `/okf publish --out <dir> [--check]` | Build a public static site from public concepts, with redaction. |
 
 ## Command-line interface
@@ -97,11 +99,15 @@ python3 scripts/okf.py lint --gate                       # house checks; fails o
 python3 scripts/okf.py reindex                           # regenerate index.md listings
 python3 scripts/okf.py log ingest "Added the payroll rules"   # dated log.md entry
 python3 scripts/okf.py publish --check                   # or: publish --out _site
+python3 scripts/okf.py extract "billing retry policy"    # cited evidence within --budget (default 2000)
+python3 scripts/okf.py context --budget 1500             # bundle digest for session start
+python3 scripts/okf.py eval                              # recall@k on .okf/config.yml eval questions
+python3 scripts/okf.py embed --init                      # opt in to embeddings, then: okf.py embed
 ```
 
 Each command finds the bundle from `--bundle`, then the `OKF_BUNDLE` environment variable, then the `bundle:` key of the nearest `.okf.yml` (up to the git root), then the current directory. [docs/CLI.md](docs/CLI.md) lists every command and argument; it is generated from the code.
 
-`scripts/reindex.py`, `scripts/publish.py`, `scripts/okf_common.py`, `scripts/validate.py` and `scripts/diff_lint.py` still work as before. They are kept as shims until v0.3.
+`scripts/reindex.py`, `scripts/publish.py`, `scripts/okf_common.py`, `scripts/validate.py`, `scripts/diff_lint.py`, `scripts/search.py`, `scripts/build_index.py` and `scripts/embed.py` still work as before. They are kept as shims until v0.3.
 
 ## Validate vs lint
 

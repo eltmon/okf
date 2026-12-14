@@ -107,7 +107,7 @@ All four codes are lint codes, because OKF v0.2 §11 conformance does not cover 
 
 ## Tools
 
-- `/okf extract "concept-id#section-id"` (`scripts/search.py`) returns only that section's source text and exits 2 with the reason when the address does not resolve. A query with `#` that is not an address, such as `C# generics`, runs the normal search.
+- `/okf extract "concept-id#section-id"` (`scripts/okf.py extract`) returns only that section's source text and exits 2 with the reason when the address does not resolve. A query with `#` that is not an address, such as `C# generics`, runs the normal search.
 - `/okf lint` (`scripts/okf.py lint`) reports the four lint codes above.
 - `/okf publish` (`scripts/publish.py`) renders a heading with a section ID with that `id`, keeps the attribute block out of heading text, page titles and the search index, and lists public inbound documents in a "Referenced from" section on each cited concept page.
 

@@ -30,6 +30,15 @@ Each glob is matched with Python's `fnmatch.fnmatchcase` against the file's bund
 
 Symlinked directories are not followed. A file that does not parse is reported and skipped; it never stops a command.
 
+## `context`
+
+Print the evidence header, how to search with okf.py extract, the concepts that are not Sources, drafts or deprecated (one line each with its trust tier, in ID order) and the 5 newest log.md entries. The whole output stays within --budget estimated tokens when the budget covers the header. Files that do not parse are left out silently.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--budget N` | no | `1500` | estimated-token limit for the whole output (at least 200) |
+
 ## `doctor`
 
 Report the resolved bundle, its OKF and vendored versions, its config, files that do not parse, and the tools okf can use (git, gh, pan, ok, mnemos, the embedding provider). Exits 0 when the bundle exists and 2 when it does not; the report prints either way.
@@ -38,6 +47,39 @@ Report the resolved bundle, its OKF and vendored versions, its config, files tha
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
 | `--json` | no | - | print the report as JSON |
+
+## `embed`
+
+Embeddings are off until okf-embeddings.yaml exists at the bundle root. --init writes the default manifest (local Ollama, nomic-embed-text) once. Without --init, every concept whose content changed is embedded with the profile's provider and written to embeddings/<profile>.okfe.jsonl. Files that do not parse are reported on stderr and skipped. A manifest or provider problem prints ERROR E_EMBED_FAILED okf-embeddings.yaml: <reason> and exits 2.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--profile NAME` | no | - | embedding profile (default: the manifest's default_profile) |
+| `--init` | no | - | write the default okf-embeddings.yaml if it does not exist |
+
+## `eval`
+
+Run each eval question in .okf/config.yml through the same search okf.py extract uses (Sources excluded) and report recall@k: the share of its expected concept IDs found in the top k hits. Exits 0 when the mean recall is at or above eval.threshold (default 1.0) and 1 below it. A missing or invalid eval block prints ERROR E_CONFIG_INVALID .okf/config.yml: <problem> and exits 2.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--json` | no | - | print the result as JSON |
+
+## `extract`
+
+Refresh the search index, rank concepts for the query and print them as evidence: the tier line, the evidence header, then each hit's metadata and its full body or best matching sections. The whole output stays within --budget estimated tokens (characters / 4). A concept-id#section-id query prints that one section. No match prints tier none and the root index for navigation. Source concepts are left out unless --include-sources. Vectors are used only when okf-embeddings.yaml exists and are skipped with a stated reason when they cannot be used; mnemos only when .okf/config.yml sets search.backend: mnemos. Exits 2 for an address that does not resolve.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `<query>` | yes | - | question, keywords, or a concept-id#section-id address |
+| `--json` | no | - | print the result as JSON |
+| `--budget N` | no | `2000` | estimated-token limit for the whole output (at least 200) |
+| `--limit N` | no | `10` | most hits to rank |
+| `--include-sources` | no | - | also return Source concepts |
+| `--profile NAME` | no | - | embedding profile (default: the manifest's default_profile) |
 
 ## `lint`
 

@@ -1,0 +1,1188 @@
+{
+  "xBRIEFInfo": {
+    "version": "0.8",
+    "created": "2026-12-14T18:30:00Z",
+    "author": "overdeck/0.0.0",
+    "description": "Plan for OKF-3: Retrieval that works: fresh index, degrading providers, real content, evidence framing, eval",
+    "updated": "2026-12-14T18:07:01.423Z"
+  },
+  "plan": {
+    "id": "okf-3",
+    "title": "Retrieval that works: fresh index, degrading providers, real content, evidence framing, eval",
+    "status": "running",
+    "uid": "7e45780e-42fb-444d-b265-64921af9bab2",
+    "author": "agent:claude-opus-5-5",
+    "sequence": 5,
+    "created": "2026-12-14T18:30:00Z",
+    "updated": "2026-12-14T18:07:01.423Z",
+    "references": [
+      {
+        "uri": "https://github.com/eltmon/okf/issues/3",
+        "label": "OKF-3",
+        "type": "issue"
+      },
+      {
+        "uri": ".pan/drafts/OKF-3.md",
+        "label": "OKF-3 PRD",
+        "type": "prd"
+      },
+      {
+        "uri": ".pan/drafts/okf-v0.2-redesign.md",
+        "label": "OKF v0.2 redesign PRD §6 OKF-3",
+        "type": "prd"
+      }
+    ],
+    "tags": [
+      "okf",
+      "retrieval",
+      "search",
+      "embeddings",
+      "eval",
+      "python"
+    ],
+    "narratives": {
+      "Problem": "Retrieval (/okf extract) is broken: an Ollama 404 escapes as an uncaught HTTPError (scripts/search.py:84-88 catches only EmbedError); the SQLite index is built once and never refreshed (scripts/search.py:26-30), so new concepts are unsearchable; a no-hit query returns the first N concepts alphabetically as 'index-guided' results (:108-113); prompt output carries no body text (:228-241); the budget counts words and silently skips large concepts (:135-145); mnemos is auto-preferred whenever it is on PATH (:206-209); and every new bundle gets an Ollama embeddings manifest by default (SKILL.md:81). There is no context command for hosts and no eval to measure retrieval.",
+      "Proposal": "Per .pan/drafts/OKF-3.md: move embedding code into scripts/okf/embed.py and map every provider failure to EmbedError; add an incrementally refreshed index (scripts/okf/index.py) with Source flags; add scripts/okf/search.py (quoted BM25 with SQL-level Source exclusion, tier none with root-index navigation, hybrid with shard-hash-checked vectors that degrade to bm25-only with a reason, config-only mnemos); add scripts/okf/evidence.py (evidence header, bodies or best sections within a chars/4 budget); add okf.py extract, embed (--init), context and eval; turn search.py, build_index.py and embed.py into shims; update SKILL.md, README.md, docs/USAGE.md, docs/CLI.md, references/okf-embeddings.md, references/conformance.md and new references/hosts/*.md.",
+      "NonGoals": "- No change to the okf-embeddings v0.1 manifest or shard format; no section-level chunking.\n- No vector-only tier and no similarity threshold.\n- No retries or backoff on embedding provider errors.\n- No okf.py doctor changes.\n- No change to templates/repo/ or to templates/okf-embeddings.yaml content; no .okf/config.yml template file (OKF-4).\n- No Source capture, ingest or source lint (OKF-5); the index builder must not skip Source concepts.\n- No query playbook or answers/ (OKF-7); no Overdeck injection.ts change (PAN-B).\n- No full SKILL.md rewrite (OKF-9); only the named sections change.\n- No --include-drafts flag for context.\n- The legacy shims (search.py, build_index.py, embed.py) are not removed (v0.3).\n- No change to tests/fixtures/karpathy_demo or the doctor snapshots."
+    },
+    "metadata": {
+      "sizeJustification": "OKF-3 is one issue in the operator-filed nine-issue OKF v0.2 chain (redesign PRD §6), sized there for one work agent; its siblings OKF-4 and OKF-5 are already the parallel split. It touches 35 files: 15 code (6 new library modules, 4 new command modules, 3 shims, walk.py, findings.py), 11 tests and 9 docs. The surface metric counts each flat scripts/okf/*.py, tests/test_*.py and references/*.md file as a subsystem; the real subsystems are three: the retrieval library and commands under scripts/, their pytest files, and the skill docs. The acceptance criteria interlock (extract's end-to-end tests need index, search, vectors and rendering), so a sibling split would ship an extract that still crashes or still returns fake results.",
+      "prd": ".pan/drafts/OKF-3.md",
+      "canonicalFilename": "2026-12-14-OKF-3-retrieval-that-works-fresh-index-degrading-providers-real-content-evidence-framing-eval.xbrief.json",
+      "promotionIntent": "automatic"
+    },
+    "autoDecisions": [
+      {
+        "summary": "D1 Rendering lives in a new okf/evidence.py next to the issue's search/index/embed/context/eval modules.",
+        "rationale": "Ranking and budgeted rendering are separate concerns; splitting them keeps each module reviewable and testable on its own."
+      },
+      {
+        "summary": "D2 scripts/search.py, scripts/build_index.py and scripts/embed.py become deprecated shims kept until v0.3; search.py and embed.py print a stderr deprecation note, build_index.py prints none.",
+        "rationale": "Matches the OKF-1/OKF-2 shim pattern; tests/test_build_index.py:46 pins build_index.py stderr to start with the walk-error line."
+      },
+      {
+        "summary": "D3 Sources are indexed with an is_source flag and excluded inside the ranked SQL query before LIMIT, on BM25, vector and mnemos paths.",
+        "rationale": "--include-sources must find Sources at query time; filtering before LIMIT means Sources can never displace concepts, which is the concern OKF-5's text raises."
+      },
+      {
+        "summary": "D4 Freshness uses (mtime_ns, size) plus the racy-clean window of 2 s, then SHA-256; schema version '2' or a corrupt DB triggers a rebuild; an unwritable bundle gets an in-memory index.",
+        "rationale": "The issue asks for mtime and hash comparison; the racy window prevents missed same-tick edits, as git does."
+      },
+      {
+        "summary": "D5 Vectors are read from shard files at query time and used only when the shard hash equals the concept's current content hash.",
+        "rationale": "Removes a second staleness source (the old vectors table) and ignores stale vectors for edited concepts."
+      },
+      {
+        "summary": "D6 Query-time embedding timeout 10 s, embed command 60 s, no retries.",
+        "rationale": "Extract must degrade quickly when a provider hangs; retries add latency without changing the fallback."
+      },
+      {
+        "summary": "D7 No BM25 hit means tier none even with vectors; no vector-only tier.",
+        "rationale": "The issue states 'With no BM25 hit, return tier: none'; nearest-neighbour vectors always return something, which is the fake-result problem."
+      },
+      {
+        "summary": "D8 Query terms are \\w+, stopwords dropped unless none remain, each term quoted, OR-joined; FTS5 tokenize='porter unicode61'; bm25 weights id 1, title 2, description 2, body 1.",
+        "rationale": "Quoting prevents FTS5 operator injection (NOT/AND/NEAR); stopwords stop 'how does the' from matching everything; a probe on karpathy_demo confirmed the ranking."
+      },
+      {
+        "summary": "D9 mnemos runs only when .okf/config.yml search.backend is mnemos; failures fall back to builtin with a stated reason.",
+        "rationale": "The issue requires config-only mnemos; degrading matches the provider-error principle."
+      },
+      {
+        "summary": "D10 Extract and context warn and use defaults on bad config; eval exits 2 with E_CONFIG_INVALID.",
+        "rationale": "Retrieval must never fail on config; eval is a gate, so silent defaults would hide a broken golden set."
+      },
+      {
+        "summary": "D11 Config schema: search.backend; eval as {k (default 5), threshold (default 1.0), questions: [{q, expect, k}]} or a bare list.",
+        "rationale": "The issue names {q, expect: [ids], k}; threshold 1.0 matches the parent PRD's 'asserts that the expected concept IDs are in the top k'. This is the contract OKF-4's template follows."
+      },
+      {
+        "summary": "D12 Budgets: extract default 2000, context default 1500, minimum 100; the budget covers the whole printed output; the top hit is truncated, never skipped.",
+        "rationale": "The issue's AC is about total estimated tokens; a default keeps output bounded for agents."
+      },
+      {
+        "summary": "D13 Prompt format keeps `tier:` first and the legacy `## <id>` and `citation:` lines.",
+        "rationale": "Existing tests and host parsers read these lines."
+      },
+      {
+        "summary": "D14 context lists concepts excluding Source, draft and deprecated, with trust tiers, plus the 5 newest log bullet entries.",
+        "rationale": "Parent PRD §4.3 and §4.6 both state these filters; the issue's 'index summary' is otherwise undefined."
+      },
+      {
+        "summary": "D15 embed --init writes from a DEFAULT_MANIFEST constant; templates/okf-embeddings.yaml stays and a test pins it equal; SKILL.md:81 (the init copy step) is deleted.",
+        "rationale": "Vendored .okf/scripts has no templates/ directory; the template file is pinned by existing doc-contract and template tests; templates/repo/ is OKF-4's."
+      },
+      {
+        "summary": "D16 New command code E_EMBED_FAILED; E_CONFIG_INVALID's meaning widens to lint or eval; extract adds no code.",
+        "rationale": "Command errors must be registered and documented (test_conformance_doc_lists_exactly_emitted_codes); retrieval degrades instead of failing."
+      },
+      {
+        "summary": "D17 The eval test copies karpathy_demo to tmp_path and writes .okf/config.yml there.",
+        "rationale": "Changing the fixture would change tests/snapshots/doctor_karpathy_demo.json; the repo has no root .gitignore, so in-place runs would write .okf-index into tests/fixtures."
+      },
+      {
+        "summary": "D18 references/hosts/{claude-code,codex,pi}.md get only an Automatic context section; no overdeck host file.",
+        "rationale": "OKF-9 owns the rest of the host notes; Overdeck's injector is PAN-B's."
+      },
+      {
+        "summary": "D19 Kept as one issue with a size justification (35 files).",
+        "rationale": "It is one link of the operator-filed chain; OKF-4 and OKF-5 are already its parallel siblings."
+      }
+    ],
+    "items": [
+      {
+        "id": "embed-library",
+        "title": "Move embedding code into okf/embed.py and turn every provider failure into EmbedError",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-3",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/embed.py",
+            "scripts/embed.py",
+            "tests/test_embed.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_embed.py tests/test_legacy_embed.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_embed.py and tests/test_legacy_embed.py pass",
+            "compileall on Python 3.10 prints nothing"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-1",
+            "FR-12",
+            "FR-14",
+            "NFR-2",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "WI-1 of .pan/drafts/OKF-3.md (§5.1, §5.6). Create scripts/okf/embed.py from scripts/embed.py: post_json/provider_embed take a timeout (QUERY_TIMEOUT 10, BUILD_TIMEOUT 60) and map HTTPError (caught before URLError), URLError, TimeoutError, OSError/HTTPException, non-JSON bodies and wrong response shapes (KeyError/TypeError/ValueError) to EmbedError with the exact messages in §5.6; _http_detail reads Ollama `error` strings and OpenAI `error.message`, max 200 chars, never headers. Add DEFAULT_MANIFEST (byte-identical to templates/okf-embeddings.yaml), load_bundle_manifest, current_vectors, and update_shard on walk_bundle returning walk errors. Replace scripts/embed.py with a shim that keeps main(), its flags and its messages, prints the deprecation note on stderr. Write tests/test_embed.py with a ThreadingHTTPServer on 127.0.0.1:0 (no sleeps; timeouts via monkeypatched urlopen)."
+        },
+        "items": [
+          {
+            "id": "embed-library.ac1",
+            "title": "Given an Ollama profile pointing at a local server that answers 404 with the model-not-found JSON, provider_embed raises EmbedError with message `ollama returned HTTP 404: model \"nomic-embed-text\" not found, try pulling it first`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "embed-library.ac2",
+            "title": "Given a closed localhost port, provider_embed raises EmbedError containing `unreachable at http://127.0.0.1:<port>`; a monkeypatched urlopen raising TimeoutError produces `ollama timed out after 10s`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "embed-library.ac3",
+            "title": "When the provider returns a 200 body that is not JSON, or JSON without an embeddings list, provider_embed throws EmbedError instead of ValueError/KeyError/TypeError",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "embed-library.ac4",
+            "title": "update_shard on a bundle containing notes/raw.md without frontmatter returns one walk error and writes the good concept's shard line instead of crashing",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "embed-library.ac5",
+            "title": "templates/okf-embeddings.yaml bytes equal DEFAULT_MANIFEST, and tests/test_legacy_embed.py passes unchanged through the scripts/embed.py shim",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "index-incremental",
+        "title": "Incrementally refreshed SQLite search index in okf/index.py",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-3",
+          "requiresInspection": true,
+          "inspectionDepth": "deep",
+          "files_scope": [
+            "scripts/okf/index.py",
+            "scripts/okf/walk.py",
+            "tests/test_index.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_index.py tests/test_walk.py tests/test_build_index.py tests/test_legacy_search.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_index.py, tests/test_walk.py and the untouched legacy tests tests/test_build_index.py and tests/test_legacy_search.py pass"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-3",
+            "FR-4",
+            "FR-14"
+          ],
+          "foundationFor": [
+            "search-bm25",
+            "search-vectors",
+            "extract-command",
+            "eval-command"
+          ],
+          "parallelSafeReason": "Its files are new or owned by this item alone; DAG edges serialize every shared-file mutation."
+        },
+        "narrative": {
+          "Action": "WI-2 of .pan/drafts/OKF-3.md (§5.2, D4). Create scripts/okf/index.py with the exact schema (meta, files, concepts with is_source/status/trust_tier/content_hash, concepts_fts with tokenize='porter unicode61'), SCHEMA_VERSION '2', RACY_WINDOW_NS 2 s, IndexRefresh and open_index(bundle_root, ignore_globs=None, force_rebuild=False). Refresh: delete rows for removed paths; skip files whose (mtime_ns,size) match and are older than refreshed_at_ns minus the racy window; otherwise hash, and re-parse only on a new SHA-256. Rebuild on schema mismatch or sqlite3.DatabaseError; fall back to ':memory:' when the bundle is unwritable. Add public okf.walk.parse_file. Open/repair order per §5.2: OperationalError (locked, read-only) never unlinks and falls back to memory; a missing meta table (checked via sqlite_master), a wrong schema_version or another DatabaseError unlinks and rebuilds. Do not touch scripts/build_index.py here: legacy scripts/search.py still reads the old schema, so both shims switch in extract-command."
+        },
+        "items": [
+          {
+            "id": "index-incremental.ac1",
+            "title": "When a new concept file is written after a first open_index call, the second open_index returns added == 1 and the concepts table contains the new ID without any rebuild call",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "index-incremental.ac2",
+            "title": "When an edit keeps the same size and mtime (restored with os.utime), the racy rule re-hashes the file and the FTS query returns a match for the new word",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "index-incremental.ac3",
+            "title": "When an unchanged file has a one-hour-old mtime, the second refresh returns hashed == 0; when a file is deleted, the refresh returns removed == 1 and deletes its concept row",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "index-incremental.ac4",
+            "title": "Given a legacy-schema or corrupt okf.db, open_index returns rebuilt True and stores meta.schema_version '2'; given a read-only bundle directory, it returns path None and the in-memory index still contains the concept",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "index-incremental.ac5",
+            "title": "Given another connection holding BEGIN EXCLUSIVE on okf.db, open_index returns an in-memory index (path is None) and the okf.db file still exists afterwards",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "search-bm25",
+        "title": "BM25 search with quoted queries, SQL-level Source exclusion, tier none and addresses",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-3",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/search.py",
+            "tests/test_search.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_search.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_search.py passes"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-5",
+            "FR-8",
+            "FR-13"
+          ],
+          "foundationFor": [
+            "search-vectors",
+            "search-mnemos-config",
+            "evidence-render",
+            "extract-command",
+            "eval-command"
+          ],
+          "parallelSafeReason": "Its files are new or owned by this item alone; DAG edges serialize every shared-file mutation."
+        },
+        "narrative": {
+          "Action": "WI-3 of .pan/drafts/OKF-3.md (§5.3 steps 1-3, 5, 6, 8; D3, D7, D8, D10). Create scripts/okf/search.py with Hit, SearchResult, STOPWORDS, fts_match (\\w+ terms, stopwords dropped unless none remain, each term double-quoted, joined by OR; None when no term), navigation_text (root index marker section), and search(bundle_root, query, limit=10, include_sources=False, profile=None, backend=None). Address queries resolve without opening the index. BM25 uses bm25(concepts_fts, 1.0, 2.0, 2.0, 1.0) with `(? OR c.is_source = 0)` in the WHERE clause before LIMIT. No hit -> tier none with navigation. Config warnings are returned in backend['warnings'], not printed. Vector and mnemos branches are stubs here (vectors.status 'off', backend builtin)."
+        },
+        "items": [
+          {
+            "id": "search-bm25.ac1",
+            "title": "fts_match('How does the wiki grow?') returns '\"wiki\" OR \"grow\"', fts_match('NOT the') returns '\"NOT\"', and fts_match('?!') returns None",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "search-bm25.ac2",
+            "title": "On a tmp copy of karpathy_demo, the query `quantum chromodynamics lattice` returns tier 'none', zero hits, and navigation text containing `[llm/](llm/)`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "search-bm25.ac3",
+            "title": "The query `Good answers can be filed back into the wiki as new pages` returns no references/ hit by default and includes references/karpathy-llm-wiki-gist with include_sources=True",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "search-bm25.ac4",
+            "title": "search returns llm/lifecycle, llm/schema-layer and llm/index-first-reading at rank 1 for the three §2 probe questions",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "search-bm25.ac5",
+            "title": "An address query returns tier 'address' without creating .okf-index/, and `search.backend: elastic` in .okf/config.yml falls back to builtin with a warning naming search.backend",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "search-vectors",
+        "title": "Hybrid ranking that degrades to bm25-only with a stated reason",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-3",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/search.py",
+            "tests/test_search.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_search.py"
+          ],
+          "expected_outputs": [
+            "tests/test_search.py passes including the vector tests"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-1",
+            "FR-2"
+          ]
+        },
+        "narrative": {
+          "Action": "WI-4 of .pan/drafts/OKF-3.md (§5.3 step 7, D5, D6, D7). In scripts/okf/search.py, after BM25 hits exist: load_bundle_manifest (None -> vectors.status 'off'); inside one try/except EmbedError: profile_config, current_vectors filtered to concepts whose content_hash matches the shard hash (and non-Source unless include_sources); none left -> EmbedError('no current vectors for profile <name>; run okf.py embed') before any provider call; else provider_embed(..., timeout=QUERY_TIMEOUT), dot product, RRF merge (RRF_K 60) -> tier 'hybrid'. Any EmbedError -> tier 'bm25-only', vectors.status 'unavailable', reason collapsed to one line and cut to 160 chars."
+        },
+        "items": [
+          {
+            "id": "search-vectors.ac1",
+            "title": "With a fake-provider manifest and shards written by update_shard, a BM25-matching query returns tier 'hybrid' and vectors.status 'used'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "search-vectors.ac2",
+            "title": "After editing an embedded concept, search returns vectors.status 'unavailable' with a reason starting `no current vectors for profile` and never calls provider_embed",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "search-vectors.ac3",
+            "title": "An ollama profile pointing at a 404 server or a closed port returns tier 'bm25-only' with the BM25 hits and a reason containing `HTTP 404` or `unreachable`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "search-vectors.ac4",
+            "title": "An okf-embeddings.yaml that does not parse returns tier 'bm25-only' with a reason; no manifest returns vectors.status 'off'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "search-mnemos-config",
+        "title": "Use mnemos only when .okf/config.yml selects it, with fallback",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-3",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/search.py",
+            "tests/test_search.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_search.py"
+          ],
+          "expected_outputs": [
+            "tests/test_search.py passes including the mnemos tests"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-9"
+          ]
+        },
+        "narrative": {
+          "Action": "WI-5 of .pan/drafts/OKF-3.md (§5.3 steps 2 and 4, D9). In scripts/okf/search.py: backend comes from the backend argument, else config search.backend (builtin|mnemos), never from PATH. Backend mnemos runs `mnemos search <root> <query> --json --limit N` with a 30 s timeout; FileNotFoundError/OSError, TimeoutExpired, non-zero exit, invalid JSON or a non-list payload set backend.reason and fall through to builtin. Mapped results are looked up in the fresh index; unknown IDs and (by default) Sources are dropped. Tests use a stub mnemos script on a monkeypatched PATH."
+        },
+        "items": [
+          {
+            "id": "search-mnemos-config.ac1",
+            "title": "With a stub mnemos on PATH and no search.backend config, search returns a builtin tier, never 'mnemos'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "search-mnemos-config.ac2",
+            "title": "With `search: {backend: mnemos}` and the stub, search returns tier 'mnemos' and drops a stub result whose ID is not a concept",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "search-mnemos-config.ac3",
+            "title": "With mnemos configured but absent from PATH, or printing `not json`, search falls back to the builtin tier and backend['reason'] names mnemos",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "evidence-render",
+        "title": "Prompt and JSON rendering with evidence header, bodies, excerpts and a token budget",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-3",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/evidence.py",
+            "tests/test_evidence.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_evidence.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_evidence.py passes"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-6",
+            "FR-7"
+          ],
+          "parallelSafeReason": "Its files are new or owned by this item alone; DAG edges serialize every shared-file mutation."
+        },
+        "narrative": {
+          "Action": "WI-6 of .pan/drafts/OKF-3.md (§5.4, §5.5, D12, D13). Create scripts/okf/evidence.py: EVIDENCE_HEADER, NO_MATCH_LABEL, OMITTED_LINE, tier_line, plan_hits, choose_excerpt, render_prompt, render_json. Tier line first; evidence header second (not for address-unresolved, whose output is exactly the two legacy lines). Per hit: `## <id>`, `type: … | trust: … | status: …`, optional description, `citation: <path>`, `body: full|excerpt (…)|omitted for budget (…)`, then body text. Budget uses okf.lint.estimated_tokens on the exact printed parts, reserves the omitted line, fills hits in rank order, gives the top hit its full body or the best matching sections (section scoring by \\b<term> matches, no overlap, joined with `[…]`, truncation ending `[…truncated]`). JSON results mirror the prompt hits; tokens = estimated_tokens(body)."
+        },
+        "items": [
+          {
+            "id": "evidence-render.ac1",
+            "title": "render_prompt prints `tier: bm25-only` on line 1, the evidence header on line 2, and the top hit's body text with `body: full` when it fits",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "evidence-render.ac2",
+            "title": "For every budget in range(200, 2001, 37) over three 3000-character multi-section hits, render_prompt produces output whose estimated_tokens is at or under the budget",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "evidence-render.ac3",
+            "title": "A 20000-character top hit under budget 400 renders `body: excerpt` containing the heading of the section that matches the query term instead of being skipped",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "evidence-render.ac4",
+            "title": "Tier none renders `no match; index for navigation` and no `## ` hit heading; an unavailable-vectors result renders `tier: bm25-only (vectors unavailable: <reason>)`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "evidence-render.ac5",
+            "title": "render_json returns the same result IDs that render_prompt prints as `## ` headings for the same budget, and each result's tokens equals estimated_tokens(body)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "embed-command",
+        "title": "okf.py embed with --init, E_EMBED_FAILED, and the default-off embeddings doc",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-3",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/commands/embed.py",
+            "scripts/okf/findings.py",
+            "references/conformance.md",
+            "references/okf-embeddings.md",
+            "tests/test_embed.py",
+            "tests/test_docs_contract.py",
+            "tests/test_cli_docs.py",
+            "docs/CLI.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_embed.py tests/test_cli_docs.py tests/test_docs_contract.py tests/test_cli.py"
+          ],
+          "expected_outputs": [
+            "tests/test_embed.py, tests/test_cli_docs.py, tests/test_docs_contract.py and tests/test_cli.py pass"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-12",
+            "FR-15"
+          ]
+        },
+        "narrative": {
+          "Action": "WI-8 of .pan/drafts/OKF-3.md (§5.9, D15, D16). Add scripts/okf/commands/embed.py (--profile, --init). --init writes DEFAULT_MANIFEST to <bundle>/okf-embeddings.yaml only when absent; failures print `ERROR E_EMBED_FAILED okf-embeddings.yaml: <reason>` and exit 2. Register E_EMBED_FAILED in scripts/okf/findings.py COMMAND_CODES and the command-error table of references/conformance.md; add scripts/okf/commands/embed.py to CODE_SOURCES in tests/test_docs_contract.py. Add `## Default: off` to references/okf-embeddings.md and fix its Local index row and the sqlite-vec sentence. Add 'embed' to tests/test_cli_docs.py:21 and regenerate docs/CLI.md with `uv run --no-project --python 3.12 --with pyyaml sh -c 'PYTHONPATH=scripts python -m okf.clidoc > docs/CLI.md'`."
+        },
+        "items": [
+          {
+            "id": "embed-command.ac1",
+            "title": "`okf.py embed --init` writes okf-embeddings.yaml equal to DEFAULT_MANIFEST and exits 0; a second run prints `okf-embeddings.yaml already exists; unchanged` and leaves the file unchanged",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "embed-command.ac2",
+            "title": "`okf.py embed` against a 404 provider exits 2 with stderr starting `ERROR E_EMBED_FAILED okf-embeddings.yaml: ollama returned HTTP 404`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "embed-command.ac3",
+            "title": "references/conformance.md lists E_EMBED_FAILED and test_conformance_doc_lists_exactly_emitted_codes passes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "embed-command.ac4",
+            "title": "references/okf-embeddings.md has a `## Default: off` section that names `okf.py embed --init` and states extract answers with `tier: bm25-only (vectors unavailable: <reason>)` when the provider fails",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "embed-command.ac5",
+            "title": "docs/CLI.md contains a `## `embed`` section and tests/test_cli_docs.py pins 'embed' in the command list",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "extract-command",
+        "title": "okf.py extract command, search.py shim, and the end-to-end retrieval acceptance tests",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-3",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/commands/extract.py",
+            "scripts/search.py",
+            "scripts/build_index.py",
+            "tests/test_extract.py",
+            "tests/test_legacy_search.py",
+            "tests/test_search_address.py",
+            "tests/test_cli_docs.py",
+            "docs/CLI.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_extract.py tests/test_legacy_search.py tests/test_search_address.py tests/test_build_index.py tests/test_cli_docs.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_extract.py, tests/test_legacy_search.py, tests/test_search_address.py, tests/test_build_index.py and tests/test_cli_docs.py pass"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-2",
+            "FR-5",
+            "FR-6",
+            "FR-7",
+            "FR-8",
+            "FR-13",
+            "FR-14"
+          ]
+        },
+        "narrative": {
+          "Action": "WI-7 of .pan/drafts/OKF-3.md (§5.9, D2, D12). Add scripts/okf/commands/extract.py: query, --json, --budget (int >= 200, default 2000), --limit (int >= 1, default 10), --include-sources, --profile; prints config warnings and the skipped-files note on stderr; exit 2 for address-unresolved. Replace scripts/search.py with the shim keeping its old flags and search(bundle_root, query, profile, limit, budget, backend) -> dict, and in the same commit replace scripts/build_index.py with the §5.2 shim (rebuild_index/rebuild_index_with_errors via open_index(force_rebuild=True); no stderr note). The 404/refused tests seed a shard line written with shard_line and the concept's current normalized_content_hash, otherwise D5 skips the provider call. Write tests/test_extract.py (in-process okf.cli.main, fixtures copied to tmp_path). Update tests/test_legacy_search.py (auto ignores the mnemos stub; --backend mnemos uses it) and tests/test_search_address.py (tokens == (len(body)+3)//4), commenting each intended change. Add 'extract' to tests/test_cli_docs.py:21 and regenerate docs/CLI.md with `uv run --no-project --python 3.12 --with pyyaml sh -c 'PYTHONPATH=scripts python -m okf.clidoc > docs/CLI.md'`."
+        },
+        "items": [
+          {
+            "id": "extract-command.ac1",
+            "title": "With an ollama manifest pointing at a 404 server and at a closed port, `okf.py extract` exits 0 and stdout line 1 starts with `tier: bm25-only (vectors unavailable: ` and names HTTP 404 / unreachable",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "extract-command.ac2",
+            "title": "When a concept containing `zephyrquartz` is written after a first extract, `okf.py extract zephyrquartz` prints its `## <id>` heading with no build_index call (regression test)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "extract-command.ac3",
+            "title": "`okf.py extract 'quantum chromodynamics lattice'` prints `tier: none` and `no match; index for navigation`, prints no `## ` line, and --json returns results == []",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "extract-command.ac4",
+            "title": "On karpathy_demo, `extract 'How does the wiki grow when answers become pages?' --budget 300` prints the lifecycle body sentence and estimated_tokens(stdout) <= 300; --budget 150 exits 2",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "extract-command.ac5",
+            "title": "extract prints no `## references/` heading without --include-sources and prints the Source gist with it; tests/test_build_index.py, tests/test_legacy_search.py and tests/test_search_address.py run green through the two shims (exit 0)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "context-command",
+        "title": "okf.py context for host injection",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-3",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/context.py",
+            "scripts/okf/commands/context.py",
+            "tests/test_context.py",
+            "tests/test_cli_docs.py",
+            "docs/CLI.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_context.py tests/test_cli_docs.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_context.py and tests/test_cli_docs.py pass"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-8",
+            "FR-10"
+          ]
+        },
+        "narrative": {
+          "Action": "WI-9 of .pan/drafts/OKF-3.md (§5.7, D14). Create scripts/okf/context.py and scripts/okf/commands/context.py (--budget int >= 200, default 1500). Output: `# OKF context: <title>`, EVIDENCE_HEADER, a Search hint with absolute okf.py and bundle paths, `## Concepts` (walk_bundle + concept_from_document; Source, draft, deprecated excluded; `- <id>: <description|title|id> [<trust tier>]` by ID; hidden-drafts count line), `## Recent log` (first 5 bullet entries under `## YYYY-MM-DD` headings of root log.md as `- <day>: <entry>`). Budget fits header and log first, then concept lines with a reserved `more concept(s) not shown` line. Add 'context' to tests/test_cli_docs.py:21 and regenerate docs/CLI.md with `uv run --no-project --python 3.12 --with pyyaml sh -c 'PYTHONPATH=scripts python -m okf.clidoc > docs/CLI.md'`."
+        },
+        "items": [
+          {
+            "id": "context-command.ac1",
+            "title": "On a karpathy_demo copy, `okf.py context` prints the evidence header, `- schema: Taxonomy, voice rule and coverage topics for this bundle. [unverified]`, `3 draft concept(s) hidden` and `- 2026-09-29: **Ingest**:`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "context-command.ac2",
+            "title": "context prints no line naming references/karpathy-llm-wiki-gist, the draft llm/ concepts or a `status: deprecated` concept",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "context-command.ac3",
+            "title": "A log with 7 entries over 3 dates produces exactly the 5 newest entries in file order; a bundle without log.md prints `(no log.md)`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "context-command.ac4",
+            "title": "With 200 non-draft concepts and --budget 300, context prints output whose estimated_tokens is at most 300 and that contains a `more concept(s) not shown` line",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "eval-command",
+        "title": "okf.py eval golden questions with recall@k and threshold exit codes",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-3",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/eval.py",
+            "scripts/okf/commands/eval.py",
+            "tests/test_eval.py",
+            "scripts/okf/findings.py",
+            "references/conformance.md",
+            "tests/test_cli_docs.py",
+            "docs/CLI.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_eval.py tests/test_cli_docs.py tests/test_docs_contract.py tests/test_doctor_snapshot.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_eval.py, tests/test_cli_docs.py, tests/test_docs_contract.py and tests/test_doctor_snapshot.py pass"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-11"
+          ]
+        },
+        "narrative": {
+          "Action": "WI-10 of .pan/drafts/OKF-3.md (§5.8, D11, D16, D17). Create scripts/okf/eval.py (Question, EvalConfig, QuestionResult, load_eval_config, run_eval) and scripts/okf/commands/eval.py (--json). Config: eval mapping {k, threshold, questions} or a bare list; every validation problem prints `ERROR E_CONFIG_INVALID .okf/config.yml: <message>` and exits 2 (missing eval -> `eval has no questions`). Each question runs search(root, q, limit=k); recall = |expect ∩ top| / |expect|; overall = mean; exit 0 at or above threshold (default 1.0), 1 below. Change E_CONFIG_INVALID's meaning in findings.py and references/conformance.md to `.okf/config.yml cannot be used by okf.py lint or okf.py eval` and add eval's config errors after references/conformance.md:85. Tests copy karpathy_demo to tmp_path and write .okf/config.yml there (the fixture stays unchanged). Add 'eval' to tests/test_cli_docs.py:21 and regenerate docs/CLI.md with `uv run --no-project --python 3.12 --with pyyaml sh -c 'PYTHONPATH=scripts python -m okf.clidoc > docs/CLI.md'`."
+        },
+        "items": [
+          {
+            "id": "eval-command.ac1",
+            "title": "On a karpathy_demo copy with the three probe questions and k 3, `okf.py eval` exits 0 and its last line is `recall 1.00 over 3 question(s); threshold 1.00 - ok`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "eval-command.ac2",
+            "title": "When one expectation names a wrong concept ID, `okf.py eval` exits 1 and prints a `miss` line and a summary ending `- below threshold`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "eval-command.ac3",
+            "title": "A config with no eval key exits 2 with stderr `ERROR E_CONFIG_INVALID .okf/config.yml: eval has no questions`; `k: 0` also exits 2",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "eval-command.ac4",
+            "title": "The bare-list eval form runs with defaults and exits 0, and --json emits `passed`, `recall`, `threshold` and per-question `top` lists",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "usage-docs",
+        "title": "docs/USAGE.md: extract tiers, embed --init, context and eval",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-3",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "docs/USAGE.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "! grep -n 'index-guided' docs/USAGE.md",
+            "grep -n 'okf.py context --budget 1500' docs/USAGE.md",
+            "grep -n 'embed --init' docs/USAGE.md"
+          ],
+          "expected_outputs": [
+            "the first grep prints nothing; the other two print one or more lines"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-15"
+          ]
+        },
+        "narrative": {
+          "Action": "WI-12 of .pan/drafts/OKF-3.md. In docs/USAGE.md: replace the extract fallback bullets with the tier list (hybrid, bm25-only, none, address, mnemos when configured) and the meaning of tier none; add the evidence-header, budget (characters ÷ 4) and --include-sources bullets; add `/okf embed --init` and replace `Rebuilds .okf-index/` with the shard-read sentence; add `/okf context [--budget <tokens>]` and `/okf eval` sections with one example each and the D11 YAML block. Remove every `index-guided` mention."
+        },
+        "items": [
+          {
+            "id": "usage-docs.ac1",
+            "title": "docs/USAGE.md contains no `index-guided` and lists the tiers hybrid, bm25-only, none and address in the extract section",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "usage-docs.ac2",
+            "title": "docs/USAGE.md contains `## `/okf context [--budget <tokens>]`` and `## `/okf eval`` sections, the eval section showing the `questions:` YAML with `q`, `expect` and `k`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "usage-docs.ac3",
+            "title": "The embed section of docs/USAGE.md shows `/okf embed --init` and states that search reads the shards directly",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "host-context-docs",
+        "title": "references/hosts/{claude-code,codex,pi}.md automatic context wiring",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-3",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "references/hosts/claude-code.md",
+            "references/hosts/codex.md",
+            "references/hosts/pi.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "grep -c 'okf.py context --budget 1500' references/hosts/claude-code.md references/hosts/codex.md references/hosts/pi.md",
+            "grep -n 'SessionStart' references/hosts/claude-code.md"
+          ],
+          "expected_outputs": [
+            "each host file reports a count of at least 1; claude-code.md shows the SessionStart line"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-15"
+          ]
+        },
+        "narrative": {
+          "Action": "WI-13 of .pan/drafts/OKF-3.md (D18). Create references/hosts/claude-code.md, codex.md and pi.md, each with a title and one `## Automatic context` section only. claude-code.md: the SessionStart hook JSON running `python3 ~/.claude/skills/okf/scripts/okf.py context --budget 1500`. codex.md and pi.md: the AGENTS.md line from §6 WI-13; pi.md states Pi hook support is unverified. Each says the output starts with the evidence header and excludes Source, draft and deprecated concepts."
+        },
+        "items": [
+          {
+            "id": "host-context-docs.ac1",
+            "title": "references/hosts/claude-code.md shows a SessionStart hook whose command is `python3 ~/.claude/skills/okf/scripts/okf.py context --budget 1500`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "host-context-docs.ac2",
+            "title": "Each of references/hosts/codex.md and references/hosts/pi.md contains an AGENTS.md line that runs `okf.py context --budget 1500` and names `okf.py extract`; pi.md states Pi hook support is unverified",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "host-context-docs.ac3",
+            "title": "Each of the three host files contains the statement that context output starts with the evidence header and excludes Source, draft and deprecated concepts",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "skill-readme-docs",
+        "title": "SKILL.md and README.md describe extract, context, eval and embed --init; doc-contract pins",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T18:30:00Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "docs",
+          "issueLabel": "okf-3",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "SKILL.md",
+            "README.md",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py passes, including test_readme_command_table_matches_skill and test_no_index_guided_tier_documented"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-15"
+          ]
+        },
+        "narrative": {
+          "Action": "WI-11 of .pan/drafts/OKF-3.md. SKILL.md: frontmatter description adds context and eval; delete line 81 (templates/okf-embeddings.yaml copy) and add the opt-in sentence; line 124 search.py -> okf.py extract; rewrite the /okf extract section (okf.py extract command line, self-refreshing index, tiers, tier none meaning, evidence header, budget, --include-sources, address bullet kept); add `/okf context [--budget <tokens>]` and `/okf eval` sections; update the /okf embed heading and bullets; update the command table rows. README.md: the same table rows, CLI block examples for extract/context/eval/embed, shim sentence adds search.py, build_index.py, embed.py. tests/test_docs_contract.py: COMMANDS adds context and eval; CODE_SOURCES adds commands/extract.py, eval.py, context.py; new CHECKS rows from §6 WI-11; new test_no_index_guided_tier_documented over SKILL.md, README.md and docs/USAGE.md."
+        },
+        "items": [
+          {
+            "id": "skill-readme-docs.ac1",
+            "title": "SKILL.md's `/okf extract` section names `python3 <okf-skill-dir>/scripts/okf.py extract`, the evidence header sentence and the tiers hybrid, bm25-only, none and address, and contains no `index-guided`",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-readme-docs.ac2",
+            "title": "SKILL.md's `/okf init` section contains no instruction to copy templates/okf-embeddings.yaml and contains `/okf embed --init` as the opt-in",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-readme-docs.ac3",
+            "title": "SKILL.md and README.md command tables both contain `/okf context [--budget <tokens>]` and `/okf eval` rows, and test_readme_command_table_matches_skill passes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-readme-docs.ac4",
+            "title": "tests/test_docs_contract.py pins `scripts/okf\\.py extract` in SKILL.md and README.md and rejects `index-guided` in SKILL.md, README.md and docs/USAGE.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "embed-library",
+        "to": "search-vectors",
+        "type": "blocks"
+      },
+      {
+        "from": "embed-library",
+        "to": "embed-command",
+        "type": "blocks"
+      },
+      {
+        "from": "index-incremental",
+        "to": "search-bm25",
+        "type": "blocks"
+      },
+      {
+        "from": "search-bm25",
+        "to": "search-vectors",
+        "type": "blocks"
+      },
+      {
+        "from": "search-vectors",
+        "to": "search-mnemos-config",
+        "type": "blocks"
+      },
+      {
+        "from": "search-bm25",
+        "to": "evidence-render",
+        "type": "blocks"
+      },
+      {
+        "from": "search-mnemos-config",
+        "to": "extract-command",
+        "type": "blocks"
+      },
+      {
+        "from": "evidence-render",
+        "to": "extract-command",
+        "type": "blocks"
+      },
+      {
+        "from": "embed-command",
+        "to": "extract-command",
+        "type": "blocks"
+      },
+      {
+        "from": "evidence-render",
+        "to": "context-command",
+        "type": "blocks"
+      },
+      {
+        "from": "extract-command",
+        "to": "context-command",
+        "type": "blocks"
+      },
+      {
+        "from": "search-mnemos-config",
+        "to": "eval-command",
+        "type": "blocks"
+      },
+      {
+        "from": "embed-command",
+        "to": "eval-command",
+        "type": "blocks"
+      },
+      {
+        "from": "context-command",
+        "to": "eval-command",
+        "type": "blocks"
+      },
+      {
+        "from": "embed-command",
+        "to": "skill-readme-docs",
+        "type": "blocks"
+      },
+      {
+        "from": "usage-docs",
+        "to": "skill-readme-docs",
+        "type": "blocks"
+      },
+      {
+        "from": "extract-command",
+        "to": "skill-readme-docs",
+        "type": "blocks"
+      },
+      {
+        "from": "context-command",
+        "to": "skill-readme-docs",
+        "type": "blocks"
+      },
+      {
+        "from": "eval-command",
+        "to": "skill-readme-docs",
+        "type": "blocks"
+      },
+      {
+        "from": "context-command",
+        "to": "host-context-docs",
+        "type": "informs"
+      }
+    ]
+  },
+  "status": "active"
+}

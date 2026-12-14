@@ -1,0 +1,317 @@
+{
+  "version": "1",
+  "issueId": "OKF-3",
+  "created": "2026-12-14T18:07:45.112Z",
+  "updated": "2026-12-14T18:32:42.953Z",
+  "gitState": {},
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: Python project: tests live in tests/test_*.py, not *.test.ts. The requested regression test is tests/test_extract.py::test_author_then_extract_finds_new_concept (commit 0dedcff0f3), plus tests/test_index.py::test_new_concept_is_indexed_without_rebuild and test_search.py::test_new_concept_is_found_after_first_search.",
+      "recordedAt": "2026-12-14T18:32:42.953Z"
+    }
+  ],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "embed-library": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:07:45.112Z",
+      "doneAt": "2026-12-14T18:10:37.013Z"
+    },
+    "embed-library.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:10:37.013Z"
+    },
+    "embed-library.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:10:37.013Z"
+    },
+    "embed-library.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:10:37.013Z"
+    },
+    "embed-library.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:10:37.013Z"
+    },
+    "embed-library.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:10:37.013Z"
+    },
+    "index-incremental": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:10:40.882Z",
+      "doneAt": "2026-12-14T18:12:49.680Z"
+    },
+    "index-incremental.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:12:49.680Z"
+    },
+    "index-incremental.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:12:49.680Z"
+    },
+    "index-incremental.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:12:49.680Z"
+    },
+    "index-incremental.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:12:49.680Z"
+    },
+    "index-incremental.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:12:49.680Z"
+    },
+    "search-bm25": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:12:53.570Z",
+      "doneAt": "2026-12-14T18:14:26.619Z"
+    },
+    "search-bm25.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:14:26.619Z"
+    },
+    "search-bm25.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:14:26.619Z"
+    },
+    "search-bm25.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:14:26.619Z"
+    },
+    "search-bm25.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:14:26.619Z"
+    },
+    "search-bm25.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:14:26.619Z"
+    },
+    "search-vectors": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:14:27.601Z",
+      "doneAt": "2026-12-14T18:15:33.713Z"
+    },
+    "search-vectors.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:15:33.713Z"
+    },
+    "search-vectors.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:15:33.713Z"
+    },
+    "search-vectors.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:15:33.713Z"
+    },
+    "search-vectors.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:15:33.713Z"
+    },
+    "search-mnemos-config": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:15:49.252Z",
+      "doneAt": "2026-12-14T18:16:19.905Z"
+    },
+    "search-mnemos-config.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:16:19.905Z"
+    },
+    "search-mnemos-config.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:16:19.905Z"
+    },
+    "search-mnemos-config.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:16:19.905Z"
+    },
+    "evidence-render": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:17:10.301Z",
+      "doneAt": "2026-12-14T18:18:42.259Z"
+    },
+    "evidence-render.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:18:42.259Z"
+    },
+    "evidence-render.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:18:42.259Z"
+    },
+    "evidence-render.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:18:42.259Z"
+    },
+    "evidence-render.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:18:42.259Z"
+    },
+    "evidence-render.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:18:42.259Z"
+    },
+    "embed-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:18:46.010Z",
+      "doneAt": "2026-12-14T18:19:57.337Z"
+    },
+    "embed-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:19:57.337Z"
+    },
+    "embed-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:19:57.337Z"
+    },
+    "embed-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:19:57.337Z"
+    },
+    "embed-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:19:57.337Z"
+    },
+    "embed-command.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:19:57.337Z"
+    },
+    "extract-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:20:01.036Z",
+      "doneAt": "2026-12-14T18:21:32.340Z"
+    },
+    "extract-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:21:32.340Z"
+    },
+    "extract-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:21:32.340Z"
+    },
+    "extract-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:21:32.340Z"
+    },
+    "extract-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:21:32.340Z"
+    },
+    "extract-command.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:21:32.340Z"
+    },
+    "context-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:21:36.595Z",
+      "doneAt": "2026-12-14T18:22:50.783Z"
+    },
+    "context-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:22:50.783Z"
+    },
+    "context-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:22:50.783Z"
+    },
+    "context-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:22:50.783Z"
+    },
+    "context-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:22:50.783Z"
+    },
+    "eval-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:22:55.420Z",
+      "doneAt": "2026-12-14T18:24:17.963Z"
+    },
+    "eval-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:24:17.963Z"
+    },
+    "eval-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:24:17.963Z"
+    },
+    "eval-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:24:17.963Z"
+    },
+    "eval-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:24:17.963Z"
+    },
+    "usage-docs": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:24:35.981Z",
+      "doneAt": "2026-12-14T18:24:59.532Z"
+    },
+    "usage-docs.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:24:59.532Z"
+    },
+    "usage-docs.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:24:59.532Z"
+    },
+    "usage-docs.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:24:59.532Z"
+    },
+    "host-context-docs": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:24:59.958Z",
+      "doneAt": "2026-12-14T18:25:16.160Z"
+    },
+    "host-context-docs.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:25:16.160Z"
+    },
+    "host-context-docs.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:25:16.160Z"
+    },
+    "host-context-docs.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:25:16.160Z"
+    },
+    "skill-readme-docs": {
+      "status": "completed",
+      "claimedBy": "agent-okf-3",
+      "claimedAt": "2026-12-14T18:25:17.005Z",
+      "doneAt": "2026-12-14T18:26:07.423Z"
+    },
+    "skill-readme-docs.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:26:07.423Z"
+    },
+    "skill-readme-docs.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:26:07.423Z"
+    },
+    "skill-readme-docs.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:26:07.423Z"
+    },
+    "skill-readme-docs.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T18:26:07.423Z"
+    }
+  }
+}

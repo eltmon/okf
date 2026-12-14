@@ -84,6 +84,8 @@ lint:
 
 Lint refuses to run with an invalid config: a config that does not parse, `lint` that is not a mapping, `lint.gate` that is not a list of strings or names an unknown code, or `lint.oversized_tokens` that is not a positive integer. Each problem prints as `ERROR E_CONFIG_INVALID .okf/config.yml: <problem>` on stderr, and lint exits 2.
 
+`okf.py eval` refuses to run the same way when the config does not parse, has no `eval` key or no questions, `eval` is neither a list nor a mapping, a question is not a mapping, `q` is not a non-empty string, `expect` is not a non-empty list of concept IDs, `k` or `eval.k` is not a positive integer, or `eval.threshold` is not a number from 0 to 1.
+
 ## New findings only: --base
 
 `okf.py lint --base <ref>` reports only the findings that are not already in the bundle at the merge base of `<ref>` and `HEAD`. When the two have no merge base, lint compares with `<ref>` itself and prints a note on stderr. The base tree is read from git, so a bundle in a subdirectory of the repository works, and a bundle that does not exist at the base has every finding reported as new. Both trees are linted with the head's settings and ignore globs. A finding is identified by its tier, code, path and message. `--gate` applies to the new findings only, and with none the summary line is `ok - no new lint findings since <ref>`.
@@ -97,8 +99,9 @@ A command error stops a command before it produces findings. It prints as `ERROR
 | Code | Meaning |
 | --- | --- |
 | `E_BUNDLE_MISSING` | the bundle directory does not exist |
-| `E_CONFIG_INVALID` | .okf/config.yml cannot be used by okf.py lint |
+| `E_CONFIG_INVALID` | .okf/config.yml cannot be used by okf.py lint or okf.py eval |
 | `E_BASE_REF` | okf.py lint --base cannot read the base tree |
+| `E_EMBED_FAILED` | okf.py embed cannot read the manifest or reach the provider |
 
 ## Deprecated scripts
 

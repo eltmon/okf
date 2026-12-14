@@ -104,7 +104,10 @@ def test_bm25_hybrid_budget_rebuild_and_mnemos(tmp_path: Path, scripts_dir: Path
     stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
     stub_env = dict(os.environ)
     stub_env["PATH"] = f"{stub_dir}{os.pathsep}{stub_env.get('PATH', '')}"
-    mnemos = _run_json(sys.executable, search, "anything", "--bundle", str(bundle), "--format", "json", env=stub_env)
+    # OKF-3 D9: mnemos on PATH is no longer used by --backend auto unless .okf/config.yml configures it.
+    auto = _run_json(sys.executable, search, "anything", "--bundle", str(bundle), "--format", "json", env=stub_env)
+    assert auto["tier"] != "mnemos"
+    mnemos = _run_json(sys.executable, search, "anything", "--bundle", str(bundle), "--backend", "mnemos", "--format", "json", env=stub_env)
     assert mnemos["tier"] == "mnemos"
     assert mnemos["results"][0]["id"] == "semantic"
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -19,6 +20,33 @@ INDEX_FRESH = "# Index\n\n<!-- OKF:INDEX:BEGIN -->\n* [a](a.md) - A.\n* [b](b.md
 INBOUND = 'okf_inbound_version: "0.1"\ndocuments:\n  - title: Roadmap deck\n    cites:\n      - {cite}\n'
 DUPLICATE_IDS = "---\ntype: Note\ndescription: X.\n---\n# X\n\n## Two layers {#two-layers}\n\n## Again {#two-layers}\n"
 BROKEN = "---\ntype: Note\ndescription: A.\n---\n# A\n\nSee [missing](/missing.md).\n"
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _source(body: str, sha: str, outcome: str = "ok", reason: str | None = None) -> str:
+    """Return a Source file whose captured block holds sha, outcome and an optional reason."""
+    reason_line = f"  reason: {reason}\n" if reason is not None else ""
+    return (
+        "---\ntype: Source\ntitle: S\ndescription: Captured S.\nresource: https://example.com/s.html\n"
+        f"captured:\n  sha256: {sha}\n  outcome: {outcome}\n  via: url\n  bytes: {len(body.encode())}\n{reason_line}"
+        f"---\n\n{body}"
+    )
+
+
+GOOD_SOURCE = "Good answers can be filed back.\n"
+GENERATED = "description: A.\ngenerated: {{by: {by}, at: '2026-12-14T00:00:00Z'}}\n"
+
+
+def _citing(footnote: str, resource: str = "/references/s.md", label: str = "s") -> str:
+    """Return a concept a.md that cites one source entry and ends with the footnote [^<label>]: <footnote>."""
+    return (
+        f"---\ntype: Note\ndescription: A.\nsources:\n  - id: s\n    resource: {resource}\n---\n"
+        f"# A\n\nA claim.[^{label}]\n\n[^{label}]: {footnote}\n"
+    )
+
 
 # code -> (positive files: the code is reported, negative files: the code is absent)
 CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
@@ -57,6 +85,22 @@ CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "L_INBOUND_UNRESOLVED": (
         {"a.md": A, "b.md": B, "references/inbound.yaml": INBOUND.format(cite="gone")},
         {"a.md": A, "b.md": B, "references/inbound.yaml": INBOUND.format(cite="a")},
+    ),
+    "L_QUOTE_NOT_IN_SOURCE": (
+        {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE)), "a.md": _citing('"Bad answers are deleted."')},
+        {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE)), "a.md": _citing('"Good answers can be  filed back."')},
+    ),
+    "L_UNSOURCED": (
+        {"a.md": A.replace("description: A.\n", GENERATED.format(by="claude-code/x")), "b.md": B},
+        {"a.md": A.replace("description: A.\n", GENERATED.format(by="human:x")), "b.md": B},
+    ),
+    "L_SOURCE_MUTATED": (
+        {"a.md": A, "b.md": B, "references/s.md": _source("Edited text.\n", _sha("Original text.\n"))},
+        {"a.md": A, "b.md": B, "references/s.md": _source("Original text.\n", _sha("Original text.\n"))},
+    ),
+    "L_SOURCE_OUTCOME": (
+        {"a.md": A, "b.md": B, "references/s.md": _source("", _sha(""), "unreadable", "HTTP 404 Not Found")},
+        {"a.md": A, "b.md": B, "references/s.md": _source("Original text.\n", _sha("Original text.\n"))},
     ),
 }
 
@@ -357,3 +401,208 @@ def test_template_passes_lint_gate(tmp_path, scripts_dir):
     shutil.copytree(TEMPLATE, copy)
     result = _okf(scripts_dir, "lint", copy, "--gate")
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+SOURCE_BODY_NOISE = "---\ntype: Source\ndescription: Captured page.\n---\n# Page\n\nSee [x](/missing.md).\n\n## Bad {#Bad_ID}\n\n"
+
+
+def test_source_body_is_exempt_from_body_checks(tmp_path, scripts_dir):
+    bundle = _bundle(tmp_path, {"references/s.md": SOURCE_BODY_NOISE + "x" * 16001 + "\n"})
+    result = _okf(scripts_dir, "lint", bundle)
+    for code in ("L_LINK_TARGET_MISSING", "L_SECTION_ID_INVALID", "L_SECTION_ID_DUPLICATE", "L_OVERSIZED"):
+        assert f"LINT {code} references/s.md" not in result.stdout, result.stdout
+    assert "LINT L_ORPHAN references/s.md: no other concept links to this concept" in result.stdout.splitlines()
+    assert _okf(scripts_dir, "lint", bundle, "--gate").returncode == 0
+
+
+def test_source_body_link_does_not_clear_orphan(tmp_path, scripts_dir):
+    source = "---\ntype: source\ndescription: Captured.\n---\nThe page links [C](/c.md).\n"
+    files = {"a.md": A, "b.md": B, "c.md": "---\ntype: Note\ndescription: C.\n---\n# C\n", "references/s.md": source}
+    result = _okf(scripts_dir, "lint", _bundle(tmp_path, files))
+    assert "LINT L_ORPHAN c.md: no other concept links to this concept" in result.stdout.splitlines()
+
+
+def _lines(result: subprocess.CompletedProcess, code: str) -> list[str]:
+    return [line for line in result.stdout.splitlines() if line.startswith(f"LINT {code} ")]
+
+
+def _copy_fixture(fixtures_dir: Path, tmp_path: Path, name: str) -> Path:
+    target = tmp_path / name
+    shutil.copytree(fixtures_dir / name, target)
+    return target
+
+
+def test_edited_source_body_is_mutated(tmp_path, scripts_dir):
+    bundle = _bundle(tmp_path, {})
+    page = tmp_path / "page.html"
+    page.write_text("<html><body><article><p>Captured words.</p></article></body></html>", encoding="utf-8")
+    capture = subprocess.run(
+        [sys.executable, str(scripts_dir / "okf.py"), "source", "add", str(page), "--bundle", str(bundle)],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert capture.returncode == 0, capture.stdout + capture.stderr
+    assert _lines(_okf(scripts_dir, "lint", bundle), "L_SOURCE_MUTATED") == []
+    source = bundle / "references" / "page.md"
+    source.write_text(source.read_text(encoding="utf-8") + "An added sentence.\n", encoding="utf-8")
+    assert _lines(_okf(scripts_dir, "lint", bundle), "L_SOURCE_MUTATED") == [
+        "LINT L_SOURCE_MUTATED references/page.md: body does not match captured.sha256; "
+        "restore it from git or re-capture it with okf.py source add"
+    ]
+
+
+def test_source_without_captured_block_reports_outcome(tmp_path, scripts_dir, fixtures_dir):
+    bundle = _copy_fixture(fixtures_dir, tmp_path, "karpathy_demo")
+    result = _okf(scripts_dir, "lint", bundle)
+    assert _lines(result, "L_SOURCE_OUTCOME") == [
+        "LINT L_SOURCE_OUTCOME references/karpathy-llm-wiki-gist.md: Source has no captured block, so its text "
+        "cannot be verified; re-capture it with okf.py source add"
+    ]
+    assert _lines(result, "L_SOURCE_MUTATED") == []
+
+
+def test_v02_full_source_is_clean(tmp_path, scripts_dir, fixtures_dir):
+    result = _okf(scripts_dir, "lint", _copy_fixture(fixtures_dir, tmp_path, "v02_full"))
+    assert _lines(result, "L_SOURCE_MUTATED") + _lines(result, "L_SOURCE_OUTCOME") == []
+
+
+def test_invalid_outcome_value(tmp_path):
+    text = _source("Text.\n", "not-a-digest", "failed")
+    bundle = _bundle(tmp_path, {"references/s.md": text, "references/t.md": text.replace("  outcome: failed\n", "")})
+    messages = [(f.path, f.code, f.message) for f in lint_bundle(bundle, LintSettings()).findings if f.code.startswith("L_SOURCE")]
+    invalid = "captured.outcome is missing or not one of ok, silent, unreadable, skipped:<reason>"
+    no_digest = "captured.sha256 is missing or not a SHA-256 hex digest, so the body cannot be checked"
+    assert messages == [
+        ("references/s.md", "L_SOURCE_MUTATED", no_digest),
+        ("references/s.md", "L_SOURCE_OUTCOME", invalid),
+        ("references/t.md", "L_SOURCE_MUTATED", no_digest),
+        ("references/t.md", "L_SOURCE_OUTCOME", invalid),
+    ]
+
+
+def test_skipped_outcome_without_resource(tmp_path):
+    bundle = _bundle(tmp_path, {"references/s.md": _source("", _sha(""), "skipped:too-large").replace(
+        "resource: https://example.com/s.html\n", "")})
+    [finding] = [f for f in lint_bundle(bundle, LintSettings()).findings if f.code.startswith("L_SOURCE")]
+    assert finding.message == "capture outcome is skipped:too-large; retry with okf.py source add"
+
+
+def test_source_codes_are_advisory(tmp_path, scripts_dir):
+    files = {
+        "a.md": A.replace("See [B](/b.md).", "See [B](/b.md) and [S](/references/s.md) and [T](/references/t.md)."),
+        "b.md": B,
+        "references/s.md": _source("Edited.\n", _sha("Original.\n")),
+        "references/t.md": _source("", _sha(""), "unreadable", "HTTP 404 Not Found"),
+    }
+    bundle = _bundle(tmp_path, files)
+    plain = _okf(scripts_dir, "lint", bundle)
+    assert {line.split()[1] for line in plain.stdout.splitlines() if line.startswith("LINT ")} == {
+        "L_SOURCE_MUTATED",
+        "L_SOURCE_OUTCOME",
+    }
+    assert _okf(scripts_dir, "lint", bundle, "--gate").returncode == 0
+
+
+def test_404_capture_is_listed_for_retry(tmp_path, scripts_dir):
+    from http_stub import GetStubServer
+
+    bundle = _bundle(tmp_path, {})
+    with GetStubServer({}) as server:
+        url = f"{server.url}/gone.html"
+        capture = subprocess.run(
+            [sys.executable, str(scripts_dir / "okf.py"), "source", "add", url, "--bundle", str(bundle)],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    assert capture.returncode == 1, capture.stdout + capture.stderr
+    assert _lines(_okf(scripts_dir, "lint", bundle), "L_SOURCE_OUTCOME") == [
+        f"LINT L_SOURCE_OUTCOME references/gone.md: capture outcome is unreadable: HTTP 404 Not Found; "
+        f"retry with okf.py source add {url}"
+    ]
+
+
+def _quote_lines(tmp_path, scripts_dir, files):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    return _lines(_okf(scripts_dir, "lint", _bundle(tmp_path, files)), "L_QUOTE_NOT_IN_SOURCE")
+
+
+def test_fabricated_quote_is_reported_and_real_quote_passes(tmp_path, scripts_dir):
+    source = {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE))}
+    assert _quote_lines(tmp_path / "bad", scripts_dir, {**source, "a.md": _citing('"Bad answers are deleted." (p. 3)')}) == [
+        'LINT L_QUOTE_NOT_IN_SOURCE a.md: footnote [^s] quotes text that is not in references/s: "Bad answers are deleted."'
+    ]
+    real = {**source, "a.md": _citing("\u201cGood answers can be\tfiled back.\u201d")}
+    assert _quote_lines(tmp_path / "good", scripts_dir, real) == []
+
+
+def test_long_quote_is_cut_and_reported_once(tmp_path):
+    long_quote = "word " * 30
+    body = _citing(f'"{long_quote}"').replace("A claim.[^s]", "A claim.[^s] Again.[^s]")
+    body += f'[^s]: "{long_quote}"\n'
+    bundle = _bundle(tmp_path, {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE)), "a.md": body})
+    [finding] = [f for f in lint_bundle(bundle, LintSettings()).findings if f.code == "L_QUOTE_NOT_IN_SOURCE"]
+    assert finding.message.endswith('"' + ("word " * 16)[:80] + "\u2026" + '"')
+
+
+def test_external_resource_quote_is_not_checked(tmp_path, scripts_dir):
+    files = {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE)), "a.md": _citing('"Invented."', "https://example.com/s")}
+    assert _quote_lines(tmp_path, scripts_dir, files) == []
+
+
+def test_label_without_source_id_is_not_checked(tmp_path, scripts_dir):
+    files = {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE)), "a.md": _citing('"Invented."', label="other")}
+    assert _quote_lines(tmp_path, scripts_dir, files) == []
+
+
+def test_non_source_and_missing_targets_are_not_checked(tmp_path, scripts_dir):
+    files = {"b.md": B, "a.md": _citing('"Invented."', "/b.md")}
+    assert _quote_lines(tmp_path / "note", scripts_dir, files) == []
+    assert _quote_lines(tmp_path / "missing", scripts_dir, {"a.md": _citing('"Invented."')}) == []
+
+
+def test_v02_full_and_karpathy_quotes_pass(tmp_path, scripts_dir, fixtures_dir):
+    for name in ("v02_full", "karpathy_demo"):
+        result = _okf(scripts_dir, "lint", _copy_fixture(fixtures_dir, tmp_path, name))
+        assert _lines(result, "L_QUOTE_NOT_IN_SOURCE") == [], name
+
+
+def test_unsourced_rules(tmp_path):
+    def generated(by: str) -> str:
+        return A.replace("description: A.\n", GENERATED.format(by=by))
+
+    citations = generated("claude-code/x") + "\n# Citations\n\n[1] [Gist](https://example.com/gist)\n"
+    with_sources = generated("claude-code/x").replace("generated:", "sources:\n  - {id: g, resource: https://example.com/g}\ngenerated:")
+    files = {
+        "a.md": generated("claude-code/x"),
+        "b.md": B,
+        "human.md": generated("human:x"),
+        "process.md": generated("process:okf-capture"),
+        "plain.md": "---\ntype: Note\ndescription: P.\ntimestamp: 2026-01-01T00:00:00Z\n---\n# P\n",
+        "legacy.md": citations,
+        "cited.md": with_sources,
+        "references/s.md": _source("Text.\n", _sha("Text.\n")).replace(
+            "captured:", "generated: {by: claude-code/x, at: '2026-12-14T00:00:00Z'}\ncaptured:"
+        ),
+    }
+    findings = [f for f in lint_bundle(_bundle(tmp_path, files), LintSettings()).findings if f.code == "L_UNSOURCED"]
+    assert [(f.path, f.message) for f in findings] == [
+        ("a.md", "generated by claude-code/x but has no sources; cite the sources it was written from")
+    ]
+
+
+def test_unsourced_line(tmp_path, scripts_dir):
+    files = {"a.md": A.replace("description: A.\n", GENERATED.format(by="claude-code/x")), "b.md": B}
+    assert _lines(_okf(scripts_dir, "lint", _bundle(tmp_path, files)), "L_UNSOURCED") == [
+        "LINT L_UNSOURCED a.md: generated by claude-code/x but has no sources; cite the sources it was written from"
+    ]
+
+
+def test_template_has_no_unsourced(tmp_path, scripts_dir):
+    bundle = tmp_path / "repo"
+    shutil.copytree(Path(__file__).resolve().parents[1] / "templates" / "repo", bundle)
+    result = _okf(scripts_dir, "lint", bundle)
+    assert result.returncode in (0, 1), result.stderr
+    assert _lines(result, "L_UNSOURCED") == []

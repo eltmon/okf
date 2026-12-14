@@ -13,7 +13,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-COMMANDS = ["init", "upgrade-bundle", "author", "convert", "sync", "study", "retro", "extract", "context", "eval", "validate", "lint", "embed", "publish"]
+COMMANDS = ["init", "upgrade-bundle", "source add", "ingest", "author", "convert", "sync", "study", "retro", "extract", "context", "eval", "validate", "lint", "embed", "publish"]
 
 CHECKS = [
     *[("SKILL.md", f"^## `/okf {command}", f"SKILL.md documents /okf {command}") for command in COMMANDS],
@@ -66,7 +66,7 @@ CHECKS = [
     ('references/workflow.md', 'Run `reindex.py`', 'workflow sync regenerates index'),
     ('references/workflow.md', 'never pushes directly to the default branch', 'workflow sync is PR-gated'),
     ('SKILL.md', 'Infer exactly one concept ID and one concept type', 'author infers one concept and type'),
-    ('SKILL.md', 'Include `type`, `title`, `description`, `tags`, and `timestamp`', 'author requires recommended frontmatter'),
+    ('SKILL.md', 'Include `type`, `title`, `description`, `tags`, `sources`, `generated`', 'author requires v0.2 frontmatter'),
     ('SKILL.md', 'Run `reindex.py`, append a dated `log.md` entry, then run `validate.py --strict`', 'author reindexes logs and validates'),
     ('SKILL.md', 'dry-run conversion plan', 'convert starts with dry-run plan'),
     ('SKILL.md', 'Apply renames only after explicit confirmation', 'convert gates renames on confirmation'),
@@ -113,6 +113,10 @@ CHECKS = [
     ("SKILL.md", r"scripts/okf\.py init", "SKILL.md runs okf.py init"),
     ("README.md", r"scripts/okf\.py init", "README names okf.py init"),
     ("README.md", r"okf\.py upgrade-bundle", "README names okf.py upgrade-bundle"),
+    # OKF-5 sources layer and ingest.
+    ("README.md", "^## The Loop$", "README describes the loop"),
+    ("SKILL.md", r"references/ops/ingest\.md", "SKILL.md points to the ingest playbook"),
+    ("README.md", r"okf\.py source add", "README names okf.py source add"),
 ]
 
 COMMAND_ROW = re.compile(r"\| `(/okf [^`]+)` \|")
@@ -173,6 +177,8 @@ CODE_SOURCES = [
     "scripts/okf/commands/extract.py",
     "scripts/okf/commands/eval.py",
     "scripts/okf/commands/context.py",
+    "scripts/okf/sources.py",
+    "scripts/okf/commands/source.py",
 ]
 
 

@@ -95,7 +95,7 @@ One of --dir, --local may be given.
 
 ## `lint`
 
-Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references). Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.
+Run the deterministic L_* checks (descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references, captured Sources, footnote quotes, unsourced concepts). Findings are advisory; --gate exits 2 only for codes in .okf/config.yml lint.gate (default: the section ID and inbound codes). --base reports only findings that are new since the merge base with a git ref.
 
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |
@@ -135,6 +135,21 @@ Regenerate the marker-delimited listing in the root index.md and in every direct
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+
+## `source`
+
+`source add` stores each input verbatim as a Source concept references/<slug>.md, with a captured block that records the body's SHA-256 and the outcome (ok, silent, unreadable or skipped:<reason>); HTML, PDF and unsupported originals are also kept under references/assets/. Only http and https URLs are fetched, with a 30 s timeout, and an original over 50 MiB is recorded as skipped:too-large. Re-adding a source with the same resource writes nothing when its text is unchanged, keeps an earlier ok capture when the new one fails, and otherwise rewrites the Source; every input adds one log.md line. Exit 0 when every input was captured ok, 1 when any was recorded non-ok or kept, 2 on a bad argument or a write error (nothing is written for a bad argument). It never commits and never reindexes.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `<action>` | yes | - | the action; add captures the inputs. Choices: add. |
+| `<inputs>` | yes | - | URL (http or https), file path, or - for stdin |
+| `--id ID` | no | - | slug for the Source file (required for -; one input only) |
+| `--title TITLE` | no | - | Source title (one input only) |
+| `--description DESCRIPTION` | no | - | Source description (one input only) |
+| `--resource RESOURCE` | no | - | resource string that identifies the source (one input only) |
+| `--json` | no | - | print one JSON list of capture results |
 
 ## `upgrade-bundle`
 

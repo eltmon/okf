@@ -17,12 +17,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import re
 from typing import Any
 
 from okf.config import CONFIG_PATH, load_config
 from okf.findings import LINT, Finding, sort_findings
+from okf.index import is_source
 from okf.links import markdown_links, resolve_concept_link, resolved_concept_links
-from okf.model import ConceptDocument
+from okf.model import ConceptDocument, concept_from_document
+from okf.quotes import footnote_quotes, normalize_ws, quote_in
+from okf.readable import body_digest
 from okf.reindex import BEGIN, END, listing_for_directory
 from okf.sections import INBOUND_FILE, body_sections, load_inbound, resolve_address
 from okf.walk import BundleWalk, walk_bundle
@@ -37,9 +41,17 @@ CODES: dict[str, str] = {
     "L_SECTION_ID_INVALID": "a heading's {#…} block does not match the section ID grammar",
     "L_INBOUND_INVALID": "references/inbound.yaml does not match its schema",
     "L_INBOUND_UNRESOLVED": "an address in references/inbound.yaml does not resolve",
+    "L_SOURCE_MUTATED": "a Source body no longer matches its captured.sha256",
+    "L_SOURCE_OUTCOME": "a Source has a non-ok or missing capture outcome",
+    "L_QUOTE_NOT_IN_SOURCE": "a footnote quote is not in the Source it cites",
+    "L_UNSOURCED": "an LLM-generated concept has no sources",
 }
 DEFAULT_GATE = frozenset({"L_INBOUND_INVALID", "L_INBOUND_UNRESOLVED", "L_SECTION_ID_DUPLICATE", "L_SECTION_ID_INVALID"})
 DEFAULT_OVERSIZED_TOKENS = 4000
+OUTCOME_PATTERN = re.compile(r"^(ok|silent|unreadable|skipped:[a-z0-9][a-z0-9-]*)$")
+SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+QUOTE_PREVIEW = 80
+NON_LLM_ACTORS = ("human:", "process:")
 
 
 @dataclass(frozen=True)
@@ -148,8 +160,11 @@ def _source_resources(frontmatter: dict[str, Any]) -> list[str]:
 
 
 def _linked_concepts(concept: ConceptDocument, root: Path) -> set[str]:
-    """Concept IDs this concept links to through body links and string sources[].resource values."""
-    targets = set(resolved_concept_links(concept.path, concept.body, root))
+    """Concept IDs this concept links to through body links and string sources[].resource values.
+
+    A Source's body is captured text, so only its sources[].resource values count (D15).
+    """
+    targets = set() if is_source(concept.frontmatter) else set(resolved_concept_links(concept.path, concept.body, root))
     for resource in _source_resources(concept.frontmatter):
         target = resolve_concept_link(concept.path, resource, root)
         if target is not None:
@@ -194,6 +209,69 @@ def _check_section_ids(concept: ConceptDocument, relative: str) -> list[Finding]
                 )
             )
     return findings
+
+
+def _check_source(concept: ConceptDocument, relative: str) -> list[Finding]:
+    """D14: a Source records an ok capture outcome and its body still matches captured.sha256."""
+    captured = concept.frontmatter.get("captured")
+    if not isinstance(captured, dict):
+        message = "Source has no captured block, so its text cannot be verified; re-capture it with okf.py source add"
+        return [Finding(LINT, "L_SOURCE_OUTCOME", relative, message)]
+    findings: list[Finding] = []
+    outcome = captured.get("outcome")
+    if not isinstance(outcome, str) or not OUTCOME_PATTERN.match(outcome):
+        message = "captured.outcome is missing or not one of ok, silent, unreadable, skipped:<reason>"
+        findings.append(Finding(LINT, "L_SOURCE_OUTCOME", relative, message))
+    elif outcome != "ok":
+        reason = captured.get("reason")
+        detail = f": {reason}" if isinstance(reason, str) and reason.strip() else ""
+        resource = concept.frontmatter.get("resource")
+        retry = f" {resource}" if isinstance(resource, str) and resource.strip() else ""
+        message = f"capture outcome is {outcome}{detail}; retry with okf.py source add{retry}"
+        findings.append(Finding(LINT, "L_SOURCE_OUTCOME", relative, message))
+    sha256 = captured.get("sha256")
+    if not isinstance(sha256, str) or not SHA256_PATTERN.match(sha256):
+        message = "captured.sha256 is missing or not a SHA-256 hex digest, so the body cannot be checked"
+        findings.append(Finding(LINT, "L_SOURCE_MUTATED", relative, message))
+    elif body_digest(concept.body) != sha256:
+        message = "body does not match captured.sha256; restore it from git or re-capture it with okf.py source add"
+        findings.append(Finding(LINT, "L_SOURCE_MUTATED", relative, message))
+    return findings
+
+
+def _check_quotes(
+    concept: ConceptDocument, relative: str, root: Path, sources_by_id: dict[str, ConceptDocument]
+) -> list[Finding]:
+    """D11: a quoted footnote whose label names a sources[] entry that resolves to a walked Source must quote it."""
+    quotes = footnote_quotes(concept.body)
+    if not quotes:
+        return []
+    resources: dict[str, str] = {}
+    for ref in concept_from_document(concept, root).sources:
+        if ref.id is not None:
+            resources.setdefault(ref.id, ref.resource)
+    messages: dict[str, None] = {}
+    for item in quotes:
+        resource = resources.get(item.label)
+        target = resolve_concept_link(concept.path, resource, root) if resource is not None else None
+        source = sources_by_id.get(target) if target is not None else None
+        if source is None or quote_in(item.quote, source.body):
+            continue
+        shown = normalize_ws(item.quote)
+        if len(shown) > QUOTE_PREVIEW:
+            shown = shown[:QUOTE_PREVIEW] + "\u2026"
+        messages[f'footnote [^{item.label}] quotes text that is not in {source.concept_id}: "{shown}"'] = None
+    return [Finding(LINT, "L_QUOTE_NOT_IN_SOURCE", relative, message) for message in messages]
+
+
+def _check_unsourced(concept: ConceptDocument, relative: str, root: Path) -> list[Finding]:
+    """D13: a concept generated by an LLM actor (not human: or process:) must list its sources."""
+    model = concept_from_document(concept, root)
+    actor = model.generated.by if model.generated is not None else None
+    if not actor or not actor.strip() or actor.startswith(NON_LLM_ACTORS) or model.sources:
+        return []
+    message = f"generated by {actor} but has no sources; cite the sources it was written from"
+    return [Finding(LINT, "L_UNSOURCED", relative, message)]
 
 
 def _check_index_stale(walk: BundleWalk) -> list[Finding]:
@@ -241,12 +319,18 @@ def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
     """Walk the bundle once and return its sorted lint findings."""
     walk = walk_bundle(bundle_root, ignore_globs=settings.ignore)
     findings: list[Finding] = []
+    sources_by_id = {concept.concept_id: concept for concept in walk.concepts if is_source(concept.frontmatter)}
     for concept in walk.concepts:
         relative = _relative(walk.root, concept.path)
         findings += _check_description(concept, relative)
+        if is_source(concept.frontmatter):
+            findings += _check_source(concept, relative)
+            continue  # D15: a Source body is verbatim captured text, not authored text
         findings += _check_link_targets(concept, relative, walk.root)
         findings += _check_section_ids(concept, relative)
         findings += _check_oversized(concept, relative, settings.oversized_tokens)
+        findings += _check_quotes(concept, relative, walk.root, sources_by_id)
+        findings += _check_unsourced(concept, relative, walk.root)
     findings += _check_orphans(walk)
     findings += _check_index_stale(walk)
     findings += _check_inbound(walk.root)

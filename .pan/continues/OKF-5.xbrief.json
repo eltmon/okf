@@ -1,0 +1,263 @@
+{
+  "version": "1",
+  "issueId": "OKF-5",
+  "created": "2026-12-14T19:58:59.893Z",
+  "updated": "2026-12-14T20:18:05.590Z",
+  "gitState": {},
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: Python project: tests are pytest files tests/test_*.py, not *.test.ts. The issue's end-to-end karpathy_demo test is tests/test_ingest_e2e.py (bd325c286a); 8 new test modules were added (test_readable, test_quotes, test_sources, test_source_command, test_ops_ingest, test_ingest_e2e) plus rows in test_lint.py and test_docs_contract.py.",
+      "recordedAt": "2026-12-14T20:18:05.590Z"
+    }
+  ],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "wi1-readable-text": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T19:58:59.893Z",
+      "doneAt": "2026-12-14T20:01:46.747Z"
+    },
+    "wi1-readable-text.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:01:46.747Z"
+    },
+    "wi1-readable-text.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:01:46.747Z"
+    },
+    "wi1-readable-text.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:01:46.747Z"
+    },
+    "wi1-readable-text.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:01:46.747Z"
+    },
+    "wi2-quote-parse": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:01:51.504Z",
+      "doneAt": "2026-12-14T20:02:14.208Z"
+    },
+    "wi2-quote-parse.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:02:14.208Z"
+    },
+    "wi2-quote-parse.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:02:14.208Z"
+    },
+    "wi3-source-store": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:02:19.137Z",
+      "doneAt": "2026-12-14T20:05:17.302Z"
+    },
+    "wi3-source-store.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:17.302Z"
+    },
+    "wi3-source-store.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:17.302Z"
+    },
+    "wi3-source-store.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:17.302Z"
+    },
+    "wi3-source-store.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:17.302Z"
+    },
+    "wi3-source-store.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:17.302Z"
+    },
+    "wi5-lint-source-exemptions": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:05:21.948Z",
+      "doneAt": "2026-12-14T20:05:55.376Z"
+    },
+    "wi5-lint-source-exemptions.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:55.376Z"
+    },
+    "wi5-lint-source-exemptions.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:55.376Z"
+    },
+    "wi5-lint-source-exemptions.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:05:55.376Z"
+    },
+    "wi4-source-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:05:59.388Z",
+      "doneAt": "2026-12-14T20:07:12.933Z"
+    },
+    "wi4-source-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:07:12.933Z"
+    },
+    "wi4-source-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:07:12.933Z"
+    },
+    "wi4-source-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:07:12.933Z"
+    },
+    "wi4-source-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:07:12.933Z"
+    },
+    "wi4-source-command.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:07:12.933Z"
+    },
+    "wi6-lint-source-integrity": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:07:18.300Z",
+      "doneAt": "2026-12-14T20:08:28.216Z"
+    },
+    "wi6-lint-source-integrity.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:08:28.216Z"
+    },
+    "wi6-lint-source-integrity.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:08:28.216Z"
+    },
+    "wi6-lint-source-integrity.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:08:28.216Z"
+    },
+    "wi6-lint-source-integrity.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:08:28.216Z"
+    },
+    "wi7-lint-quote-check": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:08:32.652Z",
+      "doneAt": "2026-12-14T20:09:40.774Z"
+    },
+    "wi7-lint-quote-check.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:09:40.774Z"
+    },
+    "wi7-lint-quote-check.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:09:40.774Z"
+    },
+    "wi7-lint-quote-check.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:09:40.774Z"
+    },
+    "wi8-lint-unsourced": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:09:45.520Z",
+      "doneAt": "2026-12-14T20:10:41.097Z"
+    },
+    "wi8-lint-unsourced.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:10:41.097Z"
+    },
+    "wi8-lint-unsourced.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:10:41.097Z"
+    },
+    "wi8-lint-unsourced.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:10:41.097Z"
+    },
+    "wi8-lint-unsourced.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:10:41.097Z"
+    },
+    "wi9-templates-v02": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:10:45.718Z",
+      "doneAt": "2026-12-14T20:11:13.717Z"
+    },
+    "wi9-templates-v02.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:11:13.717Z"
+    },
+    "wi9-templates-v02.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:11:13.717Z"
+    },
+    "wi10-ops-ingest": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:11:14.547Z",
+      "doneAt": "2026-12-14T20:11:53.301Z"
+    },
+    "wi10-ops-ingest.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:11:53.301Z"
+    },
+    "wi10-ops-ingest.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:11:53.301Z"
+    },
+    "wi10-ops-ingest.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:11:53.301Z"
+    },
+    "wi11-docs-skill-readme": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:11:54.139Z",
+      "doneAt": "2026-12-14T20:12:41.021Z"
+    },
+    "wi11-docs-skill-readme.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:12:41.021Z"
+    },
+    "wi11-docs-skill-readme.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:12:41.021Z"
+    },
+    "wi11-docs-skill-readme.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:12:41.021Z"
+    },
+    "wi11-docs-skill-readme.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:12:41.021Z"
+    },
+    "wi12-karpathy-e2e": {
+      "status": "completed",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:12:41.847Z",
+      "doneAt": "2026-12-14T20:13:14.220Z"
+    },
+    "wi12-karpathy-e2e.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:13:14.220Z"
+    },
+    "wi12-karpathy-e2e.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:13:14.220Z"
+    },
+    "wi12-karpathy-e2e.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:13:14.220Z"
+    },
+    "wi12-karpathy-e2e.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:13:14.220Z"
+    }
+  }
+}

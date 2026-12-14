@@ -1,6 +1,6 @@
 ---
 name: okf
-description: Maintain a project knowledge wiki in Open Knowledge Format with /okf init, upgrade-bundle, open, author, convert, sync, study, retro, extract, context, eval, validate, lint, and embed.
+description: Maintain a project knowledge wiki in Open Knowledge Format with /okf init, upgrade-bundle, source add, ingest, open, author, convert, sync, study, retro, extract, context, eval, validate, lint, and embed.
 triggers:
   - /okf
   - okf
@@ -27,6 +27,8 @@ The bundle is the source of truth. Keep changes small, cited, and PR-gated. Dete
 | --- | --- | --- |
 | `/okf init` | Create or connect a project knowledge bundle (`okf.py init`). | `references/workflow.md`, `references/spec.md` |
 | `/okf upgrade-bundle` | Refresh a bundle's vendored okf scripts and `.okf/VERSION`. | `references/workflow.md` |
+| `/okf source add <url\|file\|->` | Capture a source verbatim into `references/` with its outcome (`okf.py source add`). | `templates/source.md`, `references/ops/ingest.md` |
+| `/okf ingest <source…> [--batch]` | Capture sources, then compile the wiki pages they touch (Karpathy ingest). | `references/ops/ingest.md` |
 | `/okf open [--no-install] [--no-browser]` | Open the configured bundle in the local visual knowledge viewer. | `references/overdeck.md` |
 | `/okf author "<topic>"` | Write or refresh one focused concept. | `templates/concept.md`, `references/taxonomy.md`, `references/model-bridges.md` |
 | `/okf convert <path>` | Convert existing docs into OKF concepts without deleting originals. | `references/conversion.md` |
@@ -104,6 +106,29 @@ python3 <okf-skill-dir>/scripts/okf.py upgrade-bundle [--bundle <path>]
 - It refuses a `.okf/VERSION` newer than the skill.
 - `okf.py validate` warns when `.okf/VERSION` is older than the skill.
 
+## `/okf source add <url|file|->`
+
+Capture one or more sources verbatim into the bundle's raw-source layer:
+
+```bash
+python3 <okf-skill-dir>/scripts/okf.py source add <url|file|-> [...] [--id <slug>] [--title <title>] [--description <text>] [--resource <resource>] [--json] --bundle <bundle>
+```
+
+- Each input becomes a Source concept `references/<slug>.md` (`type: Source`) whose body is the extracted text and whose `captured` block records the body's SHA-256, the `via` (`url`, `file` or `stdin`), the size and the outcome. HTML, PDF and unsupported originals are also kept under `references/assets/`. PDFs need `pdftotext` (poppler-utils) on PATH.
+- Outcomes: `ok` (text captured), `silent` (read, but no text), `unreadable` (fetch, decode or conversion failed, or an unsupported type) and `skipped:too-large` (over 50 MiB). A failed capture is recorded as a Source with its reason and a `log.md` line; it is never dropped. `okf.py lint` lists it under `L_SOURCE_OUTCOME` for retry.
+- Re-adding the same resource: unchanged text writes nothing and logs `Skipped`; a failed re-capture keeps the earlier ok capture; anything else rewrites the Source.
+- Only `http` and `https` URLs are fetched. Stdin (`-`) needs `--id`. Two files outside the current directory with the same name are one resource unless you pass `--resource`.
+- Never edit a Source. Its text is evidence; `L_SOURCE_MUTATED` reports any change. Sources are written with `x_visibility: private`, so `okf.py publish` never republishes third-party text.
+- `--json` prints one object per input (`input`, `path`, `status`, `outcome`, `reason`, `sha256`, `bytes`). The command never commits and never reindexes.
+
+## `/okf ingest <source…> [--batch]`
+
+Follow `references/ops/ingest.md`.
+
+- Capture each source with `okf.py source add --json`, gate it for relevance, discuss the takeaways with the user (skipped with `--batch`), then rewrite the concepts it touches and create one per new idea.
+- Quote a source only with its exact words, in a footnote whose label is the source id; `L_QUOTE_NOT_IN_SOURCE` reports quotes that are not in the Source text.
+- Finish with `okf.py reindex`, `okf.py log ingest "<text>"`, `okf.py validate` and `okf.py lint`, then fix the findings on the pages the ingest wrote.
+
 ## `/okf open [--no-install] [--no-browser]`
 
 Open the configured bundle in the local visual knowledge viewer.
@@ -119,7 +144,7 @@ Open the configured bundle in the local visual knowledge viewer.
 Write or update one concept for one idea.
 
 - Infer exactly one concept ID and one concept type from `references/taxonomy.md`; confirm when the type or path is ambiguous.
-- Use `templates/concept.md` and let the skill manage frontmatter. Include `type`, `title`, `description`, `tags`, and `timestamp` when available.
+- Use `templates/concept.md` and let the skill manage frontmatter. Include `type`, `title`, `description`, `tags`, `sources`, `generated` and `status: draft`; quote a source only with its exact words in a footnote.
 - Preserve unknown frontmatter keys on updates.
 - Give a heading an explicit section ID ({#section-id}) when something outside the bundle cites it, and never change or remove an existing section ID; see references/sections.md.
 - Add relative or bundle-root links only when they point to real concepts or clearly planned knowledge.
@@ -225,7 +250,7 @@ Check OKF v0.2 conformance with `python3 scripts/okf.py validate`.
 
 First run the deterministic pass: `python3 scripts/okf.py lint [--gate] [--base <ref>]`.
 
-- It reports descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs and inbound references as `L_*` findings. They are advisory unless their code is gated.
+- It reports descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references and the source checks (captured Sources, footnote quotes, unsourced concepts) as `L_*` findings. They are advisory unless their code is gated.
 - `--gate` exits 2 only for codes in `.okf/config.yml` `lint.gate` (default: the section ID and inbound codes). `--base <ref>` reports only findings that are new since the merge base.
 - See `references/conformance.md` for the codes and `references/sections.md` for section IDs and inbound references.
 

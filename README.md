@@ -78,6 +78,8 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 | --- | --- |
 | `/okf init` | Create or connect the knowledge bundle and pointer file (`okf.py init`). |
 | `/okf upgrade-bundle` | Refresh a bundle's vendored okf scripts and `.okf/VERSION`. |
+| `/okf source add <url\|file\|->` | Capture a source verbatim into `references/` with its outcome (`okf.py source add`). |
+| `/okf ingest <source…> [--batch]` | Capture sources, then compile the wiki pages they touch (Karpathy ingest). |
 | `/okf open [--no-install] [--no-browser]` | Open the configured bundle in the local visual knowledge viewer. |
 | `/okf author "<topic>"` | Write or update one concept for one idea. |
 | `/okf convert <path>` | Convert existing docs into OKF without destructive edits. |
@@ -100,6 +102,7 @@ The scripts behind the commands are also one command-line tool, `scripts/okf.py`
 python3 scripts/okf.py init                              # scaffold ../<repo>-knowledge and connect it
 python3 scripts/okf.py upgrade-bundle --bundle ../acme-knowledge   # refresh vendored scripts
 python3 scripts/okf.py doctor --json                     # bundle facts and available tools
+python3 scripts/okf.py source add https://example.com/post   # capture a source verbatim into references/
 python3 scripts/okf.py validate                          # OKF v0.2 conformance (exit 0 or 2)
 python3 scripts/okf.py lint --gate                       # house checks; fails only on gated codes
 python3 scripts/okf.py reindex                           # regenerate index.md listings
@@ -119,7 +122,7 @@ Each command except `init` finds the bundle from `--bundle`, then the `OKF_BUNDL
 
 `okf.py validate` checks only OKF v0.2 conformance: every concept has parseable frontmatter with a non-empty `type`, and `index.md` and `log.md` follow the spec's structure. It exits 0 when the bundle conforms and 2 when it does not.
 
-`okf.py lint` runs house checks: descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs and inbound references. Its findings are advisory. A broken link is a lint finding (`L_LINK_TARGET_MISSING`), not a conformance error, because the spec allows links to knowledge that is not written yet. So a broken link never fails `okf.py validate`.
+`okf.py lint` runs house checks: descriptions, link targets, orphans, stale indexes, oversized concepts, section IDs, inbound references and the source checks (captured Sources, footnote quotes, unsourced concepts). Its findings are advisory. A broken link is a lint finding (`L_LINK_TARGET_MISSING`), not a conformance error, because the spec allows links to knowledge that is not written yet. So a broken link never fails `okf.py validate`.
 
 `okf.py lint --gate` fails (exit 2) only on findings whose code is in `lint.gate` in `.okf/config.yml`. Without that key, the gate is the section ID and inbound reference codes. `okf.py lint --base origin/main` reports only the findings that are new since the merge base, so old problems do not block a pull request. Bundle CI (`.github/workflows/okf.yml`) runs `validate` on every push and pull request, and `lint --gate --base` on pull requests.
 
@@ -131,19 +134,21 @@ lint:
 
 [references/conformance.md](references/conformance.md) lists every code, its rule and its default gate.
 
-## The Three Loops
+## The Loop
 
-### Study
+Knowledge enters the bundle, is compiled into concepts, and is checked.
 
-Run `/okf study "<focus>"` before planning or implementation. The pass researches the current codebase, writes what exists today, and cites evidence. This turns rediscovery into durable concepts before the work starts.
+### Ingest
 
-### Sync
+Run `/okf ingest <url|file>`. `okf.py source add` stores the source verbatim in `references/` with its outcome (`ok`, `silent`, `unreadable` or `skipped:<reason>`); a failed capture is recorded, never dropped. The agent then discusses the takeaways with you and rewrites the concepts the source touches, quoting it only with exact words in footnotes. `okf.py lint` checks every quote against the stored text.
 
-Run `/okf sync [--topic "<focus>"]` when code or docs change. The pass maps diffs to concepts, updates affected pages, appends `log.md`, regenerates indexes, and validates.
+### Study, sync and retro
 
-### Retro
+Code is the other raw layer. Run `/okf study "<focus>"` before work to document current behavior, `/okf sync [--topic "<focus>"]` after code or docs change, and `/okf retro` after implementation to file what would have helped.
 
-Run `/okf retro` after implementation. The pass asks what knowledge would have made the work easier, then files those answers as concepts through the knowledge PR flow.
+### Check
+
+Every pass ends with `okf.py reindex`, a dated `log.md` entry, `okf.py validate` and `okf.py lint`.
 
 ## Publishing a bundle
 

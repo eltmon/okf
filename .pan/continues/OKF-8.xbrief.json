@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-8",
   "created": "2026-12-14T23:22:26.634Z",
-  "updated": "2026-12-14T23:27:05.646Z",
+  "updated": "2026-12-14T23:27:13.944Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -52,6 +52,11 @@
     "snapshot.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T23:26:49.037Z"
+    },
+    "open-command": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-8",
+      "claimedAt": "2026-12-14T23:27:13.944Z"
     }
   }
 }

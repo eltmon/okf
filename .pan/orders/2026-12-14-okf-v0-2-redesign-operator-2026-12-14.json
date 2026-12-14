@@ -1,0 +1,12 @@
+{
+  "id": "2026-12-14-okf-v0-2-redesign-operator-2026-12-14",
+  "name": "OKF v0.2 redesign (operator 2026-12-14)",
+  "status": "draft",
+  "settings": {
+    "laneAConcurrency": 1,
+    "posture": "open"
+  },
+  "items": [],
+  "createdAt": "2026-12-14T15:11:30.383Z",
+  "updatedAt": "2026-12-14T15:11:30.383Z"
+}

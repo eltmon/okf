@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-14",
   "created": "2026-12-14T15:27:07.512Z",
-  "updated": "2026-12-14T15:28:24.657Z",
+  "updated": "2026-12-14T15:28:27.919Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -52,6 +52,11 @@
     "address-resolution.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T15:28:24.656Z"
+    },
+    "validate-section-ids": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-14",
+      "claimedAt": "2026-12-14T15:28:27.919Z"
     }
   }
 }

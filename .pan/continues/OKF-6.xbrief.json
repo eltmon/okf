@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-6",
   "created": "2026-12-14T22:15:51.918Z",
-  "updated": "2026-12-14T22:40:10.231Z",
+  "updated": "2026-12-14T22:40:14.775Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -250,6 +250,11 @@
     "review-command.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T22:40:10.230Z"
+    },
+    "doctor-trust": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-6",
+      "claimedAt": "2026-12-14T22:40:14.774Z"
     }
   }
 }

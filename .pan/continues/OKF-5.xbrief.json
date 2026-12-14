@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:12:41.847Z",
+  "updated": "2026-12-14T20:13:14.221Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -232,9 +232,26 @@
       "doneAt": "2026-12-14T20:12:41.021Z"
     },
     "wi12-karpathy-e2e": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-5",
-      "claimedAt": "2026-12-14T20:12:41.847Z"
+      "claimedAt": "2026-12-14T20:12:41.847Z",
+      "doneAt": "2026-12-14T20:13:14.220Z"
+    },
+    "wi12-karpathy-e2e.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:13:14.220Z"
+    },
+    "wi12-karpathy-e2e.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:13:14.220Z"
+    },
+    "wi12-karpathy-e2e.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:13:14.220Z"
+    },
+    "wi12-karpathy-e2e.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:13:14.220Z"
     }
   }
 }

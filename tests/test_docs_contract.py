@@ -194,6 +194,8 @@ CODE_SOURCES = [
     "scripts/okf/sources.py",
     "scripts/okf/commands/source.py",
     "scripts/okf/commands/sync.py",
+    "scripts/okf/commands/verify.py",
+    "scripts/okf/verify.py",
 ]
 
 

@@ -134,6 +134,7 @@ A command error stops a command before it produces findings. It prints as `ERROR
 | `E_SOURCE_FAILED` | okf.py source add cannot read an input or write the Source |
 | `E_NOW_INVALID` | OKF_NOW is not an ISO 8601 instant |
 | `E_SYNC_FAILED` | okf.py sync was run without --plan |
+| `E_VERIFY_FAILED` | okf.py verify cannot resolve a concept or write its frontmatter |
 
 ## Deprecated scripts
 

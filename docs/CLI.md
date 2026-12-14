@@ -177,3 +177,14 @@ Check the bundle against OKF v0.2 §11: parseable frontmatter with a non-empty t
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
 | `--json` | no | - | print findings as a JSON list |
+
+## `verify`
+
+Append {by: ACTOR, at: now} to the verified list of each named concept and add one log.md line. A human: actor also sets an existing status to stable, except on a deprecated concept; an absent status stays absent, and any other actor leaves status unchanged. Only the verified and status keys change; every other frontmatter byte and the body are kept. Only a person runs it with a human: actor; agents never run it unprompted. Concept IDs may carry a leading / and a trailing .md. Nothing is written when any concept is unknown, reserved, a Source, outside the bundle or unparseable. It never commits; commit with okf.py commit verify. OKF_NOW (an ISO 8601 instant) replaces the clock. Exit 0 on success, 2 on any error.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `<concepts>` | yes | - | concept IDs, such as llm/lifecycle |
+| `--by ACTOR` | yes | - | who checked the concepts: human:&lt;id&gt;, process:&lt;id&gt; or &lt;producer&gt;/&lt;version&gt; |
+| `--json` | no | - | print one JSON list of verified concepts |

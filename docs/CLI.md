@@ -146,6 +146,15 @@ Regenerate the marker-delimited listing in the root index.md and in every direct
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
 
+## `review`
+
+List, each sorted by concept ID: every draft with who generated it, when and its trust tier; concepts with contested claims (any status); stale concepts (past stale_after, or past trust.stale_after_days after their latest generated or verified time); Sources whose capture did not succeed; and concepts whose repo:<path>@<sha> evidence changed in the code repo. It writes nothing. A person reviews each page and only a person runs okf.py verify with a human: actor. OKF_NOW (an ISO 8601 instant) replaces the clock; OKF_CODE_REPO names the code checkout. Exit 0 when every group is empty, 1 otherwise, 2 on a config or OKF_NOW error.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--json` | no | - | print the five groups as one JSON object |
+
 ## `source`
 
 `source add` stores each input verbatim as a Source concept references/<slug>.md, with a captured block that records the body's SHA-256 and the outcome (ok, silent, unreadable or skipped:<reason>); HTML, PDF and unsupported originals are also kept under references/assets/. Only http and https URLs are fetched, with a 30 s timeout, and an original over 50 MiB is recorded as skipped:too-large. Re-adding a source with the same resource writes nothing when its text is unchanged, keeps an earlier ok capture when the new one fails, and otherwise rewrites the Source; every input adds one log.md line. Exit 0 when every input was captured ok, 1 when any was recorded non-ok or kept, 2 on a bad argument or a write error (nothing is written for a bad argument). It never commits and never reindexes.

@@ -1,0 +1,36 @@
+{
+  "changed_evidence": {
+    "checked": true,
+    "detail": null,
+    "items": []
+  },
+  "contested": [
+    {
+      "claims": [
+        "A wiki of this size needs embedding-based retrieval."
+      ],
+      "concept": "llm/old-pattern",
+      "path": "llm/old-pattern.md"
+    }
+  ],
+  "drafts": [
+    {
+      "age_days": 181,
+      "concept": "llm/schema-layer",
+      "generated_at": "2026-10-02T00:00:00Z",
+      "generated_by": "codex/gpt-5",
+      "path": "llm/schema-layer.md",
+      "trust_tier": "machine-confirmed"
+    }
+  ],
+  "failed_sources": [],
+  "now": "2027-04-01T00:00:00Z",
+  "stale": [
+    {
+      "basis": "explicit",
+      "concept": "llm/lifecycle",
+      "path": "llm/lifecycle.md",
+      "stale_since": "2027-03-29T00:00:00Z"
+    }
+  ]
+}

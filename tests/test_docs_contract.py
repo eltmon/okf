@@ -198,6 +198,8 @@ CODE_SOURCES = [
     "scripts/okf/verify.py",
     "scripts/okf/commit.py",
     "scripts/okf/commands/commit.py",
+    "scripts/okf/review.py",
+    "scripts/okf/commands/review.py",
 ]
 
 

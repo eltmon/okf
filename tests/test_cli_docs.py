@@ -18,7 +18,7 @@ def test_cli_doc_matches_generated_reference():
 def test_every_command_has_a_section():
     _root, by_name = build_parsers()
     text = render_markdown()
-    assert sorted(by_name) == ["commit", "context", "doctor", "embed", "eval", "extract", "init", "lint", "log", "publish", "reindex", "source", "sync", "upgrade-bundle", "validate", "verify"]
+    assert sorted(by_name) == ["commit", "context", "doctor", "embed", "eval", "extract", "init", "lint", "log", "publish", "reindex", "review", "source", "sync", "upgrade-bundle", "validate", "verify"]
     for name in by_name:
         assert f"\n## `{name}`\n" in text
 

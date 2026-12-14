@@ -247,23 +247,53 @@ def _preview(text: str) -> str:
     return text if len(text) <= CLAIM_PREVIEW else text[: CLAIM_PREVIEW - 1] + "…"
 
 
-def _stale_finding(concept: Concept, settings: TrustSettings, now: datetime) -> list[Finding]:
-    state = staleness(concept, settings)
-    if state is None:
-        return []
+def trust_concepts(walk: BundleWalk) -> list[Concept]:
+    """Return every non-Source concept of the walk; Sources are exempt from the trust checks."""
+    return [
+        concept_from_document(document, walk.root) for document in walk.concepts if not is_source(document.frontmatter)
+    ]
+
+
+def stale_concepts(
+    concepts: list[Concept], settings: TrustSettings, now: datetime
+) -> list[tuple[Concept, Staleness | str]]:
+    """Return the non-deprecated concepts that are stale at `now`, or whose `stale_after` does not parse (D12)."""
+    stale: list[tuple[Concept, Staleness | str]] = []
+    for concept in concepts:
+        if concept.status == "deprecated":
+            continue
+        state = staleness(concept, settings)
+        if isinstance(state, str) or (state is not None and now >= state.since):
+            stale.append((concept, state))
+    return stale
+
+
+def draft_concepts(concepts: list[Concept]) -> list[Concept]:
+    """Return the drafts: concepts whose status is draft."""
+    return [concept for concept in concepts if concept.status == "draft"]
+
+
+def contested_concepts(concepts: list[Concept]) -> list[tuple[Concept, list[str] | None]]:
+    """Return the concepts with a non-empty `contested`, whatever their status, with their claims (None: bad shape)."""
+    return [
+        (concept, contested_claims(concept.frontmatter["contested"]))
+        for concept in concepts
+        if concept.frontmatter.get("contested")
+    ]
+
+
+def _stale_finding(concept: Concept, state: Staleness | str) -> Finding:
     if isinstance(state, str):
-        return [Finding(LINT, "L_STALE", concept.path, state)]
-    if now < state.since:
-        return []
+        return Finding(LINT, "L_STALE", concept.path, state)
     detail = ""
     if state.anchor is not None:
         detail = f" ({state.days} days after {format_instant(state.anchor)}, trust.stale_after_days for {state.rule})"
-    return [Finding(LINT, "L_STALE", concept.path, f"stale since {format_instant(state.since)}{detail}; {STALE_ADVICE}")]
+    return Finding(LINT, "L_STALE", concept.path, f"stale since {format_instant(state.since)}{detail}; {STALE_ADVICE}")
 
 
 def _draft_finding(concept: Concept, settings: TrustSettings, now: datetime) -> list[Finding]:
     at = generated_at(concept)
-    if concept.status != "draft" or at is None:
+    if at is None:
         return []
     age = (now - at) // timedelta(days=1)
     if age <= settings.draft_age_days:
@@ -275,29 +305,21 @@ def _draft_finding(concept: Concept, settings: TrustSettings, now: datetime) -> 
     return [Finding(LINT, "L_DRAFT_AGE", concept.path, message)]
 
 
-def _contested_finding(concept: Concept) -> list[Finding]:
-    value = concept.frontmatter.get("contested")
-    if not value:
-        return []
-    claims = contested_claims(value)
+def _contested_finding(concept: Concept, claims: list[str] | None) -> Finding:
     if not claims:
-        return [Finding(LINT, "L_CONTESTED", concept.path, CONTESTED_SHAPE)]
+        return Finding(LINT, "L_CONTESTED", concept.path, CONTESTED_SHAPE)
     message = (
         f'{len(claims)} contested claim(s), first: "{_preview(claims[0])}"; '
         "resolve it with a written note (references/trust.md)"
     )
-    return [Finding(LINT, "L_CONTESTED", concept.path, message)]
+    return Finding(LINT, "L_CONTESTED", concept.path, message)
 
 
 def trust_findings(walk: BundleWalk, settings: TrustSettings, now: datetime) -> list[Finding]:
     """Return the L_STALE, L_DRAFT_AGE and L_CONTESTED findings of every non-Source concept (D12, D13)."""
-    findings: list[Finding] = []
-    for document in walk.concepts:
-        if is_source(document.frontmatter):
-            continue
-        concept = concept_from_document(document, walk.root)
-        if concept.status != "deprecated":
-            findings += _stale_finding(concept, settings, now)
+    concepts = trust_concepts(walk)
+    findings = [_stale_finding(concept, state) for concept, state in stale_concepts(concepts, settings, now)]
+    for concept in draft_concepts(concepts):
         findings += _draft_finding(concept, settings, now)
-        findings += _contested_finding(concept)
+    findings += [_contested_finding(concept, claims) for concept, claims in contested_concepts(concepts)]
     return findings

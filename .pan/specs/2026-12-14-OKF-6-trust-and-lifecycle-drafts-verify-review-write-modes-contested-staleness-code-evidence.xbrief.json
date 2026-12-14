@@ -1,0 +1,1328 @@
+{
+  "xBRIEFInfo": {
+    "version": "0.8",
+    "created": "2026-12-14T22:04:44Z",
+    "author": "overdeck/0.0.0",
+    "description": "Plan for OKF-6: Trust and lifecycle: drafts, `verify`, `review`, write modes, contested, staleness, code evidence",
+    "updated": "2026-12-14T22:15:04.197Z"
+  },
+  "plan": {
+    "id": "okf-6",
+    "title": "Trust and lifecycle: drafts, `verify`, `review`, write modes, contested, staleness, code evidence",
+    "status": "proposed",
+    "uid": "6ae71516-e817-4360-a007-474c49591a06",
+    "author": "agent:claude-opus-5-5",
+    "sequence": 2,
+    "created": "2026-12-14T22:04:44Z",
+    "updated": "2026-12-14T22:15:04.197Z",
+    "references": [
+      {
+        "uri": "https://github.com/eltmon/okf/issues/6",
+        "label": "OKF-6",
+        "type": "issue"
+      },
+      {
+        "uri": ".pan/drafts/OKF-6.md",
+        "label": "PRD",
+        "type": "prd"
+      },
+      {
+        "uri": ".pan/drafts/okf-v0.2-redesign.md",
+        "label": "OKF v0.2 redesign PRD §6 OKF-6",
+        "type": "prd"
+      }
+    ],
+    "tags": [
+      "okf",
+      "trust",
+      "lifecycle",
+      "lint",
+      "git",
+      "write-modes",
+      "v0.2"
+    ],
+    "metadata": {
+      "prd": ".pan/drafts/OKF-6.md",
+      "sizeJustification": "OKF-6 is one issue in the operator-filed nine-issue OKF v0.2 chain (redesign PRD §6), sized there for one work agent, and it blocks OKF-7 and OKF-8. It touches about 45 files: 11 code modules, 17 test and snapshot files, and 17 docs, playbooks and templates. The surface metric counts each flat scripts/okf/*.py, tests/test_*.py and references/*.md file as its own subsystem. The real areas are three: the trust library and commands under scripts/okf, their pytest files, and the skill docs. The parts share one contract (the OKF_NOW clock, TrustSettings, CodeRepo, Protection), so a sibling split would ship review without the checks it lists, or playbooks that call a commit command that does not exist yet.",
+      "canonicalFilename": "2026-12-14-OKF-6-trust-and-lifecycle-drafts-verify-review-write-modes-contested-staleness-code-evidence.xbrief.json",
+      "promotionIntent": "automatic"
+    },
+    "narratives": {
+      "Problem": "The PR-per-write gate stalls or is bypassed (overdeck-knowledge PR #2 sat open 53 days; 0641353 went straight to main), and SKILL.md still prescribes it for sync, study and retro. okf parses generated, verified, status, stale_after and contested (scripts/okf/model.py) but no command writes verified, lists what awaits a person, compares stale_after with a clock, reports contradictions, pins code evidence to a commit, or commits a write op. Nothing reports branch protection, so a direct write to a protected branch fails only at push time.",
+      "Proposal": "Implement the OKF v0.2 trust model (spec §5, §7) as deterministic tooling, per .pan/drafts/OKF-6.md. New library modules: trust.py (instants, the OKF_NOW clock, trust settings, L_STALE, L_DRAFT_AGE, L_CONTESTED), coverage.py (L_COVERAGE_QUIET), code_evidence.py (repo:<path>@<sha>, offline code repo resolution, L_EVIDENCE_CHANGED, sync candidates), verify.py (text-splice writer), review.py, commit.py (write modes and branch protection). New commands: okf.py verify, review, commit and sync --plan. doctor reports write mode, protection, advice and code_repo reachability. Playbooks author, study, sync and retro rewrite pages from all their sources, write drafts, and end with okf.py commit; ingest.md ends with commit too. references/trust.md and a SKILL.md Trust Rules block replace the PR-gate wording.",
+      "NonGoals": "- No change to scripts/okf/evidence.py (OKF-3 retrieval rendering), search.py, index.py, context.py or extract.\n- No --now CLI flag; the clock is injected only through OKF_NOW and the library now= parameter.\n- write_mode direct never pushes; no --push flag; no auto-merge of okf/* branches.\n- No cloning or fetching of the code repo and no network access in lint, review, sync or doctor's code_repo check.\n- No actor-syntax lint check and no lint check that generated is present.\n- okf.py source add, init, upgrade-bundle and publish keep their behaviour; source add and verify never commit.\n- No query, answers/ filing or semantic lint pass (OKF-7), no viewer (OKF-8), no migrate or SKILL.md 150-line rewrite (OKF-9).\n- No new files or fields in tests/fixtures/v02_full.\n- No Overdeck code changes (injection.ts filters belong to PAN-B).\n- verify never changes stale_after, generated or the page body, and never falls back to re-serialising the whole frontmatter."
+    },
+    "autoDecisions": [
+      {
+        "summary": "Code-evidence logic goes in scripts/okf/code_evidence.py, not evidence.py",
+        "rationale": "scripts/okf/evidence.py already exists as OKF-3's retrieval evidence renderer with its own tests; reusing the name would mix two unrelated concerns (PRD D1)."
+      },
+      {
+        "summary": "verify requires --by, writes only verified/status, logs one line and never commits",
+        "rationale": "A default actor could stamp human: on an unread page; matching source add's never-commit rule keeps okf.py commit the single commit door (D2)."
+      },
+      {
+        "summary": "verify splices frontmatter text instead of re-dumping YAML",
+        "rationale": "Checked on lifecycle.md: serialize_concept turns 'at: 2026-09-29T14:05:00Z' into '2026-09-29 14:05:00+00:00' and expands flow lists; a splice keeps every other byte (D4)."
+      },
+      {
+        "summary": "One okf.py commit <op> <summary> command implements write modes; direct never pushes; pr pushes and runs gh pr create",
+        "rationale": "Playbooks are LLM-run, so the one-commit-with-trailer guarantee needs a deterministic command; pushing in direct mode was not asked for and gh pr create needs a pushed branch (D5)."
+      },
+      {
+        "summary": "Branch protection has three states and only a known-protected default branch blocks a direct commit",
+        "rationale": "An unknown state (no gh, non-GitHub origin) must not block standalone users; GitHub's branches/<b>.protected plus ruleset types pull_request, required_status_checks and update mark a branch that rejects direct pushes (D7)."
+      },
+      {
+        "summary": "The clock is injected through the OKF_NOW environment variable and a library now= parameter, with no --now flag",
+        "rationale": "Subprocess tests and CASES need a frozen clock; v02_full's stale_after 2027-03-29 and its 2026 drafts would otherwise make results depend on the date (D10)."
+      },
+      {
+        "summary": "Default stale_after per type is computed at read time from the later of generated.at and the newest verified.at, and never written",
+        "rationale": "Re-confirmation counts as current (spec §5.2), and an explicit stale_after always wins; writing computed dates into pages would let an LLM miscompute them (D12)."
+      },
+      {
+        "summary": "Deprecated concepts are exempt from L_STALE and changed evidence; L_CONTESTED fires on any status",
+        "rationale": "A deprecated page is kept for history and is not expected to stay current, but an open contradiction stays open (D12, D13)."
+      },
+      {
+        "summary": "Coverage topics are the union of schema.md column-0 bullets under 'Coverage topics' and config coverage.topics",
+        "rationale": "The issue allows either source; bullets-only parsing keeps the template's prose sentence from becoming a topic (D13)."
+      },
+      {
+        "summary": "Lint never clones: a clone-URL code_repo is matched against the .okf.yml pointer directory or the cwd checkout by origin URL; shallow clones and missing config skip with a stderr note",
+        "rationale": "Lint must stay offline and the issue requires an unreachable repo to be skipped with a stated reason, never passed silently; stderr keeps --json a list (D15, D16)."
+      },
+      {
+        "summary": "lint --base resolves the code repo once from the real bundle and passes it to both trees",
+        "rationale": "The base bundle is extracted to a temp dir where a relative code_repo would not resolve, which would make every head finding look new (D17)."
+      },
+      {
+        "summary": "The CLI verb is okf.py sync --plan, as the issue says, not lint --changed-evidence from the parent PRD table",
+        "rationale": "The issue is the later, more specific input; sync --plan also lists concepts whose cited Sources were re-captured (D18)."
+      },
+      {
+        "summary": "The review snapshot uses tests/fixtures/v02_full unchanged at OKF_NOW=2027-04-01T00:00:00Z",
+        "rationale": "The fixture already holds a draft, a contested page and a stale page; adding files would change fixture counts and doctor snapshots (D20)."
+      },
+      {
+        "summary": "references/ops/ingest.md also ends with okf.py commit ingest, replacing 'Never commit unless the user asks'",
+        "rationale": "That rule predated the commit command; every write op ending in one commit is the parent PRD §4.4 lifecycle (D6)."
+      },
+      {
+        "summary": "No code writes generated on concepts; the playbooks set generated.by <harness>/<model> and status: draft, and human:<id> only for content the user dictated",
+        "rationale": "Write ops are LLM playbooks; the only deterministic writers (source add, verify) already set their own actors (PRD D21)."
+      },
+      {
+        "summary": "Defaults: trust.draft_age_days 30, coverage.quiet_days 90, no default stale_after_days",
+        "rationale": "Advisory lint codes need a starting threshold; staleness defaults stay opt-in because the spec makes stale_after an explicit instant (D11-D13)."
+      },
+      {
+        "summary": "Actor grammar: human:<id>, process:<id> or <producer>/<version> with a fixed character set; verify --by rejects anything else",
+        "rationale": "Spec §7 defines the three forms; a strict character set keeps the actor safe to write as an unquoted YAML scalar (D3)."
+      },
+      {
+        "summary": "branch and pr write modes refuse a repository with no commits; direct makes the root commit",
+        "rationale": "okf.py init never commits, and switching back to an unborn branch fails, so the first write must land directly or by hand (D5)."
+      },
+      {
+        "summary": "Plan kept as one issue with sizeJustification instead of sibling issues",
+        "rationale": "OKF-6 is one operator-filed unit in the OKF-1..9 chain blocking OKF-7 and OKF-8; OKF-3 and OKF-5 used the same justification (D24)."
+      }
+    ],
+    "items": [
+      {
+        "id": "trust-core",
+        "title": "Add scripts/okf/trust.py: instant parsing, the OKF_NOW clock and trust settings",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/trust.py",
+            "tests/test_trust.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_trust.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_trust.py passes",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-6",
+            "NFR-1",
+            "NFR-2"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-1"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-1 exactly (decisions D9, D10, D11): parse_instant, format_instant, NowError, now_utc(environ) reading OKF_NOW, frozen TrustSettings(draft_age_days=30, stale_after_days=(), coverage_topics=(), coverage_quiet_days=90), load_trust_settings(config) returning the exact D11 error messages (including 'code_repo must be a non-empty string'), stale_days_for. Python 3.10: replace a trailing Z with +00:00 before datetime.fromisoformat. No lint wiring in this item."
+        },
+        "items": [
+          {
+            "id": "trust-core.ac1",
+            "title": "Given the string '2026-09-29T14:05:00Z', when parse_instant runs, then it returns datetime(2026, 9, 29, 14, 5, tzinfo=timezone.utc); '2026-09-29T14:05:00+02:00' returns 12:05 UTC and 'nope' returns None",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "trust-core.ac2",
+            "title": "Given environ {'OKF_NOW': '2027-04-01T00:00:00Z'}, when now_utc runs, then it returns 2027-04-01T00:00:00Z; with {'OKF_NOW': 'x'} it raises NowError",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "trust-core.ac3",
+            "title": "Given a config with trust.draft_age_days: 0, when load_trust_settings runs, then it returns TrustSettings() and the error 'trust.draft_age_days must be a positive integer'; each other D11 message is produced by its own invalid input in tests/test_trust.py",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lint-trust-checks",
+        "title": "Report L_STALE, L_DRAFT_AGE and L_CONTESTED in okf.py lint with OKF_NOW",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/trust.py",
+            "scripts/okf/lint.py",
+            "scripts/okf/commands/lint.py",
+            "scripts/okf/findings.py",
+            "scripts/validate.py",
+            "references/conformance.md",
+            "tests/test_lint.py",
+            "tests/test_trust.py",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_trust.py tests/test_lint.py tests/test_docs_contract.py tests/test_legacy_validate.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_trust.py, tests/test_lint.py and tests/test_docs_contract.py pass",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-6",
+            "NFR-2",
+            "NFR-5"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-2"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-2 steps 1-9 (D12, D13 draft age and contested, D10 E_NOW_INVALID). Add trust_findings to trust.py; add three CODES, LintSettings.trust, the load_trust_settings errors, and the now/code_repo keyword parameters to lint_bundle (code_repo typed Any until WI-5); commands/lint.py computes now once and passes it to the head and base lint; E_NOW_INVALID in COMMAND_CODES and conformance.md; the legacy shim scripts/validate.py catches NowError and prints the same E_NOW_INVALID line with exit 2; CASES rows use 2020 and 2999 dates so they never depend on the real clock. Deprecated pages are exempt from L_STALE; L_CONTESTED fires whatever the status."
+        },
+        "items": [
+          {
+            "id": "lint-trust-checks.ac1",
+            "title": "Given a tmp copy of tests/fixtures/v02_full and OKF_NOW=2027-04-01T00:00:00Z, when okf.py lint runs, then stdout contains 'LINT L_STALE llm/lifecycle.md: stale since 2027-03-29T00:00:00Z;', an 'LINT L_CONTESTED llm/old-pattern.md:' line and 'LINT L_DRAFT_AGE llm/schema-layer.md: draft for 181 days'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-trust-checks.ac2",
+            "title": "Given the same copy and OKF_NOW=2027-03-28T00:00:00Z, when okf.py lint runs, then no L_STALE line is printed",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-trust-checks.ac3",
+            "title": "Given OKF_NOW=bad, when okf.py lint runs, then it exits 2 and stderr is 'ERROR E_NOW_INVALID OKF_NOW: bad is not an ISO 8601 instant'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-trust-checks.ac4",
+            "title": "Given stale_after_days {Concept: 10} and a concept with no stale_after whose newest verified.at is later than generated.at, when trust_findings runs, then the effective stale instant is 10 days after verified.at",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lint-coverage-quiet",
+        "title": "Add scripts/okf/coverage.py and report L_COVERAGE_QUIET from schema.md and coverage.topics",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/coverage.py",
+            "scripts/okf/lint.py",
+            "references/conformance.md",
+            "templates/repo/schema.md",
+            "tests/test_coverage.py",
+            "tests/test_lint.py",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_coverage.py tests/test_lint.py tests/test_docs_contract.py tests/test_templates.py tests/test_template_layout.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_coverage.py, tests/test_lint.py, tests/test_docs_contract.py and the template tests pass",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-7"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-3"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-3 (D13 coverage rules): schema_topics parses only column-0 bullets under the first 'Coverage topics' heading up to the next '#' line, normalises links, backticks and ' - '/' — '/': ' separators; topic_slug; coverage_findings with path schema.md or .okf/config.yml; wire after trust_findings in lint.py; CODES entry, conformance row, CODE_SOURCES entry, CASES row; reword the templates/repo/schema.md coverage paragraph exactly as WI-3 step 5 says (section ID unchanged)."
+        },
+        "items": [
+          {
+            "id": "lint-coverage-quiet.ac1",
+            "title": "Given a bundle whose schema.md has '## Coverage topics' then '- billing' and no billing concept, when okf.py lint runs, then it prints 'LINT L_COVERAGE_QUIET schema.md: coverage topic \"billing\" has no concept; write one or remove the topic'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-coverage-quiet.ac2",
+            "title": "Given templates/repo/schema.md, when schema_topics runs, then it returns an empty list",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-coverage-quiet.ac3",
+            "title": "Given a topic covered by a concept whose newest generated.at is 100 days before now and coverage.quiet_days 90, when coverage_findings runs, then it reports 'has had no update for 100 days'; at 80 days it reports nothing",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-coverage-quiet.ac4",
+            "title": "Given the same topic in schema.md and coverage.topics, when coverage_findings runs, then exactly one finding is produced and its path is schema.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "code-evidence-core",
+        "title": "Add scripts/okf/code_evidence.py: repo:<path>@<sha> citations, offline code repo resolution and changed evidence",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/code_evidence.py",
+            "tests/test_code_evidence.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_code_evidence.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_code_evidence.py passes",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-8",
+            "NFR-3",
+            "NFR-4"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-4",
+          "foundationFor": [
+            "lint-evidence-changed",
+            "sync-plan-command",
+            "review-command",
+            "doctor-trust"
+          ]
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-4 exactly (D14, D15, D16): REPO_CITATION regex, RepoCitation, CodeRepo, EvidenceResult, repo_citations, normalize_remote, resolve_code_repo (OKF_CODE_REPO, then config path or clone URL; a URL is matched against the .okf.yml pointer's directory and the cwd toplevel origin; never clone or fetch; refuse shallow clones), changed_evidence with the three exact messages, one git log per distinct (path, sha), and the 'note - L_EVIDENCE_CHANGED not checked: <detail>' note only when cited > 0. Probes is okf.doctor.Probes. Tests use real git via git_run in tmp_path; no network."
+        },
+        "items": [
+          {
+            "id": "code-evidence-core.ac1",
+            "title": "Given a temp code repo where cited file src/x.py changed in one later commit, when changed_evidence runs, then it returns exactly one L_EVIDENCE_CHANGED finding whose message starts 'repo:src/x.py@<sha7> changed in 1 commit(s) (latest '",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "code-evidence-core.ac2",
+            "title": "Given a code repo cloned with --depth 1, when resolve_code_repo runs, then it returns reachable False with a detail containing 'is a shallow clone'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "code-evidence-core.ac3",
+            "title": "Given code_repo set to a clone URL whose origin matches the directory of the .okf.yml pointer, when resolve_code_repo runs, then it returns that directory as reachable without running git clone or git fetch",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "code-evidence-core.ac4",
+            "title": "Given a concept citing repo:main.txt@<sha> and no code_repo configured, when changed_evidence runs, then it returns no findings, cited 1 and note 'note - L_EVIDENCE_CHANGED not checked: no code_repo in .okf/config.yml'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lint-evidence-changed",
+        "title": "Wire L_EVIDENCE_CHANGED into okf.py lint, with the stderr note and one code repo for lint --base",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/lint.py",
+            "scripts/okf/commands/lint.py",
+            "references/conformance.md",
+            "docs/CLI.md",
+            "tests/test_lint.py",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_lint.py tests/test_lint_base.py tests/test_docs_contract.py tests/test_cli_docs.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_lint.py, tests/test_lint_base.py, tests/test_docs_contract.py and tests/test_cli_docs.py pass",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-8"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-5"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-5 (D16, D17): CODES entry; lint_bundle resolves the code repo only when code_repo is None; LintResult.notes; commands/lint.py resolves the repo once with resolution.pointer and passes it to head and base lint, prints notes to stderr and extends DESCRIPTION, then regenerates docs/CLI.md because clidoc renders parser.description; conformance row; CODE_SOURCES entry; the _prepare(code, bundle, git_run) helper for the L_EVIDENCE_CHANGED CASES row (nested git repo at bundle/code, {SHA} placeholder)."
+        },
+        "items": [
+          {
+            "id": "lint-evidence-changed.ac1",
+            "title": "Given a bundle with a repo: citation and no code_repo, when okf.py lint --json runs, then stdout parses as a JSON list and stderr contains 'note - L_EVIDENCE_CHANGED not checked: no code_repo in .okf/config.yml'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-evidence-changed.ac2",
+            "title": "Given the L_EVIDENCE_CHANGED CASES row, when test_code_is_reported and test_code_is_absent run, then the positive bundle prints an 'LINT L_EVIDENCE_CHANGED a.md:' line and the negative bundle prints none",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-evidence-changed.ac3",
+            "title": "Given a bundle git repo whose base and head both carry the same changed citation and code_repo: ../code, when okf.py lint --base <base> runs, then no L_EVIDENCE_CHANGED line is reported as new",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-evidence-changed.ac4",
+            "title": "Given lint.CODES after this item, when test_cases_cover_registry runs, then it passes with L_STALE, L_DRAFT_AGE, L_CONTESTED, L_COVERAGE_QUIET and L_EVIDENCE_CHANGED registered",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sync-plan-command",
+        "title": "Add okf.py sync --plan listing changed-code and re-captured-source candidates",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/code_evidence.py",
+            "scripts/okf/commands/sync.py",
+            "scripts/okf/findings.py",
+            "references/conformance.md",
+            "docs/CLI.md",
+            "tests/test_cli_docs.py",
+            "tests/test_docs_contract.py",
+            "tests/test_sync_plan.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_sync_plan.py tests/test_cli_docs.py tests/test_docs_contract.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_sync_plan.py, tests/test_cli_docs.py and tests/test_docs_contract.py pass",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-9"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-6"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-6 (D18): SyncCandidate and sync_candidates in code_evidence.py; commands/sync.py with --plan and --json, the E_SYNC_FAILED error without --plan, the exact text output, the JSON shape and exit codes (2 when repo citations exist and the repo is unreachable); register E_SYNC_FAILED; regenerate docs/CLI.md with 'PYTHONPATH=scripts python3 -m okf.clidoc > docs/CLI.md'; add 'sync' to the test_cli_docs command list."
+        },
+        "items": [
+          {
+            "id": "sync-plan-command.ac1",
+            "title": "Given a temp code repo and a bundle concept citing repo:src/x.py@<sha>, when src/x.py is modified and committed and okf.py sync --plan runs, then it prints 'sync candidates: 1', the concept ID and its L_EVIDENCE_CHANGED reason, and exits 1",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "sync-plan-command.ac2",
+            "title": "Given a Source with generated.at 2026-12-01 cited by a concept generated 2026-11-01, when okf.py sync --plan runs, then the concept is listed with 'source <id> re-captured at 2026-12-01T00:00:00Z after this concept was generated at 2026-11-01T00:00:00Z'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "sync-plan-command.ac3",
+            "title": "Given okf.py sync run without --plan, when it exits, then the exit code is 2 and stderr is the exact E_SYNC_FAILED line from D18",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "sync-plan-command.ac4",
+            "title": "Given a bundle with no candidates, when okf.py sync --plan runs, then it prints 'ok - no sync candidates' and exits 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "verify-writer",
+        "title": "Add scripts/okf/verify.py: splice verified and status into frontmatter text without re-dumping",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": true,
+          "inspectionDepth": "deep",
+          "files_scope": [
+            "scripts/okf/verify.py",
+            "tests/test_verify.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_verify.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_verify.py passes",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-1",
+            "NFR-1"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-7",
+          "foundationFor": [
+            "verify-command"
+          ]
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-7 exactly (D3 actor regex, D4 steps 1-7, D2 status rule): verified_text(text, actor, at) returns (new text, resulting status); the verified block is always re-emitted as a two-space-indented block list via _scalar; a bare mapping becomes a list; status is replaced only when present and the actor is human: and the page is not deprecated; post-condition re-parse refuses with VerifyError. Never call serialize_concept."
+        },
+        "items": [
+          {
+            "id": "verify-writer.ac1",
+            "title": "Given tests/fixtures/v02_full/llm/lifecycle.md (bare-mapping verified), when verified_text runs with human:alice at 2027-04-01T00:00:00Z, then yaml.safe_load of the new frontmatter gives verified as a list of two mappings and a second run on that output gives a list of three",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "verify-writer.ac2",
+            "title": "Given the same file, when verified_text runs, then every frontmatter line outside the verified and status blocks (including 'tags: [llm-wiki]' and 'at: 2026-09-29T14:05:00Z') and the whole body are byte-identical",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "verify-writer.ac3",
+            "title": "Given tests/fixtures/v02_full/llm/schema-layer.md (status draft, one process:okf-ci entry), when verified_text runs with human:alice, then status parses as 'stable' and the text contains the D4 step 3 block form; with process:x the status stays 'draft'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "verify-writer.ac4",
+            "title": "Given a deprecated concept or a concept without a status key, when verified_text runs with a human: actor, then the deprecated status is kept and an absent status stays absent",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "verify-command",
+        "title": "Add okf.py verify <concept...> --by <actor>: all-or-nothing write, one log line, no commit",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/commands/verify.py",
+            "scripts/okf/findings.py",
+            "references/conformance.md",
+            "docs/CLI.md",
+            "tests/test_cli_docs.py",
+            "tests/test_docs_contract.py",
+            "tests/test_verify_command.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_verify_command.py tests/test_cli_docs.py tests/test_docs_contract.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_verify_command.py, tests/test_cli_docs.py and tests/test_docs_contract.py pass",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-1"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-8"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-8 (D2): required --by, ID normalisation (.md and leading / stripped), resolve and check every concept before any write, refuse Sources, reserved names and IDs outside the bundle ('..' parts, absolute paths), write all, append one '**Verify**' log line, print the ok and next lines, --json shape, E_VERIFY_FAILED with the exact messages, E_NOW_INVALID from OKF_NOW; register the code; regenerate docs/CLI.md; add 'verify' to the test_cli_docs list; add both verify modules to CODE_SOURCES."
+        },
+        "items": [
+          {
+            "id": "verify-command.ac1",
+            "title": "Given a bundle with concepts a and b, when okf.py verify a b --by human:x runs with OKF_NOW=2027-04-01T00:00:00Z, then both files gain a verified entry {by: human:x, at: 2027-04-01T00:00:00Z} and log.md gains exactly one line starting '* **Verify**:'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "verify-command.ac2",
+            "title": "Given one unknown ID among valid ones, when okf.py verify runs, then it exits 2 with 'ERROR E_VERIFY_FAILED <id>: <id> is not a concept in this bundle' and every file in the bundle is byte-identical",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "verify-command.ac3",
+            "title": "Given a Source ID or the ID ../x, when okf.py verify runs, then it exits 2 with the E_VERIFY_FAILED Source message or '../x is outside the bundle' and writes nothing",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "verify-command.ac4",
+            "title": "Given a git-initialised bundle, when okf.py verify succeeds, then git rev-list --count HEAD is unchanged and git status lists the modified concepts and log.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "commit-protection",
+        "title": "Add scripts/okf/commit.py write_mode reading and GitHub branch protection detection",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/commit.py",
+            "tests/test_commit_protection.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_commit_protection.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_commit_protection.py passes",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-4",
+            "FR-5",
+            "NFR-3"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-9"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-9 (D7, D8 advice): WRITE_MODES, Protection dataclass, write_mode(config), github_repo(url) for https, scp-like and ssh forms, branch_protection(bundle, probes) following D7 steps 1-8 exactly (protected true only from branches/<b> .protected or rules naming pull_request, required_status_checks or update), protection_advice(mode, protection). Tests use a FakeProbes keyed by argv; real gh is never run."
+        },
+        "items": [
+          {
+            "id": "commit-protection.ac1",
+            "title": "Given fake probes with origin git@github.com:o/r.git, default branch main and 'gh api repos/o/r/branches/main --jq .protected' answering true, when branch_protection runs, then it returns Protection(default_branch='main', protected=True, ...)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "commit-protection.ac2",
+            "title": "Given gh absent from PATH, when branch_protection runs, then it returns protected None with detail 'gh is not on PATH'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "commit-protection.ac3",
+            "title": "Given branches answering false and rules answering 'non_fast_forward', when branch_protection runs, then protected is False; with rules 'pull_request' it is True",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "commit-protection.ac4",
+            "title": "Given write_mode: merge in .okf/config.yml, when write_mode(config) runs, then it returns the error 'write_mode must be one of direct, branch, pr'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "commit-command",
+        "title": "Add okf.py commit <op> <summary>: one commit with an Okf-Op trailer by write_mode (direct, branch, pr)",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": true,
+          "inspectionDepth": "deep",
+          "files_scope": [
+            "scripts/okf/commit.py",
+            "scripts/okf/commands/commit.py",
+            "scripts/okf/findings.py",
+            "references/conformance.md",
+            "docs/CLI.md",
+            "tests/test_cli_docs.py",
+            "tests/test_docs_contract.py",
+            "tests/test_commit.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_commit.py tests/test_cli_docs.py tests/test_docs_contract.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_commit.py, tests/test_cli_docs.py and tests/test_docs_contract.py pass",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-3",
+            "FR-4",
+            "NFR-3"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-10",
+          "foundationFor": [
+            "playbooks",
+            "skill-readme-docs"
+          ]
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-10 exactly (D5): commit_op with preconditions (git work tree, branch HEAD, validate_bundle clean, and in branch/pr modes a HEAD commit: an unborn repo refuses with the no-commits E_COMMIT_FAILED message while direct makes the root commit), bundle-scoped pathspec '.', nothing-to-commit path, direct (protection fail-fast, never pushes), branch (okf/<op>-<UTC date>, -2..-99 suffixes, switch back on every path), pr (gh present and authenticated and origin before any write; push; gh pr create --base <original> --head <name> --title --body; switch back). Uses okf.init.Runner/SubprocessRunner for writes and Probes for protection. commands/commit.py maps errors to E_COMMIT_FAILED, E_CONFIG_INVALID and E_NOW_INVALID. Register E_COMMIT_FAILED; regenerate docs/CLI.md; add 'commit' to the test_cli_docs list."
+        },
+        "items": [
+          {
+            "id": "commit-command.ac1",
+            "title": "Given a bundle git repo with one changed concept and write_mode direct, when okf.py commit ingest 'x' runs, then git rev-list --count HEAD grows by exactly 1, git log -1 --format='%(trailers:key=Okf-Op,valueonly)' prints 'ingest', the subject is 'okf ingest: x' and the origin is not pushed",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "commit-command.ac2",
+            "title": "Given write_mode pr, a local bare origin and a fake gh, when commit_op runs with now 2027-04-01, then branch okf/ingest-2027-04-01 exists on origin, the recorded gh calls include 'gh pr create --base main --head okf/ingest-2027-04-01', and HEAD is back on main with no new commit on main",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "commit-command.ac3",
+            "title": "Given write_mode direct on default branch main that the fake gh reports protected, when commit_op runs, then it raises CommitError with the D5 'set write_mode: branch or pr' message and no commit is made",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "commit-command.ac4",
+            "title": "Given a bundle at repo/kb inside a code repo with an unrelated change outside kb, when commit_op runs, then git show --name-only HEAD lists only paths under kb and the outside change stays uncommitted",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "commit-command.ac5",
+            "title": "Given a clean bundle, when okf.py commit ingest 'x' runs, then it prints 'ok - nothing to commit', exits 0 and creates no commit or branch; a write_mode branch run twice on one day creates okf/ingest-<date> and okf/ingest-<date>-2; on a repo with no commits, branch mode exits 2 with 'the bundle repository has no commits yet' and creates no branch",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "review-command",
+        "title": "Add okf.py review listing drafts, contested, stale, failed sources and changed evidence",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/review.py",
+            "scripts/okf/commands/review.py",
+            "scripts/okf/trust.py",
+            "docs/CLI.md",
+            "tests/test_cli_docs.py",
+            "tests/test_docs_contract.py",
+            "tests/test_review.py",
+            "tests/snapshots/review_v02_full.txt",
+            "tests/snapshots/review_v02_full.json"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_review.py tests/test_trust.py tests/test_cli_docs.py tests/test_docs_contract.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_review.py, tests/test_trust.py, tests/test_cli_docs.py and tests/test_docs_contract.py pass",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-2"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-11"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-11 (D19, D20): refactor trust_findings onto exported stale_concepts, draft_concepts and contested_concepts without changing its messages; review.py collect_review, render_text (exact D19 format incl. the failed-source, changed-evidence and no-generated line shapes, '(0)' headings, '  not checked: <detail>', 'ok - nothing to review'), render_json with the D19 per-entry keys and changed_evidence.checked false only when citations exist and the repo is unreachable; commands/review.py with --json and exit codes 0/1/2; write tests/snapshots/review_v02_full.txt by hand from D19 before coding; regenerate docs/CLI.md; add 'review' to the test_cli_docs list. v02_full is not modified."
+        },
+        "items": [
+          {
+            "id": "review-command.ac1",
+            "title": "Given a tmp copy of tests/fixtures/v02_full and OKF_NOW=2027-04-01T00:00:00Z, when okf.py review runs, then stdout equals tests/snapshots/review_v02_full.txt byte for byte (drafts llm/schema-layer 181 days, contested llm/old-pattern, stale llm/lifecycle) and it exits 1",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "review-command.ac2",
+            "title": "Given the same input, when okf.py review --json runs, then the parsed output equals tests/snapshots/review_v02_full.json",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "review-command.ac3",
+            "title": "Given a bundle with a Source whose captured.outcome is unreadable with reason 'HTTP 404 Not Found', when okf.py review runs, then the '## Failed sources (1)' group lists it with that outcome and reason",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "review-command.ac4",
+            "title": "Given a bundle of two plain linked concepts, when okf.py review runs, then it prints 'ok - nothing to review' and exits 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "doctor-trust",
+        "title": "Report write_mode, branch protection, advice and code_repo reachability in okf.py doctor",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/doctor.py",
+            "tests/test_doctor.py",
+            "tests/snapshots/doctor_v01_minimal.json",
+            "tests/snapshots/doctor_v02_full.json",
+            "tests/snapshots/doctor_broken.json",
+            "tests/snapshots/doctor_karpathy_demo.json"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_doctor.py tests/test_doctor_snapshot.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_doctor.py and tests/test_doctor_snapshot.py pass",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-5"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-12"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-12 (D8): _trust(resolution, probes, environ) using okf.commit.write_mode, branch_protection, protection_advice and okf.code_evidence.resolve_code_repo (imports inside the function to avoid the okf.commit -> okf.doctor cycle); add 'trust' to build_report and the D8 lines to render_text; regenerate the four doctor snapshots with OKF_UPDATE_SNAPSHOTS=1 and read each by hand; add the four fake-probe tests."
+        },
+        "items": [
+          {
+            "id": "doctor-trust.ac1",
+            "title": "Given fake probes for a GitHub origin whose main branch is protected and write_mode direct, when build_report runs, then report['trust']['advice'] equals 'write_mode is direct but main is protected; set write_mode: branch or pr in .okf/config.yml' and render_text prints an 'advice:' line",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "doctor-trust.ac2",
+            "title": "Given the doctor snapshot test with an empty PATH, when it runs on all four fixtures, then each snapshot has trust.protected null, trust.protection_detail 'git is not on PATH' and trust.code_repo.detail 'no code_repo in .okf/config.yml'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "doctor-trust.ac3",
+            "title": "Given code_repo: ../code pointing at a real git work tree, when build_report runs with system git available, then trust.code_repo.reachable is true and trust.code_repo.path is that directory",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "playbooks",
+        "title": "Add references/ops/{author,study,sync,retro}.md and end ingest.md with okf.py commit",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "docs",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "references/ops/author.md",
+            "references/ops/study.md",
+            "references/ops/sync.md",
+            "references/ops/retro.md",
+            "references/ops/ingest.md",
+            "tests/test_ops_playbooks.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_ops_playbooks.py tests/test_ops_ingest.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_ops_playbooks.py and tests/test_ops_ingest.py pass",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-10",
+            "FR-11"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-13"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-13 (D6, D21, D22): four new playbooks in the ingest.md shape with the four exact Rules lines and the five-command Finish block (reindex, log <op>, validate, lint, commit <op>); verb-specific steps as listed (study and sync pin repo:<path>@<sha> to the HEAD sha; sync starts from okf.py sync --plan --json); ingest.md rule replaced, commit line added, verify rule added; tests/test_ops_playbooks.py with the glob-based verify checks and the M15 mutation self-check. tests/test_ops_ingest.py must pass unchanged."
+        },
+        "items": [
+          {
+            "id": "playbooks.ac1",
+            "title": "Given every file matched by references/ops/*.md, when tests/test_ops_playbooks.py runs, then none contains '--by human:', no fenced block contains 'okf.py verify', and each contains 'Never run okf.py verify; only a person promotes a page, and only when they ask.'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "playbooks.ac2",
+            "title": "Given each of author, study, sync, retro and ingest, when the finish fenced block is parsed, then it lists reindex, log <op>, validate, lint and commit <op> in that order",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "playbooks.ac3",
+            "title": "Given the verify-rule check function and a string with a fenced 'okf.py verify --by human:x' block, when the self-check runs, then the function reports a failure",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "playbooks.ac4",
+            "title": "Given references/ops/sync.md and references/ops/study.md, when read, then sync.md contains 'okf.py sync --plan --json' and study.md contains 'repo:<path>@<sha>'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "trust-doc",
+        "title": "Write references/trust.md and update the bundle config template for write modes, trust and code_repo",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "references/trust.md",
+            "templates/repo/.okf/config.yml",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py tests/test_templates.py tests/test_template_layout.py tests/test_init.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py, tests/test_templates.py, tests/test_template_layout.py and tests/test_init.py pass",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-12"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-14"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-14: references/trust.md with the thirteen listed sections, each stating the behaviour of the cited decisions (actors, drafts, tiers, verify with before/after YAML, review, write modes table, branch protection, contested resolution by written note never by recency, staleness, draft age and coverage, code evidence incl. CI without a checkout, OKF_NOW, the five lint codes); templates/repo/.okf/config.yml write_mode comment and commented code_repo/trust/coverage examples; CHECKS rows for trust.md and the config template."
+        },
+        "items": [
+          {
+            "id": "trust-doc.ac1",
+            "title": "Given references/trust.md, when tests/test_docs_contract.py runs, then rows matching '^## Write modes and okf\\.py commit$', '^## Code evidence$', 'OKF_NOW' and 'Okf-Op:' pass",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "trust-doc.ac2",
+            "title": "Given templates/repo/.okf/config.yml, when parsed with yaml.safe_load, then write_mode is 'direct' and the raw text contains 'okf.py commit' and a commented 'code_repo:' line",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "trust-doc.ac3",
+            "title": "Given references/trust.md's Contested claims section, when read, then it states that a contradiction is resolved by a written note in the body and never by recency",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "skill-readme-docs",
+        "title": "Remove the PR-per-write wording from SKILL.md, README, workflow, overdeck and USAGE; add Trust Rules, review and verify",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T22:04:44Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "docs",
+          "issueLabel": "okf-6",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "SKILL.md",
+            "README.md",
+            "references/workflow.md",
+            "references/overdeck.md",
+            "docs/USAGE.md",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py tests/test_cli_docs.py",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest sh -c 'bash scripts/selftest.sh && python -m pytest -q tests'",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py passes",
+            "the full suite (selftest.sh plus pytest on Python 3.12) exits 0",
+            "compileall on Python 3.10 prints nothing and exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-12"
+          ],
+          "prdSection": "PRD .pan/drafts/OKF-6.md WI-15"
+        },
+        "narrative": {
+          "Action": "Implement .pan/drafts/OKF-6.md WI-15 steps 1-7: SKILL.md second paragraph, two table rows, '## Trust Rules', author/sync/study/retro sections rewritten to point at references/ops/<verb>.md while keeping every still-true pinned phrase listed in step 1, '## /okf review' and '## /okf verify' sections, lint section names the new codes and OKF_NOW; README rows, '### Review' under The Loop, quickstart step 5; workflow.md line 1, Branches And Gates, Sync Pass; overdeck.md '## Write Boundary'; USAGE.md lines; test_docs_contract COMMANDS, removed and added rows, and the no-PR-gate-wording test. Do not edit the codebase map (it is outside the workspace). Then run the full gates."
+        },
+        "items": [
+          {
+            "id": "skill-readme-docs.ac1",
+            "title": "Given SKILL.md, when tests/test_docs_contract.py runs, then '^## Trust Rules$', '^## `/okf review`' and '^## `/okf verify`' match and test_readme_command_table_matches_skill passes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-readme-docs.ac2",
+            "title": "Given SKILL.md, README.md, docs/USAGE.md and every references/*.md, when the no-PR-gate-wording test runs, then none contains 'PR-gated', 'never write directly to the default branch' or 'Open the knowledge PR'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-readme-docs.ac3",
+            "title": "Given references/workflow.md, when read, then its first line names write_mode direct, branch and pr and its Sync Pass starts with okf.py sync --plan and ends with okf.py commit sync",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-readme-docs.ac4",
+            "title": "Given the finished branch, when the full suite and scripts/selftest.sh run on Python 3.12 and compileall runs on 3.10, then all exit 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "trust-core",
+        "to": "lint-trust-checks",
+        "type": "blocks"
+      },
+      {
+        "from": "trust-core",
+        "to": "verify-writer",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-trust-checks",
+        "to": "lint-coverage-quiet",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-coverage-quiet",
+        "to": "lint-evidence-changed",
+        "type": "blocks"
+      },
+      {
+        "from": "code-evidence-core",
+        "to": "lint-evidence-changed",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-evidence-changed",
+        "to": "sync-plan-command",
+        "type": "blocks"
+      },
+      {
+        "from": "sync-plan-command",
+        "to": "verify-command",
+        "type": "blocks"
+      },
+      {
+        "from": "verify-writer",
+        "to": "verify-command",
+        "type": "blocks"
+      },
+      {
+        "from": "verify-command",
+        "to": "commit-command",
+        "type": "blocks"
+      },
+      {
+        "from": "commit-protection",
+        "to": "commit-command",
+        "type": "blocks"
+      },
+      {
+        "from": "commit-command",
+        "to": "review-command",
+        "type": "blocks"
+      },
+      {
+        "from": "code-evidence-core",
+        "to": "doctor-trust",
+        "type": "blocks"
+      },
+      {
+        "from": "commit-protection",
+        "to": "doctor-trust",
+        "type": "blocks"
+      },
+      {
+        "from": "review-command",
+        "to": "playbooks",
+        "type": "blocks"
+      },
+      {
+        "from": "doctor-trust",
+        "to": "playbooks",
+        "type": "blocks"
+      },
+      {
+        "from": "review-command",
+        "to": "trust-doc",
+        "type": "blocks"
+      },
+      {
+        "from": "playbooks",
+        "to": "skill-readme-docs",
+        "type": "blocks"
+      },
+      {
+        "from": "trust-doc",
+        "to": "skill-readme-docs",
+        "type": "blocks"
+      }
+    ]
+  },
+  "status": "proposed"
+}

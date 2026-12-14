@@ -1,0 +1,1059 @@
+{
+  "xBRIEFInfo": {
+    "version": "0.8",
+    "created": "2026-12-14T15:40:00Z",
+    "author": "overdeck/0.0.0",
+    "description": "Plan for OKF-14: Stable section IDs and citeable section addresses for external references into a bundle",
+    "updated": "2026-12-14T15:26:30.995Z"
+  },
+  "plan": {
+    "id": "okf-14",
+    "title": "Stable section IDs and citeable section addresses for external references into a bundle",
+    "status": "proposed",
+    "uid": "20b8241f-12cb-4e14-b41e-87f128e3fb42",
+    "author": "agent:claude-opus-5-5",
+    "sequence": 2,
+    "created": "2026-12-14T15:40:00Z",
+    "updated": "2026-12-14T15:26:30.995Z",
+    "references": [
+      {
+        "uri": "https://github.com/eltmon/okf/issues/14",
+        "label": "OKF-14",
+        "type": "issue"
+      },
+      {
+        "uri": "https://github.com/eltmon/overdeck/issues/6566",
+        "label": "eltmon/overdeck#6566 (viewer counterpart)",
+        "type": "issue"
+      }
+    ],
+    "tags": [
+      "okf",
+      "sections",
+      "addresses",
+      "validate",
+      "publish",
+      "extract"
+    ],
+    "narratives": {
+      "Problem": "Documents outside a bundle cannot cite one section of a concept stably. The spec defines only concept IDs; publish.py derives anchors from heading text, so renaming a heading silently breaks external links (and the renderer can even emit duplicate ids); validate and lint cannot see external references at all.",
+      "Proposal": "Add an explicit heading ID syntax (`## Heading {#section-id}`, top-level ATX headings only, grammar ^(?!fn-|fnref-)[a-z][a-z0-9-]*$) and one address format (`concept-id#section-id`) that resolves only against explicit IDs. Put the scanner, address resolver and a strict references/inbound.yaml loader in okf_common.py (vendored into bundles), mirrored to templates/repo/.okf/scripts. validate.py gains four LINT codes (duplicate and invalid IDs, invalid inbound file, unresolved inbound address naming the document and address, with a pin hint). publish.py renders explicit IDs as anchors that survive text changes, strips the attribute block from all published text, and shows a fail-closed, redacted Referenced from list. /okf extract returns just the cited section for an address query. references/sections.md documents the convention as a local extension; spec.md's vendoring header points to it. Full detail: .pan/drafts/OKF-14.md.",
+      "NonGoals": "- Filing the upstream proposal to GoogleCloudPlatform/open-knowledge-format (operator action after this ships)\n- The Overdeck viewer change (eltmon/overdeck#6566)\n- Resolving addresses against derived (slug) anchors\n- Checking #fragments on links between concepts in the same bundle\n- Section IDs on blockquoted, list or setext headings, and Pandoc attribute blocks with classes or key-value pairs\n- Rewriting headings in existing bundles or a migration script\n- A new /okf command or a separate sections script\n- Changing build_index FTS, BM25 ranking or non-address extract output (OKF-3 owns retrieval)\n- Listing inbound documents in search-index.json\n- Editing the vendored OKF v0.1 text below the header of references/spec.md\n- Any new ERROR-tier validate code or change to existing finding messages"
+    },
+    "autoDecisions": [
+      {
+        "summary": "Only explicit {#id} section IDs are addressable; derived slug anchors stay a renderer detail and never resolve an address.",
+        "rationale": "The issue calls them section IDs and wants stability across heading renames; the Overdeck viewer (eltmon/overdeck#6566) lives in another codebase and can match a written ID exactly, whereas matching a slug algorithm across two codebases invites drift."
+      },
+      {
+        "summary": "All four new validate codes are LINT tier, so a stale inbound address fails bundle CI under --strict.",
+        "rationale": "OKF v0.1 section 9 allows exactly three conformance rules and forbids rejecting bundles for other reasons; the strict-CI failure on a stale address is the purpose of the inbound file."
+      },
+      {
+        "summary": "The inbound file lives at references/inbound.yaml, not a root okf-inbound.yaml.",
+        "rationale": "The issue's acceptance criteria name references/inbound.yaml explicitly."
+      },
+      {
+        "summary": "Section ID grammar is ^(?!fn-|fnref-)[a-z][a-z0-9-]*$; invalid or escaped attribute blocks stay literal text and invalid ones get L_SECTION_ID_INVALID.",
+        "rationale": "A leading letter keeps addresses distinct from embedding record IDs like tables/orders#0, the prefix rule avoids collisions with the renderer's footnote anchors, and lowercase-hyphen matches the repo's existing rule-id convention."
+      },
+      {
+        "summary": "Only top-level ATX headings (outside fences, not in blockquotes) carry section IDs; blockquoted headings keep today's derived anchors.",
+        "rationale": "The scanner must agree with the renderer, and a section range inside a blockquote has no clear meaning."
+      },
+      {
+        "summary": "Referenced from is fail-closed: documents are private unless visibility: public, titles and URLs are redacted and scanned by --check, only http/https URLs link, and an invalid inbound file stops publish with P_INBOUND_INVALID.",
+        "rationale": "Inbound documents are often internal (tickets, private decks); OKF-11 established private-by-default publishing with a --check gate and hard-stop profile errors."
+      },
+      {
+        "summary": "Section extraction goes through the existing /okf extract (search.py detects a parseable address with '#') instead of a new command; --budget does not apply to it.",
+        "rationale": "Keeps the command table unchanged and gives agents one extraction entry point; OKF-3 owns broader retrieval changes."
+      },
+      {
+        "summary": "The issue's 'lint can suggest IDs' is delivered as a deterministic hint inside L_INBOUND_UNRESOLVED plus a lint-prompt patrol line.",
+        "rationale": "No new script is needed; the hint fires exactly when an external citation would resolve if the heading were pinned."
+      },
+      {
+        "summary": "Upstream proposal (issue item 4) is not filed by the agent.",
+        "rationale": "It is conditional and an external publication; references/sections.md is written so the operator can propose it as is."
+      },
+      {
+        "summary": "The renderer's existing duplicate-id bug (## A, ## A, ## A 2 -> a, a-2, a-2) and table-swallows-heading case are fixed as part of the anchor change.",
+        "rationale": "Both make published anchors disagree with the section scanner; the fixes change no output for the existing fixture."
+      }
+    ],
+    "items": [
+      {
+        "id": "section-scanner",
+        "title": "Add heading parsing and top-level sections to okf_common",
+        "status": "pending",
+        "priority": "high",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-14",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf_common.py",
+            "templates/repo/.okf/scripts/okf_common.py",
+            "tests/test_sections.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_sections.py",
+            "uv run --no-project --python 3.10 --with pyyaml python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_sections.py: all tests pass, exit 0",
+            "compileall under Python 3.10 exits 0 with no output"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-1",
+            "FR-2",
+            "NFR-1",
+            "NFR-3"
+          ],
+          "foundationFor": [
+            "address-resolution",
+            "validate-section-ids",
+            "renderer-section-anchors",
+            "published-heading-text"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md section 4.1 and WI-1. Append FENCE_OPEN, HEADING, HEADING_CLOSE, SECTION_ATTRIBUTE, SECTION_ID, slugify, closes_fence, is_valid_section_id, parse_heading_text, Section, body_sections and section_text to scripts/okf_common.py exactly as written there (the regexes and slugify/closes_fence are copied verbatim from scripts/publish_markdown.py lines 15, 17, 18, 38-39, 99-101; do not edit publish_markdown.py in this item). Copy scripts/okf_common.py byte-for-byte to templates/repo/.okf/scripts/okf_common.py. Create tests/test_sections.py with test_parse_heading_text, test_body_sections_skips_fences_and_quotes, test_section_ranges, test_section_text and test_vendored_scripts_match as specified in WI-1."
+        },
+        "items": [
+          {
+            "id": "section-scanner.ac1",
+            "title": "Given heading text `Two layers {#two-layers}`, when parse_heading_text runs, then it returns (\"Two layers\", \"two-layers\", None); `T {#Bad_ID}` returns (\"T {#Bad_ID}\", None, \"Bad_ID\"); `T {#fn-x}` reports invalid id fn-x; `T {#}` reports invalid id \"\" (empty string, not None); `T \\{#x\\}` returns no ID and no invalid id.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "section-scanner.ac2",
+            "title": "Given a body with headings inside a ``` fence, inside a ~~~~ fence closed by ~~~~~, in a `> ##` blockquote and indented 4 spaces, when body_sections runs, then none of them is returned, while a heading indented 3 spaces is returned.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "section-scanner.ac3",
+            "title": "Given `# A`, `## B {#b}`, `### C`, `## D` with text and trailing blank lines, when body_sections runs, then section b spans its heading through the line before `## D` (including `### C`) and no section's end_line points at a trailing blank line.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "section-scanner.ac4",
+            "title": "Given the repo after this item, when tests/test_sections.py::test_vendored_scripts_match runs, then it compares the bytes of scripts/{okf_common,validate,reindex,diff_lint}.py with templates/repo/.okf/scripts/<same name>, finds them equal, and pytest exits 0.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "address-resolution",
+        "title": "Add parse_address and resolve_address to okf_common",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-14",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf_common.py",
+            "templates/repo/.okf/scripts/okf_common.py",
+            "tests/test_sections.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_sections.py",
+            "uv run --no-project --python 3.10 --with pyyaml python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_sections.py: all tests pass, exit 0",
+            "compileall under Python 3.10 exits 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-8",
+            "NFR-3"
+          ],
+          "foundationFor": [
+            "validate-inbound",
+            "publish-inbound-model",
+            "extract-section-address"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md section 4.2 and WI-2. Append ADDRESS_SEGMENT, parse_address, AddressResolution and resolve_address to scripts/okf_common.py with the exact status values and reason strings of the 4.2 table, including the hint `; heading \"<text>\" could take {#<sid>}`. Only explicit section IDs resolve; never resolve against a slug. Copy the file byte-for-byte to templates/repo/.okf/scripts/okf_common.py. Add test_parse_address, test_resolve_address_statuses, test_resolve_address_hint and test_resolve_address_duplicate_takes_first to tests/test_sections.py."
+        },
+        "items": [
+          {
+            "id": "address-resolution.ac1",
+            "title": "Given the inputs listed in WI-2, when parse_address runs, then it returns (concept, section) for `a/b` and `a/b#two-layers` and returns None for `/a/b#x`, `a/b.md#x`, `a//b`, `a/../b`, `.hidden/x`, `a/b#`, `a/b#Two`, `a/b#0` and `a b#x`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "address-resolution.ac2",
+            "title": "Given a tmp bundle, when resolve_address runs for each row of the PRD 4.2 table, then it returns that row's status and exact reason, and addresses ending in index or log return concept-missing.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "address-resolution.ac3",
+            "title": "Given concept x with heading `## Two layers` and no section ID, when resolve_address(bundle, \"x#two-layers\") runs, then the reason is `concept x has no section ID two-layers; heading \"Two layers\" could take {#two-layers}`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "address-resolution.ac4",
+            "title": "Given two headings with {#dup}, when resolve_address resolves `x#dup`, then status is ok and section.line is the first heading's line.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "validate-section-ids",
+        "title": "Report duplicate and invalid section IDs in validate.py",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-14",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/validate.py",
+            "templates/repo/.okf/scripts/validate.py",
+            "tests/test_validate_sections.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_validate_sections.py tests/test_sections.py",
+            "uv run --no-project --python 3.10 --with pyyaml python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_validate_sections.py and tests/test_sections.py pass, exit 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-6",
+            "FR-7",
+            "NFR-3",
+            "NFR-4"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md section 4.6 and WI-3. In validate_concept (scripts/validate.py line 60), after the link loop, use body_sections(concept.body) to append LINT L_SECTION_ID_DUPLICATE (`section ID <id> is used by <n> headings`, once per duplicated ID in first-occurrence order) and LINT L_SECTION_ID_INVALID (exact message from 4.6). No line numbers in messages. Copy scripts/validate.py byte-for-byte to templates/repo/.okf/scripts/validate.py. Create tests/test_validate_sections.py with the four WI-3 tests, running validate.py through subprocess with sys.executable."
+        },
+        "items": [
+          {
+            "id": "validate-section-ids.ac1",
+            "title": "Given a concept x.md with two `{#two-layers}` headings, when validate.py runs, then stdout contains `LINT L_SECTION_ID_DUPLICATE x.md: section ID two-layers is used by 2 headings` and it exits 1; with --strict it exits 2.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-section-ids.ac2",
+            "title": "Given `## Bad {#Bad_ID}` and `## Empty {#}`, when validate.py runs, then stdout contains an L_SECTION_ID_INVALID line for each, with the exact 4.6 message (content Bad_ID and content \"\" respectively).",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-section-ids.ac3",
+            "title": "Given duplicate {#x} headings only inside a code fence, when validate.py runs, then it exits 0 and prints `ok - bundle is conformant`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-section-ids.ac4",
+            "title": "Given any finding this item adds, when its message is checked against the regex `:\\d+`, then it does not match.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "inbound-loader",
+        "title": "Add the strict references/inbound.yaml loader to okf_common",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-14",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf_common.py",
+            "templates/repo/.okf/scripts/okf_common.py",
+            "tests/test_sections.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_sections.py",
+            "uv run --no-project --python 3.10 --with pyyaml python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_sections.py: all tests pass, exit 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-10",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md section 4.5 and WI-4. Append INBOUND_FILE, INBOUND_VERSION, InboundDocument and load_inbound to scripts/okf_common.py. An absent file returns ((), []); any error returns ((), errors) with every error string of 4.5 collected in document order (top-level first, unknown keys sorted). Defaults: url \"\", visibility \"private\". Copy the file to templates/repo/.okf/scripts/okf_common.py. Add test_load_inbound_absent, test_load_inbound_valid and test_load_inbound_errors to tests/test_sections.py."
+        },
+        "items": [
+          {
+            "id": "inbound-loader.ac1",
+            "title": "Given a bundle without references/inbound.yaml, when load_inbound runs, then it returns ((), []).",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "inbound-loader.ac2",
+            "title": "Given a valid file whose document omits url and visibility, when load_inbound runs, then the InboundDocument has url \"\" and visibility \"private\" and errors is empty.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "inbound-loader.ac3",
+            "title": "Given one file per error case of PRD 4.5, when load_inbound runs, then it returns documents () and an errors list containing that exact string (for example `documents[0].cites must be a non-empty list of strings`).",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "validate-inbound",
+        "title": "Warn on invalid or unresolvable inbound references in validate.py",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-14",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/validate.py",
+            "templates/repo/.okf/scripts/validate.py",
+            "tests/test_validate_sections.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_validate_sections.py tests/test_sections.py",
+            "uv run --no-project --python 3.10 --with pyyaml python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_validate_sections.py and tests/test_sections.py pass, exit 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-11",
+            "FR-12",
+            "NFR-3",
+            "NFR-4"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md section 4.6 and WI-5. Add validate_inbound(bundle_root) to scripts/validate.py: report each load_inbound error as LINT L_INBOUND_INVALID at path references/inbound.yaml; otherwise call resolve_address for every cite of every document in file order and report each non-ok result as LINT L_INBOUND_UNRESOLVED with message `\"<title>\" cites <address>, which does not resolve: <reason>`. Call it from validate_bundle after the walk. Copy validate.py to templates/repo/.okf/scripts/validate.py. Add the six WI-5 tests to tests/test_validate_sections.py."
+        },
+        "items": [
+          {
+            "id": "validate-inbound.ac1",
+            "title": "Given inbound.yaml where \"Q3 platform roadmap deck\" cites capture/kafka-capture-log#two-layers and the heading now reads `## Layers {#layers}`, when validate.py runs, then stdout contains `LINT L_INBOUND_UNRESOLVED references/inbound.yaml: \"Q3 platform roadmap deck\" cites capture/kafka-capture-log#two-layers, which does not resolve: concept capture/kafka-capture-log has no section ID two-layers` and it exits 1.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-inbound.ac2",
+            "title": "Given the heading `## Two layers {#two-layers}` is renamed to `## Layers {#two-layers}`, when validate.py runs, then it exits 0.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-inbound.ac3",
+            "title": "Given `okf_inbound_version: 1`, when validate.py runs, then stdout contains `LINT L_INBOUND_INVALID references/inbound.yaml: okf_inbound_version must be the string \"0.1\"`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "validate-inbound.ac4",
+            "title": "Given no references/inbound.yaml, when validate.py runs on an otherwise clean bundle, then it exits 0 with no inbound findings.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "renderer-section-anchors",
+        "title": "Render explicit section IDs as heading anchors in publish_markdown",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-14",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/publish_markdown.py",
+            "tests/test_publish_markdown.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_publish_markdown.py tests/test_publish_render.py tests/test_publish_cli.py",
+            "uv run --no-project --python 3.10 --with pyyaml python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_publish_markdown.py, test_publish_render.py and test_publish_cli.py pass, exit 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-3",
+            "FR-4",
+            "NFR-2"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md section 4.3 and WI-6. In scripts/publish_markdown.py delete the local FENCE_OPEN, HEADING, HEADING_CLOSE, slugify and _closes_fence and import FENCE_OPEN, HEADING, HEADING_CLOSE, body_sections, closes_fence, parse_heading_text, slugify from okf_common (replace every _closes_fence( call). Replace _Context.heading_id with _Context.heading(raw, top_level) plus reserved_ids/used_ids exactly as in 4.3; give _render_blocks a top_level parameter (False for the blockquote recursion); render headings with the returned display text and id; stop _render_table at a HEADING line. Do not edit existing tests; append the six WI-6 tests to tests/test_publish_markdown.py."
+        },
+        "items": [
+          {
+            "id": "renderer-section-anchors.ac1",
+            "title": "Given `## Two layers {#two-layers}`, when render_markdown runs, then it emits `<h2 id=\"two-layers\">Two layers</h2>`; given `## Layers, renamed {#two-layers}`, it emits `<h2 id=\"two-layers\">Layers, renamed</h2>`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "renderer-section-anchors.ac2",
+            "title": "Given `## Intro` before `## Overview {#intro}`, when render_markdown runs, then the first heading gets id intro-2 and the second gets id intro; given `## A`, `## A`, `## A 2`, the ids are a, a-2 and a-2-2.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "renderer-section-anchors.ac3",
+            "title": "Given `## T {#Bad_ID}` and `> ## Q {#q}`, when render_markdown runs, then the text `{#Bad_ID}` and `Q {#q}` stay literal and the quoted heading has id q-q.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "renderer-section-anchors.ac4",
+            "title": "Given a table followed directly by `## A | B {#a}`, when render_markdown runs, then `<h2 id=\"a\">A | B</h2>` follows `</table>`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "renderer-section-anchors.ac5",
+            "title": "Given the pre-existing tests in tests/test_publish_markdown.py, tests/test_publish_render.py and tests/test_publish_cli.py left unedited, when pytest runs them, then it exits 0 with zero failures (test_blocks still sees ids part and part-2).",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "published-heading-text",
+        "title": "Keep the attribute block out of search text and page titles",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-14",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/publish_search.py",
+            "scripts/publish_render.py",
+            "tests/test_publish_sections.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_publish_sections.py tests/test_publish_search.py tests/test_publish_render.py"
+          ],
+          "expected_outputs": [
+            "tests/test_publish_sections.py, test_publish_search.py and test_publish_render.py pass, exit 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-3",
+            "FR-5"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md section 4.4 and WI-7. In scripts/publish_search.py search_text, before fence-line removal, replace each body_sections heading line with '#'*level + ' ' + section.text. In scripts/publish_render.py first_heading, return parse_heading_text(line[2:])[0]. Create tests/test_publish_sections.py with test_search_text_strips_attribute, test_first_heading_strips_attribute and test_published_anchor_survives_rename (fixture copy under tmp_path; run publish.py via subprocess)."
+        },
+        "items": [
+          {
+            "id": "published-heading-text.ac1",
+            "title": "Given `## Two layers {#two-layers}\\n\\nBody.`, when search_text runs, then the result contains `Two layers` and does not contain `{#`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "published-heading-text.ac2",
+            "title": "Given `# Ops wiki {#top}`, when first_heading runs, then it returns `Ops wiki`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "published-heading-text.ac3",
+            "title": "Given a fixture copy whose rules/no-spoilers.md gains `## Two layers {#two-layers}`, when publish.py --out runs, then rules/no-spoilers.html contains `<h2 id=\"two-layers\">Two layers</h2>`; after the heading text changes to `Layers` and publish runs again, it contains `<h2 id=\"two-layers\">Layers</h2>`, and search-index.json contains no `{#`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "publish-inbound-model",
+        "title": "Load inbound documents into the publish model with P_INBOUND_INVALID",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-14",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/publish_model.py",
+            "tests/test_publish_inbound_model.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_publish_inbound_model.py tests/test_publish_model.py"
+          ],
+          "expected_outputs": [
+            "tests/test_publish_inbound_model.py and tests/test_publish_model.py pass, exit 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-13",
+            "FR-14"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md section 4.8 (publish_model.py part) and WI-8. Add InboundRef, PublishModel.inbound (default (), after index_offsets) and PublishModel.referenced_from(concept_id): public documents only, public concepts only, a cite counts when parse_address gives this concept and either no section or a section ID present in body_sections(concept.body); one InboundRef per document with sorted unique sections; list sorted by (title, url). In build_model call load_inbound and turn each error into Finding(\"P_INBOUND_INVALID\", \"references/inbound.yaml\", error) with inbound (). Create tests/test_publish_inbound_model.py with the four WI-8 tests."
+        },
+        "items": [
+          {
+            "id": "publish-inbound-model.ac1",
+            "title": "Given a public and a private (default) document both citing public concept rules/no-spoilers, when referenced_from runs, then it returns only the public document.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-inbound-model.ac2",
+            "title": "Given cites of a private concept and of a section ID that the concept lacks, when referenced_from runs for those concepts, then it returns an empty list.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-inbound-model.ac3",
+            "title": "Given one public document citing rules/no-spoilers#b and rules/no-spoilers#a, when referenced_from runs, then it returns one InboundRef with sections (\"a\", \"b\").",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-inbound-model.ac4",
+            "title": "Given `okf_inbound_version: 2`, when build_model runs, then findings contain P_INBOUND_INVALID at references/inbound.yaml and model.inbound is ().",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "publish-referenced-from",
+        "title": "Render, redact and check the Referenced from list on published pages",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-14",
+          "requiresInspection": true,
+          "inspectionDepth": "deep",
+          "files_scope": [
+            "scripts/publish.py",
+            "scripts/publish_render.py",
+            "scripts/publish_assets/style.css",
+            "tests/test_publish_sections.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_publish_sections.py tests/test_publish_cli.py tests/test_publish_render.py"
+          ],
+          "expected_outputs": [
+            "tests/test_publish_sections.py, test_publish_cli.py and test_publish_render.py pass, exit 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-13",
+            "FR-14",
+            "NFR-6"
+          ],
+          "foundationFor": [
+            "publish-and-conformance-docs"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md section 4.8 (publish.py, publish_render.py and style.css parts) and WI-9. In publish.py redacted_copies, redact each inbound title and url and count fired rules; in check_findings, scan title and url (fields inbound.title and inbound.url, location references/inbound.yaml) of every public document that appears in referenced_from of at least one public concept. In publish_render.concept_body, after the backlinks block, render the Referenced from section exactly as the 4.8 snippet (only http/https URLs that pass safe_href become links; section IDs link to #id). Add .referenced-from to the .sources, .backlinks selectors in scripts/publish_assets/style.css lines 117-118. Append the six WI-9 tests to tests/test_publish_sections.py; every test document cites rules/no-spoilers (public) unless the test appends the cited section heading to the fixture copy itself, because --check scans only documents that appear on a page. Findings must never print matched text."
+        },
+        "items": [
+          {
+            "id": "publish-referenced-from.ac1",
+            "title": "Given a public document with url https://example.com/deck citing rules/no-spoilers#two-layers (heading added to the fixture copy), when publish.py --out runs, then rules/no-spoilers.html contains `<section class=\"referenced-from\"><h2>Referenced from</h2>`, `<a href=\"https://example.com/deck\">` and `<a href=\"#two-layers\">two-layers</a>`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-referenced-from.ac2",
+            "title": "Given a document without visibility that cites rules/no-spoilers, when publish.py --out runs, then its title appears in no file under the output directory.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-referenced-from.ac3",
+            "title": "Given public documents with urls `javascript:alert(1)` and `/relative` that cite rules/no-spoilers, when publish.py --out runs, then their titles render as text with no <a> element for them.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-referenced-from.ac4",
+            "title": "Given a public document titled `Notes from /home/alice` that cites rules/no-spoilers, when publish.py --check runs, then it exits 2 with `P_REDACTION references/inbound.yaml: rule home-path-unix matches published text (field inbound.title)` and stdout does not contain `alice`; publish.py --out writes `Notes from ~`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-referenced-from.ac5",
+            "title": "Given `okf_inbound_version: 2`, when publish.py runs with --check or --out, then each exits 2 with P_INBOUND_INVALID and --out leaves the output directory absent or untouched; two clean --out runs produce byte-identical files.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "extract-section-address",
+        "title": "Return just the cited section from /okf extract for an address query",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "backend",
+          "issueLabel": "okf-14",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/search.py",
+            "tests/test_search_address.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_search_address.py",
+            "uv run --no-project --python 3.10 --with pyyaml python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_search_address.py: 4 passed, exit 0"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-9"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md section 4.7 and WI-10. In scripts/search.py search(), before backend dispatch, route a query that contains '#' and passes parse_address to address_payload (tier address with one result carrying section text, or tier address-unresolved with error). prompt_output prints the section text after the existing lines for tier address, and `tier: address-unresolved` plus `error: <reason>` for unresolved; other tiers unchanged. main returns 2 for address-unresolved. Create tests/test_search_address.py with the four WI-10 tests (call search.main with capsys; tmp_path bundle)."
+        },
+        "items": [
+          {
+            "id": "extract-section-address.ac1",
+            "title": "Given concept capture/kafka-capture-log with sections {#two-layers} and a following sibling section, when search.main([\"capture/kafka-capture-log#two-layers\", \"--bundle\", B]) runs, then it returns 0 and prints `tier: address`, `## capture/kafka-capture-log#two-layers`, `citation: capture/kafka-capture-log.md` and the section's text but not the sibling section's text.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "extract-section-address.ac2",
+            "title": "Given the same query with --format json, when main runs, then the JSON has tier address and one result with section two-layers and source address.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "extract-section-address.ac3",
+            "title": "Given the address capture/kafka-capture-log#missing, when main runs, then it returns 2 and prints `tier: address-unresolved` and `error: concept capture/kafka-capture-log has no section ID missing`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "extract-section-address.ac4",
+            "title": "Given the query `C# generics`, when search runs with --backend builtin, then the tier is not address and not address-unresolved.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sections-reference-doc",
+        "title": "Write references/sections.md and mark the convention as an extension in spec.md",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-14",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "references/sections.md",
+            "references/spec.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest bash scripts/selftest.sh",
+            "grep -n 'concept-id#section-id' references/sections.md"
+          ],
+          "expected_outputs": [
+            "selftest prints only ok lines and exits 0",
+            "grep prints at least one line from references/sections.md"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-15"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md WI-11. Create references/sections.md with the nine headings listed there, taking every rule, grammar, reason string, error string and code from PRD sections 1 and 4.1-4.8 verbatim. Include the sentence telling older bundles to refresh .okf/scripts (WI-11 step 1). In references/spec.md add the single Local extension paragraph to the vendoring header, after the Attribution line and before the first `---`; change nothing below that `---`."
+        },
+        "items": [
+          {
+            "id": "sections-reference-doc.ac1",
+            "title": "Given the repo, when `grep -c '^## ' references/sections.md` runs, then it reports at least 8, and the file contains `^(?!fn-|fnref-)[a-z][a-z0-9-]*$`, `concept-id#section-id`, `references/inbound.yaml`, `okf_inbound_version`, `L_SECTION_ID_DUPLICATE`, `L_INBOUND_UNRESOLVED` and `P_INBOUND_INVALID`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "sections-reference-doc.ac2",
+            "title": "Given the repo, when `git diff main -- references/spec.md` runs, then every added line sits above the first `---` line and includes a link to sections.md, and no line below it changes.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "sections-reference-doc.ac3",
+            "title": "Given the repo, when `uv run --no-project --python 3.12 --with pyyaml --with pytest bash scripts/selftest.sh` runs, then it exits 0, including the spec SHA and Apache-2.0 checks.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "skill-docs-sections",
+        "title": "Describe section IDs and addresses in SKILL.md, the lint prompt and USAGE.md",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-14",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "SKILL.md",
+            "references/lint-prompt.md",
+            "docs/USAGE.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest bash scripts/selftest.sh",
+            "grep -n 'concept-id#section-id' SKILL.md docs/USAGE.md"
+          ],
+          "expected_outputs": [
+            "selftest exits 0",
+            "grep prints matches in SKILL.md and docs/USAGE.md"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-15"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md WI-12 exactly: add the four SKILL.md bullets (author, extract, validate, publish), the Guardrails bullet `Preserve existing section IDs ({#section-id} on headings) when editing concepts in any command; never rename or drop one.` and the Reading Rules item 4 wording; add the Unpinned citations patrol line and the `unpinned` category to references/lint-prompt.md; add the address example and bullet to the docs/USAGE.md extract section. Do not change either command table."
+        },
+        "items": [
+          {
+            "id": "skill-docs-sections.ac1",
+            "title": "Given the repo, when `grep -n 'concept-id#section-id' SKILL.md docs/USAGE.md` runs, then it prints matches in both files, and SKILL.md contains `{#section-id}` in the /okf author section and `Preserve existing section IDs` in Guardrails.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-docs-sections.ac2",
+            "title": "Given the repo, when `grep -n 'Unpinned citations' references/lint-prompt.md` runs, then it prints one line, and the Output categories include `unpinned`.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-docs-sections.ac3",
+            "title": "Given the repo, when `uv run --no-project --python 3.12 --with pyyaml --with pytest bash scripts/selftest.sh` runs, then the README command drift check and every SKILL.md grep print ok and it exits 0.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "publish-and-conformance-docs",
+        "title": "Describe anchors, Referenced from and the new codes in publish.md and conformance.md",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T15:40:00Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-14",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "references/publish.md",
+            "references/conformance.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "grep -n 'P_INBOUND_INVALID' references/publish.md",
+            "grep -n 'L_INBOUND_UNRESOLVED' references/conformance.md"
+          ],
+          "expected_outputs": [
+            "each grep prints at least one line"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-15"
+          ]
+        },
+        "narrative": {
+          "Action": "Follow .pan/drafts/OKF-14.md WI-13 exactly: add the four LINT codes of PRD 4.6 to references/conformance.md under LINT Codes; in references/publish.md add the Links paragraph on section IDs, the Referenced from item and paragraph under Concept pages, the P_INBOUND_INVALID row in the findings table, and the never-published line for non-public inbound documents. The text must match the shipped behaviour of publish-referenced-from."
+        },
+        "items": [
+          {
+            "id": "publish-and-conformance-docs.ac1",
+            "title": "Given the repo, when `grep -n 'L_SECTION_ID_DUPLICATE\\|L_SECTION_ID_INVALID\\|L_INBOUND_INVALID\\|L_INBOUND_UNRESOLVED' references/conformance.md` runs, then it prints four lines.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-and-conformance-docs.ac2",
+            "title": "Given the repo, when `grep -n 'P_INBOUND_INVALID\\|Referenced from\\|section ID' references/publish.md` runs, then it prints a findings-table row for P_INBOUND_INVALID, a Concept pages line for Referenced from, and a Links line saying a heading with a section ID keeps that anchor when its text changes.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "publish-and-conformance-docs.ac3",
+            "title": "Given the repo, when `grep -n 'concept-id#section-id\\|sections.md' references/publish.md` runs, then it prints at least one line.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "section-scanner",
+        "to": "address-resolution",
+        "type": "blocks"
+      },
+      {
+        "from": "address-resolution",
+        "to": "inbound-loader",
+        "type": "blocks"
+      },
+      {
+        "from": "section-scanner",
+        "to": "validate-section-ids",
+        "type": "blocks"
+      },
+      {
+        "from": "validate-section-ids",
+        "to": "validate-inbound",
+        "type": "blocks"
+      },
+      {
+        "from": "inbound-loader",
+        "to": "validate-inbound",
+        "type": "blocks"
+      },
+      {
+        "from": "address-resolution",
+        "to": "validate-inbound",
+        "type": "blocks"
+      },
+      {
+        "from": "section-scanner",
+        "to": "renderer-section-anchors",
+        "type": "blocks"
+      },
+      {
+        "from": "section-scanner",
+        "to": "published-heading-text",
+        "type": "blocks"
+      },
+      {
+        "from": "renderer-section-anchors",
+        "to": "published-heading-text",
+        "type": "blocks"
+      },
+      {
+        "from": "inbound-loader",
+        "to": "publish-inbound-model",
+        "type": "blocks"
+      },
+      {
+        "from": "address-resolution",
+        "to": "publish-inbound-model",
+        "type": "blocks"
+      },
+      {
+        "from": "published-heading-text",
+        "to": "publish-referenced-from",
+        "type": "blocks"
+      },
+      {
+        "from": "publish-inbound-model",
+        "to": "publish-referenced-from",
+        "type": "blocks"
+      },
+      {
+        "from": "address-resolution",
+        "to": "extract-section-address",
+        "type": "blocks"
+      },
+      {
+        "from": "publish-referenced-from",
+        "to": "publish-and-conformance-docs",
+        "type": "blocks"
+      }
+    ],
+    "metadata": {
+      "sizeJustification": "One feature in a small flat Python repo, 24 files. The subsystem count is inflated because the lint counts the first two path segments, so each scripts/<module>.py, tests/<file>.py and references/<doc>.md counts as its own subsystem; the real surface is scripts/, tests/, references/, templates/repo/.okf/scripts (byte copies) and two top-level docs. Splitting inbound checks into a sibling issue would leave this issue's acceptance (which requires inbound warnings) unmet, and every slice already has its own tests and commit.",
+      "canonicalFilename": "2026-12-14-OKF-14-stable-section-ids-and-citeable-section-addresses-for-external-references-into-a-bundle.xbrief.json",
+      "promotionIntent": "automatic"
+    }
+  },
+  "status": "proposed"
+}

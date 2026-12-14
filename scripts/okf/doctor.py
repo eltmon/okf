@@ -2,16 +2,21 @@
 
 Probes are injected so tests never touch the network or real binaries.
 SystemProbes never raises: subprocesses time out after 5 s and HTTP after 2 s.
+Embedding providers: ollama is contacted only on a localhost endpoint; remote
+providers (openai, voyage, custom) are never contacted, only their API-key
+variable is checked.
 """
 
 from __future__ import annotations
 
 import http.client
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
-from typing import Any, Protocol
+from typing import Any, Mapping, Protocol
+from urllib.parse import urlparse
 import urllib.request
 
 import yaml
@@ -25,6 +30,10 @@ from okf.walk import walk_bundle
 SUBPROCESS_TIMEOUT = 5
 HTTP_TIMEOUT = 2
 MANIFEST = "okf-embeddings.yaml"
+DEFAULT_OLLAMA_ENDPOINT = "http://localhost:11434"
+LOCALHOST_NAMES = {"localhost", "127.0.0.1", "::1"}
+REMOTE_PROVIDERS = ("openai", "voyage", "custom")
+REMOTE_KEY_ENV = {"openai": "OPENAI_API_KEY", "voyage": "VOYAGE_API_KEY"}
 
 
 class Probes(Protocol):
@@ -150,7 +159,62 @@ def _gh(probes: Probes) -> dict[str, Any]:
     return {"available": available, "authenticated": authenticated}
 
 
-def _embeddings(resolution: Resolution, probes: Probes) -> dict[str, Any]:
+def _manifest_profile(bundle: Path) -> tuple[str, dict[str, Any]] | str:
+    """Return (profile name, profile) from okf-embeddings.yaml, or a reason it is unusable."""
+    try:
+        manifest = yaml.safe_load((bundle / MANIFEST).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as error:
+        return f"cannot read {MANIFEST}: {error}"
+    except yaml.YAMLError as error:
+        problem = getattr(error, "problem", None) or "invalid YAML"
+        return f"{MANIFEST} does not parse: {problem}"
+    if not isinstance(manifest, dict):
+        return f"{MANIFEST} must be a mapping"
+    name = manifest.get("default_profile")
+    profiles = manifest.get("profiles")
+    if not isinstance(name, str) or not name:
+        return "no default_profile"
+    if not isinstance(profiles, dict) or not isinstance(profiles.get(name), dict):
+        return f"profile not found: {name}"
+    return name, profiles[name]
+
+
+def _is_localhost(endpoint: str) -> bool:
+    try:
+        return urlparse(endpoint).hostname in LOCALHOST_NAMES
+    except ValueError:
+        return False
+
+
+def _model_listed(tags: Any, model: str | None) -> bool:
+    models = tags.get("models") if isinstance(tags, dict) else None
+    names = {entry.get("name") for entry in models or [] if isinstance(entry, dict)}
+    if model is None:
+        return False
+    return model in names or (":" not in model and f"{model}:latest" in names)
+
+
+def _probe_ollama(profile: dict[str, Any], model: str | None, probes: Probes) -> dict[str, Any]:
+    endpoint = str(profile.get("endpoint") or DEFAULT_OLLAMA_ENDPOINT)
+    if not _is_localhost(endpoint):
+        return {"reachable": False, "model_present": None, "detail": "ollama endpoint must be localhost"}
+    tags, error = probes.get_json(endpoint.rstrip("/") + "/api/tags")
+    if error is not None or tags is None:
+        return {"reachable": False, "model_present": None, "detail": f"ollama unreachable: {error or 'no response'}"}
+    present = _model_listed(tags, model)
+    detail = "ollama reachable; model present" if present else "ollama reachable; model not pulled"
+    return {"reachable": True, "model_present": present, "detail": detail}
+
+
+def _remote_detail(provider: str, profile: dict[str, Any], environ: Mapping[str, str]) -> str:
+    variable = profile.get("api_key_env") or REMOTE_KEY_ENV.get(provider)
+    if not variable:
+        return f"{provider}: not probed (remote provider); no api_key_env"
+    state = "set" if environ.get(str(variable)) else "missing"
+    return f"{provider}: not probed (remote provider); {variable} {state}"
+
+
+def _embeddings(resolution: Resolution, probes: Probes, environ: Mapping[str, str]) -> dict[str, Any]:
     report: dict[str, Any] = {
         "configured": False,
         "profile": None,
@@ -160,12 +224,40 @@ def _embeddings(resolution: Resolution, probes: Probes) -> dict[str, Any]:
         "model_present": None,
         "detail": f"no {MANIFEST}",
     }
-    if resolution.exists and (resolution.bundle / MANIFEST).is_file():
-        report.update({"configured": True, "detail": "manifest invalid: not yet probed"})
+    if not (resolution.exists and (resolution.bundle / MANIFEST).is_file()):
+        return report
+    report["configured"] = True
+    selected = _manifest_profile(resolution.bundle)
+    if isinstance(selected, str):
+        report["detail"] = f"manifest invalid: {selected}"
+        return report
+    name, profile = selected
+    provider = profile.get("provider")
+    model = profile.get("model")
+    report.update(
+        {
+            "profile": name,
+            "provider": None if provider is None else str(provider),
+            "model": None if model is None else str(model),
+        }
+    )
+    if provider == "fake":
+        report.update({"reachable": True, "model_present": True, "detail": "fake provider (no network)"})
+    elif provider == "ollama":
+        report.update(_probe_ollama(profile, report["model"], probes))
+    elif provider in REMOTE_PROVIDERS:
+        report["detail"] = _remote_detail(str(provider), profile, environ)
+    else:
+        report["detail"] = f"unsupported provider: {provider}"
     return report
 
 
-def build_report(resolution: Resolution, probes: Probes) -> dict[str, Any]:
+def build_report(
+    resolution: Resolution,
+    probes: Probes,
+    environ: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    env = os.environ if environ is None else environ
     return {
         "okf_doctor": 1,
         "skill": {"version": okf.__version__, "path": str(skill_dir())},
@@ -176,7 +268,7 @@ def build_report(resolution: Resolution, probes: Probes) -> dict[str, Any]:
             "pan": {"available": probes.which("pan") is not None},
             "ok": {"available": probes.which("ok") is not None},
             "mnemos": {"available": probes.which("mnemos") is not None},
-            "embeddings": _embeddings(resolution, probes),
+            "embeddings": _embeddings(resolution, probes, env),
         },
     }
 

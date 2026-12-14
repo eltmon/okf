@@ -1,14 +1,17 @@
+import http.server
 import json
 import os
+import socket
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 import okf
-from okf.doctor import build_report, render_text, skill_dir
+from okf.doctor import SystemProbes, build_report, render_text, skill_dir
 from okf.resolve import resolve_bundle
 
 GUIDE = "---\ntype: Guide\ntitle: {title}\ndescription: {title} desc.\n---\n\n{title} body.\n"
@@ -213,3 +216,164 @@ def test_subprocess_text_output(tmp_path: Path, scripts_dir: Path, stub_env: dic
     )
     assert proc.returncode == 0, proc.stderr
     assert str(tmp_path.resolve()) in proc.stdout
+
+
+# --- embeddings (doctor-embeddings) -------------------------------------------
+
+
+
+MANIFEST_TEMPLATE = """okf_embeddings_version: "0.1"
+default_profile: main
+profiles:
+  main:
+{profile}
+chunking: {{strategy: concept, max_tokens: 512}}
+hash: sha256
+vectors_dir: embeddings
+"""
+
+
+def _manifest(bundle: Path, **profile: str) -> None:
+    lines = "\n".join(f"    {key}: {value}" for key, value in profile.items())
+    _write(bundle / "okf-embeddings.yaml", MANIFEST_TEMPLATE.format(profile=lines))
+
+
+def _embeddings(bundle: Path, probes, environ: dict[str, str] | None = None) -> dict[str, Any]:
+    resolution = resolve_bundle(str(bundle), cwd=bundle, environ={})
+    return build_report(resolution, probes, environ or {})["capabilities"]["embeddings"]
+
+
+class NoNetworkProbes(FakeProbes):
+    def get_json(self, url: str):
+        raise AssertionError(f"get_json must not be called, got {url}")
+
+
+def test_fake_provider(tmp_path: Path):
+    _manifest(tmp_path, provider="fake", model="fake-embed", dim="4")
+    assert _embeddings(tmp_path, NoNetworkProbes()) == {
+        "configured": True,
+        "profile": "main",
+        "provider": "fake",
+        "model": "fake-embed",
+        "reachable": True,
+        "model_present": True,
+        "detail": "fake provider (no network)",
+    }
+
+
+def test_ollama_non_localhost_is_not_contacted(tmp_path: Path):
+    _manifest(tmp_path, provider="ollama", model="nomic-embed-text", dim="768", endpoint="http://example.com:11434")
+    result = _embeddings(tmp_path, NoNetworkProbes())
+    assert (result["reachable"], result["model_present"], result["detail"]) == (
+        False,
+        None,
+        "ollama endpoint must be localhost",
+    )
+
+
+class _TagsHandler(http.server.BaseHTTPRequestHandler):
+    models: list[str] = []
+
+    def do_GET(self):  # noqa: N802 - http.server API
+        if self.path != "/api/tags":
+            self.send_error(404)
+            return
+        body = json.dumps({"models": [{"name": name} for name in self.models]}).encode("utf-8")
+        self.send_response(200)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        return None
+
+
+@pytest.fixture
+def tags_server():
+    servers = []
+
+    def start(models: list[str]) -> str:
+        handler = type("Handler", (_TagsHandler,), {"models": models})
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        servers.append((server, thread))
+        return f"http://127.0.0.1:{server.server_address[1]}"
+
+    yield start
+    for server, thread in servers:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def test_ollama_reachable_with_and_without_model(tmp_path: Path, tags_server):
+    endpoint = tags_server(["nomic-embed-text:latest", "llama3:8b"])
+    _manifest(tmp_path, provider="ollama", model="nomic-embed-text", dim="768", endpoint=endpoint)
+    result = _embeddings(tmp_path, SystemProbes())
+    assert (result["reachable"], result["model_present"], result["detail"]) == (
+        True,
+        True,
+        "ollama reachable; model present",
+    )
+
+    endpoint = tags_server(["llama3:8b"])
+    _manifest(tmp_path, provider="ollama", model="nomic-embed-text", dim="768", endpoint=endpoint)
+    result = _embeddings(tmp_path, SystemProbes())
+    assert (result["reachable"], result["model_present"], result["detail"]) == (
+        True,
+        False,
+        "ollama reachable; model not pulled",
+    )
+
+
+def test_ollama_closed_port_is_unreachable(tmp_path: Path):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    _manifest(tmp_path, provider="ollama", model="nomic-embed-text", dim="768", endpoint=f"http://127.0.0.1:{port}")
+    result = _embeddings(tmp_path, SystemProbes())
+    assert result["reachable"] is False
+    assert result["model_present"] is None
+    assert result["detail"].startswith("ollama unreachable:")
+
+
+@pytest.mark.parametrize(
+    ("environ", "suffix"),
+    [({"OPENAI_API_KEY": "sk-test"}, "OPENAI_API_KEY set"), ({}, "OPENAI_API_KEY missing")],
+)
+def test_openai_is_not_probed(tmp_path: Path, environ: dict[str, str], suffix: str):
+    _manifest(tmp_path, provider="openai", model="text-embedding-3-small", dim="1536")
+    result = _embeddings(tmp_path, NoNetworkProbes(), environ)
+    assert result["reachable"] is None
+    assert result["model_present"] is None
+    assert result["detail"] == f"openai: not probed (remote provider); {suffix}"
+
+
+def test_openai_default_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    _manifest(tmp_path, provider="openai", model="m", dim="8")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    report = build_report(resolve_bundle(str(tmp_path), cwd=tmp_path, environ={}), NoNetworkProbes())
+    assert report["capabilities"]["embeddings"]["detail"].endswith("OPENAI_API_KEY set")
+
+
+def test_voyage_custom_and_unsupported(tmp_path: Path):
+    _manifest(tmp_path, provider="voyage", model="v", dim="8", api_key_env="MY_KEY")
+    assert _embeddings(tmp_path, NoNetworkProbes(), {"MY_KEY": "x"})["detail"] == (
+        "voyage: not probed (remote provider); MY_KEY set"
+    )
+    _manifest(tmp_path, provider="custom", model="c", dim="8", endpoint="https://e")
+    assert _embeddings(tmp_path, NoNetworkProbes())["detail"] == "custom: not probed (remote provider); no api_key_env"
+    _manifest(tmp_path, provider="weird", model="w", dim="8")
+    assert _embeddings(tmp_path, NoNetworkProbes())["detail"] == "unsupported provider: weird"
+
+
+def test_invalid_manifest(tmp_path: Path):
+    _write(tmp_path / "okf-embeddings.yaml", "profiles: [unclosed\n")
+    result = _embeddings(tmp_path, NoNetworkProbes())
+    assert result["configured"] is True
+    assert result["detail"].startswith("manifest invalid: ")
+    assert (result["profile"], result["provider"], result["reachable"]) == (None, None, None)
+    _write(tmp_path / "okf-embeddings.yaml", "default_profile: missing\nprofiles: {}\n")
+    assert _embeddings(tmp_path, NoNetworkProbes())["detail"] == "manifest invalid: profile not found: missing"

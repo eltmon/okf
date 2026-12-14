@@ -43,3 +43,42 @@ class StubServer:
         self.httpd.shutdown()
         self.httpd.server_close()
         self.thread.join()
+
+
+class GetStubServer:
+    """Answers GET requests from `routes` (path -> (status, content_type, body)); unknown paths get 404.
+
+    `routes` stays mutable, so a test can change or remove a route between requests.
+    """
+
+    def __init__(self, routes: dict[str, tuple[int, str, bytes]]):
+        self.routes = dict(routes)
+        self.requests: list[dict] = []
+        owner = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802 - http.server API
+                owner.requests.append({"path": self.path, "headers": dict(self.headers)})
+                status, content_type, body = owner.routes.get(self.path, (404, "text/plain", b"not found"))
+                self.send_response(status)
+                if content_type:
+                    self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):  # noqa: A002 - silence stderr
+                pass
+
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+
+    def __enter__(self) -> "GetStubServer":
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.thread.join()

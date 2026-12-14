@@ -1,0 +1,211 @@
+"""okf.py validate: OKF v0.2 conformance only (PRD OKF-2 WI-2..WI-4)."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from okf import validate as okf_validate
+from okf.validate import CODES, validate_bundle
+
+
+class Unreadable:
+    """File content that the test writes and then makes unreadable (chmod 000)."""
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+
+GOOD = "---\ntype: Note\ndescription: A note.\n---\n# Good\n"
+
+# code -> (positive files: the code is reported, negative files: the code is absent and the bundle conforms)
+CASES: dict[str, tuple[dict[str, object], dict[str, object]]] = {
+    "E_FRONTMATTER_PARSE": (
+        {"a.md": "# No frontmatter\n"},
+        {"a.md": GOOD},
+    ),
+    "E_ENCODING": (
+        {"a.md": b"---\ntype: Note\n---\n\xff\xfe broken\n"},
+        {"a.md": "---\ntype: Note\n---\nCafé is UTF-8.\n"},
+    ),
+    "E_READ": (
+        {"a.md": Unreadable(GOOD)},
+        {"a.md": GOOD},
+    ),
+    "E_TYPE_MISSING": (
+        {"a.md": "---\ndescription: No type.\n---\n# A\n"},
+        {"a.md": "---\ntype: Note\n---\n# A\n"},
+    ),
+    "E_TYPE_EMPTY": (
+        {"a.md": '---\ntype: "  "\n---\n# A\n'},
+        {"a.md": "---\ntype: 3\n---\n# A\n"},
+    ),
+}
+
+
+def _write(bundle: Path, files: dict[str, object]) -> None:
+    for relative, content in files.items():
+        path = bundle / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(content, bytes):
+            path.write_bytes(content)
+        elif isinstance(content, Unreadable):
+            path.write_text(content.text, encoding="utf-8")
+            path.chmod(0)
+        else:
+            path.write_text(str(content), encoding="utf-8")
+
+
+def _needs_unreadable(files: dict[str, object]) -> bool:
+    return any(isinstance(content, Unreadable) for content in files.values())
+
+
+def _skip_if_root(files: dict[str, object]) -> None:
+    if _needs_unreadable(files) and hasattr(os, "geteuid") and os.geteuid() == 0:
+        pytest.skip("root can read a chmod 000 file")
+
+
+def _restore_modes(bundle: Path) -> None:
+    for path in bundle.rglob("*"):
+        if path.is_file():
+            path.chmod(0o644)
+
+
+def _okf_validate(scripts_dir: Path, bundle: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(scripts_dir / "okf.py"), "validate", "--bundle", str(bundle), *args],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+
+
+def test_cases_cover_registry():
+    assert set(CASES) == set(okf_validate.CODES)
+
+
+@pytest.mark.parametrize("code", sorted(CASES))
+def test_code_is_reported(code, tmp_path, scripts_dir):
+    positive, _negative = CASES[code]
+    _skip_if_root(positive)
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    _write(bundle, positive)
+    try:
+        result = _okf_validate(scripts_dir, bundle)
+    finally:
+        _restore_modes(bundle)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert any(line.startswith(f"ERROR {code} ") for line in result.stdout.splitlines()), result.stdout
+
+
+@pytest.mark.parametrize("code", sorted(CASES))
+def test_code_is_absent(code, tmp_path, scripts_dir):
+    _positive, negative = CASES[code]
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    _write(bundle, negative)
+    result = _okf_validate(scripts_dir, bundle)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout == "ok - bundle is conformant\n"
+
+
+def test_house_problems_are_not_conformance_problems(tmp_path, scripts_dir):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    _write(
+        bundle,
+        {"a.md": "---\ntype: Unknown\nunknown_key: 1\n---\n# A\n\nSee [missing](/missing.md).\n"},
+    )
+    result = _okf_validate(scripts_dir, bundle)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout == "ok - bundle is conformant\n"
+
+
+def test_type_empty_message(tmp_path, scripts_dir):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    _write(bundle, {"dir/a.md": '---\ntype: "  "\n---\n# A\n'})
+    result = _okf_validate(scripts_dir, bundle)
+    assert result.returncode == 2
+    assert result.stdout == "ERROR E_TYPE_EMPTY dir/a.md: type frontmatter field is empty\n"
+
+
+@pytest.mark.parametrize(
+    ("value", "empty"),
+    [
+        ("", True),
+        ('""', True),
+        ("[]", True),
+        ("{}", True),
+        ("3", False),
+        ("false", False),
+        ("0", False),
+        ("[Note]", False),
+    ],
+)
+def test_type_empty_rule(value, empty, tmp_path):
+    (tmp_path / "a.md").write_text(f"---\ntype: {value}\n---\n# A\n", encoding="utf-8")
+    codes = [finding.code for finding in validate_bundle(tmp_path)]
+    assert codes == (["E_TYPE_EMPTY"] if empty else [])
+
+
+def test_json_output(tmp_path, scripts_dir):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    _write(bundle, {"b.md": "---\ndescription: x\n---\n", "a.md": "# none\n"})
+    result = _okf_validate(scripts_dir, bundle, "--json")
+    assert result.returncode == 2
+    data = json.loads(result.stdout)
+    assert [item["path"] for item in data] == ["a.md", "b.md"]
+    for item in data:
+        assert set(item) == {"code", "message", "path", "tier"}
+        assert item["tier"] == "ERROR"
+
+
+def test_json_output_clean(tmp_path, scripts_dir):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    _write(bundle, {"a.md": GOOD})
+    result = _okf_validate(scripts_dir, bundle, "--json")
+    assert result.returncode == 0
+    assert json.loads(result.stdout) == []
+
+
+def test_missing_bundle(tmp_path, scripts_dir):
+    missing = tmp_path / "nope"
+    result = _okf_validate(scripts_dir, missing)
+    assert result.returncode == 2
+    assert result.stderr == f"ERROR E_BUNDLE_MISSING {missing}: bundle directory not found\n"
+    assert result.stdout == ""
+
+
+def test_config_errors_warn_and_continue(tmp_path, scripts_dir):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    _write(bundle, {"a.md": GOOD, ".okf/config.yml": "ignore: 3\n"})
+    result = _okf_validate(scripts_dir, bundle)
+    assert result.returncode == 0
+    assert result.stderr == "warning - .okf/config.yml ignore must be a list of strings\n"
+    assert result.stdout == "ok - bundle is conformant\n"
+
+
+def test_config_ignore_globs_apply(tmp_path, scripts_dir):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    _write(bundle, {"a.md": GOOD, "drafts/b.md": "# none\n", ".okf/config.yml": "ignore:\n  - drafts\n"})
+    result = _okf_validate(scripts_dir, bundle)
+    assert result.returncode == 0, result.stdout
+
+
+def test_findings_are_sorted(tmp_path):
+    _write(tmp_path, {"b.md": "# none\n", "a.md": "---\ndescription: x\n---\n"})
+    findings = validate_bundle(tmp_path)
+    assert [(f.path, f.code) for f in findings] == [("a.md", "E_TYPE_MISSING"), ("b.md", "E_FRONTMATTER_PARSE")]
+    assert set(CODES) >= {f.code for f in findings}

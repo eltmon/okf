@@ -267,3 +267,125 @@ def test_second_init_is_noop(tmp_path: Path, git_run, git_env):
     second = _init(code, git_env, today="2027-01-02")
     assert second.actions == ()
     assert _snapshot(code, first.bundle) == before
+
+
+REMOTE_URL = "https://github.com/example/code-knowledge.git"
+
+
+class FakeGhRunner:
+    """Answers every gh call itself and fails the test on an unexpected one; git goes to a real SubprocessRunner."""
+
+    def __init__(self, git_env: dict, *, gh_present: bool = True, auth_code: int = 0) -> None:
+        self.inner = SubprocessRunner(env=git_env)
+        self.gh_present = gh_present
+        self.auth_code = auth_code
+        self.gh_calls: list[list[str]] = []
+
+    def which(self, name: str):
+        if name == "gh":
+            return "/fake/bin/gh" if self.gh_present else None
+        return self.inner.which(name)
+
+    def run(self, argv: list[str], cwd: Path, timeout: float) -> tuple[int, str]:
+        if argv[0] != "gh":
+            return self.inner.run(argv, cwd, timeout)
+        assert self.gh_present, f"gh called although it is not on PATH: {argv}"
+        self.gh_calls.append(list(argv))
+        if argv[1:] == ["auth", "status"]:
+            return self.auth_code, "Logged in\n" if self.auth_code == 0 else "not logged in\n"
+        if argv[1:3] == ["repo", "create"]:
+            source = Path(argv[argv.index("--source") + 1])
+            code, output = self.inner.run(["git", "remote", "add", "origin", REMOTE_URL], source, 30)
+            assert code == 0, output
+            return 0, REMOTE_URL.removesuffix(".git") + "\n"
+        pytest.fail(f"unexpected gh call: {argv}")
+
+
+def test_remote_created_and_recorded(tmp_path: Path, git_run, git_env):
+    code = _code_repo(tmp_path, git_run)
+    runner = FakeGhRunner(git_env)
+    result = _init(code, git_env, remote=True, runner=runner)
+    target = (tmp_path / "code-knowledge").resolve()
+    creates = [call for call in runner.gh_calls if call[1:3] == ["repo", "create"]]
+    assert creates == [["gh", "repo", "create", "code-knowledge", "--private", "--source", str(target), "--remote", "origin"]]
+    assert (code / ".okf.yml").read_text(encoding="utf-8") == f"bundle: ../code-knowledge\nremote: {REMOTE_URL}\n"
+    assert f"created GitHub repo {REMOTE_URL}" in result.actions
+    again = FakeGhRunner(git_env)
+    assert _init(code, git_env, remote=True, runner=again).actions == ()
+    assert not any(call[1:3] == ["repo", "create"] for call in again.gh_calls)
+
+
+def test_remote_requires_auth(tmp_path: Path, git_run, git_env):
+    code = _code_repo(tmp_path, git_run)
+    with pytest.raises(InitError) as caught:
+        _init(code, git_env, remote=True, runner=FakeGhRunner(git_env, auth_code=1))
+    assert "--remote needs an authenticated gh" in caught.value.message
+    assert not (tmp_path / "code-knowledge").exists()
+
+
+def test_remote_missing_gh(tmp_path: Path, git_run, git_env):
+    code = _code_repo(tmp_path, git_run)
+    with pytest.raises(InitError) as caught:
+        _init(code, git_env, remote=True, runner=FakeGhRunner(git_env, gh_present=False))
+    assert "--remote needs an authenticated gh" in caught.value.message
+    assert not (tmp_path / "code-knowledge").exists()
+
+
+def test_remote_with_local_rejected(tmp_path: Path, git_run, git_env):
+    code = _code_repo(tmp_path, git_run)
+    runner = FakeGhRunner(git_env)
+    before = _paths(tmp_path)
+    with pytest.raises(InitError):
+        _init(code, git_env, local_arg="knowledge", remote=True, runner=runner)
+    assert _paths(tmp_path) == before
+    assert runner.gh_calls == []
+
+
+def test_existing_origin_reused(tmp_path: Path, git_run, git_env):
+    code = _code_repo(tmp_path, git_run)
+    target = tmp_path / "code-knowledge"
+    target.mkdir()
+    run = git_run(target)
+    run("init", "-q")
+    run("remote", "add", "origin", "git@example.com:team/knowledge.git")
+    runner = FakeGhRunner(git_env)
+    _init(code, git_env, remote=True, runner=runner)
+    assert not any(call[1:3] == ["repo", "create"] for call in runner.gh_calls)
+    assert (code / ".okf.yml").read_text(encoding="utf-8") == (
+        "bundle: ../code-knowledge\nremote: git@example.com:team/knowledge.git\n"
+    )
+
+
+def test_existing_origin_recorded_without_remote_flag(tmp_path: Path, git_run, git_env):
+    code = _code_repo(tmp_path, git_run)
+    (code / ".okf.yml").write_text("bundle: ../code-knowledge\n", encoding="utf-8")
+    target = tmp_path / "code-knowledge"
+    target.mkdir()
+    run = git_run(target)
+    run("init", "-q")
+    run("remote", "add", "origin", REMOTE_URL)
+    result = _init(code, git_env)
+    assert "updated .okf.yml" in result.actions
+    assert (code / ".okf.yml").read_text(encoding="utf-8") == f"bundle: ../code-knowledge\nremote: {REMOTE_URL}\n"
+
+
+def test_gh_repo_create_failure(tmp_path: Path, git_run, git_env):
+    code = _code_repo(tmp_path, git_run)
+
+    class FailingCreate(FakeGhRunner):
+        def run(self, argv, cwd, timeout):
+            if argv[:3] == ["gh", "repo", "create"]:
+                self.gh_calls.append(list(argv))
+                return 1, "GraphQL: Name already exists on this account\n"
+            return super().run(argv, cwd, timeout)
+
+    with pytest.raises(InitError) as caught:
+        _init(code, git_env, remote=True, runner=FailingCreate(git_env))
+    assert caught.value.message == "gh repo create failed: GraphQL: Name already exists on this account"
+    assert not (code / ".okf.yml").exists()
+
+
+def test_subprocess_runner_reports_missing_program(tmp_path: Path, git_env):
+    code, output = SubprocessRunner(env=git_env).run(["okf-no-such-program-xyz"], tmp_path, 5)
+    assert code == 127
+    assert output

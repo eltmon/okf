@@ -231,6 +231,36 @@ def ensure_discovery_line(code_repo: Path, value: str) -> str | None:
     return "created AGENTS.md"
 
 
+def _check_remote(repo: Path, local: bool, runner: Runner) -> None:
+    """D15 checks for --remote, before any write."""
+    if local:
+        raise InitError("--remote", "--remote cannot be used with --local; a local bundle shares the code repository")
+    if runner.which("gh") is None or runner.run(["gh", "auth", "status"], repo, GH_TIMEOUT)[0] != 0:
+        raise InitError("--remote", "--remote needs an authenticated gh (run gh auth login)")
+
+
+def _origin_url(target: Path, runner: Runner) -> str | None:
+    code, output = runner.run(["git", "remote", "get-url", "origin"], target, GIT_TIMEOUT)
+    url = output.strip()
+    return url if code == 0 and url else None
+
+
+def _ensure_remote(target: Path, remote: bool, runner: Runner, actions: list[str]) -> str | None:
+    """The peer bundle's origin URL: an existing origin, else a new private GitHub repo with --remote (D15)."""
+    url = _origin_url(target, runner)
+    if url is not None or not remote:
+        return url
+    argv = ["gh", "repo", "create", target.name, "--private", "--source", str(target), "--remote", "origin"]
+    code, output = runner.run(argv, target, GH_TIMEOUT)
+    if code != 0:
+        raise InitError(str(target), f"gh repo create failed: {_first_line(output)}")
+    url = _origin_url(target, runner)
+    if url is None:
+        raise InitError(str(target), "gh repo create did not add an origin remote")
+    actions.append(f"created GitHub repo {url}")
+    return url
+
+
 def _template_files(template_dir: Path, local: bool) -> list[str]:
     files: list[str] = []
     for root, dirs, names in os.walk(template_dir):
@@ -303,6 +333,8 @@ def init_bundle(
         raise InitError(str(target), "the bundle path exists and is not a directory")
     check_pointer(repo, target)
     local = mode == "local"
+    if remote:
+        _check_remote(repo, local, runner)
     owner = None if local else resolve_owner(repo, runner)
 
     actions: list[str] = []
@@ -328,9 +360,10 @@ def init_bundle(
         actions.append(f"ran git init in {target}")
         notes.append(f'next - git -C {target} add -A && git -C {target} commit -m "okf init"')
 
-    # Step 8: connect the code repository.
+    # Step 8: the peer bundle's remote, then connect the code repository.
+    remote_url = None if local else _ensure_remote(target, remote, runner, actions)
     try:
-        for action in (write_pointer(repo, value, None), ensure_discovery_line(repo, value)):
+        for action in (write_pointer(repo, value, remote_url), ensure_discovery_line(repo, value)):
             if action is not None:
                 actions.append(action)
     except OSError as error:

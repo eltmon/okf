@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-8",
   "created": "2026-12-14T23:22:26.634Z",
-  "updated": "2026-12-14T23:37:18.868Z",
+  "updated": "2026-12-14T23:37:27.240Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -104,6 +104,11 @@
     "open-e2e.ac5": {
       "status": "completed",
       "doneAt": "2026-12-14T23:37:18.868Z"
+    },
+    "usage-overdeck-open": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-8",
+      "claimedAt": "2026-12-14T23:37:27.240Z"
     }
   }
 }

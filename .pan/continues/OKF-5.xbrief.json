@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:11:54.139Z",
+  "updated": "2026-12-14T20:12:41.021Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -210,9 +210,26 @@
       "doneAt": "2026-12-14T20:11:53.301Z"
     },
     "wi11-docs-skill-readme": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-5",
-      "claimedAt": "2026-12-14T20:11:54.139Z"
+      "claimedAt": "2026-12-14T20:11:54.139Z",
+      "doneAt": "2026-12-14T20:12:41.021Z"
+    },
+    "wi11-docs-skill-readme.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:12:41.021Z"
+    },
+    "wi11-docs-skill-readme.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:12:41.021Z"
+    },
+    "wi11-docs-skill-readme.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:12:41.021Z"
+    },
+    "wi11-docs-skill-readme.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:12:41.021Z"
     }
   }
 }

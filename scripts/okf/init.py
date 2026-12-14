@@ -8,23 +8,29 @@ Subprocesses go through a Runner so tests never reach the real gh or the user's 
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
-from typing import Mapping, Protocol
+from typing import Any, Mapping, Protocol
+
+import yaml
 
 import okf
 from okf.doctor import skill_dir
 from okf.log import append_log_entry, format_op_entry, log_day
 from okf.reindex import reindex_directory
+from okf.resolve import POINTER
 from okf.upgrade import VERSION_PATH, parse_version, read_vendored_version, vendor_into
 
 GIT_TIMEOUT = 30.0
 GH_TIMEOUT = 120.0
 GITHUB_HANDLE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
 REPO_ROOT_ONLY = (".github", "CODEOWNERS")  # GitHub reads these only at the repository root (D13)
+DISCOVERY_MARKER = "<!-- okf:discovery -->"
+INSTRUCTION_FILES = ("AGENTS.md", "CLAUDE.md")  # searched and appended to in this order (D11)
 
 
 class InitError(Exception):
@@ -134,6 +140,97 @@ def resolve_owner(code_repo: Path, runner: Runner) -> str | None:
     return None
 
 
+def _read_pointer(pointer: Path) -> dict[str, Any]:
+    try:
+        data = yaml.safe_load(pointer.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+        raise InitError(str(pointer), f"does not parse: {' '.join(str(error).split())}") from error
+    if not isinstance(data, dict) or not isinstance(data.get("bundle"), str) or not data["bundle"]:
+        raise InitError(str(pointer), "must be a mapping with a non-empty string bundle")
+    return data
+
+
+def check_pointer(code_repo: Path, target: Path) -> dict[str, Any] | None:
+    """The existing .okf.yml when it points at target, None when there is none; InitError otherwise (D10)."""
+    pointer = code_repo / POINTER
+    if not pointer.is_file():
+        return None
+    data = _read_pointer(pointer)
+    if (code_repo / data["bundle"]).resolve() != target.resolve():
+        raise InitError(
+            str(pointer),
+            f"{POINTER} already points at {data['bundle']}; pass --dir <that path> or remove {POINTER}",
+        )
+    return data
+
+
+def _yaml_scalar(value: str) -> str:
+    """value as a YAML scalar: plain when it loads back unchanged, else double-quoted."""
+    try:
+        if yaml.safe_load(f"key: {value}") == {"key": value}:
+            return value
+    except yaml.YAMLError:
+        pass
+    return json.dumps(value)
+
+
+def write_pointer(code_repo: Path, value: str, remote: str | None) -> str | None:
+    """Write .okf.yml, or add a missing remote line to a matching one; return the action or None (D10)."""
+    pointer = code_repo / POINTER
+    if not pointer.exists():
+        text = f"bundle: {_yaml_scalar(value)}\n"
+        if remote:
+            text += f"remote: {_yaml_scalar(remote)}\n"
+        pointer.write_text(text, encoding="utf-8")
+        return f"created {POINTER}"
+    if not remote or "remote" in _read_pointer(pointer):
+        return None
+    text = pointer.read_text(encoding="utf-8")
+    if text and not text.endswith("\n"):
+        text += "\n"
+    pointer.write_text(f"{text}remote: {_yaml_scalar(remote)}\n", encoding="utf-8")
+    return f"updated {POINTER}"
+
+
+def discovery_line(value: str) -> str:
+    """The one line that tells agents where the bundle is (D11)."""
+    return (
+        f"- Project knowledge: the OKF bundle at `{value}` (see `{POINTER}`). "
+        f"Read its `index.md` first; use `/okf` to update it. {DISCOVERY_MARKER}"
+    )
+
+
+def ensure_discovery_line(code_repo: Path, value: str) -> str | None:
+    """Leave exactly one discovery line in AGENTS.md or CLAUDE.md; return the action or None (D11)."""
+    line = discovery_line(value)
+    for name in INSTRUCTION_FILES:
+        path = code_repo / name
+        if not path.is_file():
+            continue
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        for index, existing in enumerate(lines):
+            if DISCOVERY_MARKER not in existing:
+                continue
+            body = existing.rstrip("\r\n")
+            if body == line:
+                return None
+            lines[index] = line + existing[len(body) :]
+            path.write_text("".join(lines), encoding="utf-8")
+            return f"updated {name}"
+    for name in INSTRUCTION_FILES:
+        path = code_repo / name
+        if path.is_file():
+            text = path.read_text(encoding="utf-8")
+            if text and not text.endswith("\n"):
+                text += "\n"
+            if text and not text.endswith("\n\n"):
+                text += "\n"
+            path.write_text(f"{text}{line}\n", encoding="utf-8")
+            return f"updated {name}"
+    (code_repo / "AGENTS.md").write_text(f"# Agent instructions\n\n{line}\n", encoding="utf-8")
+    return "created AGENTS.md"
+
+
 def _template_files(template_dir: Path, local: bool) -> list[str]:
     files: list[str] = []
     for root, dirs, names in os.walk(template_dir):
@@ -204,6 +301,7 @@ def init_bundle(
     target, mode, value = plan_target(repo, cwd, dir_arg, local_arg)
     if target.exists() and not target.is_dir():
         raise InitError(str(target), "the bundle path exists and is not a directory")
+    check_pointer(repo, target)
     local = mode == "local"
     owner = None if local else resolve_owner(repo, runner)
 
@@ -229,6 +327,14 @@ def init_bundle(
             raise InitError(str(target), f"git init failed: {_first_line(output)}")
         actions.append(f"ran git init in {target}")
         notes.append(f'next - git -C {target} add -A && git -C {target} commit -m "okf init"')
+
+    # Step 8: connect the code repository.
+    try:
+        for action in (write_pointer(repo, value, None), ensure_discovery_line(repo, value)):
+            if action is not None:
+                actions.append(action)
+    except OSError as error:
+        raise InitError(str(error.filename or repo), error.strerror or str(error)) from error
 
     if local:
         notes.append(

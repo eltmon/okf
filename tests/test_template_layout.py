@@ -86,7 +86,8 @@ def test_template_codeowners_is_comment_only():
 
 def test_v01_era_fixture_shape():
     scripts = V01_FIXTURE / ".okf" / "scripts"
-    assert sorted(path.name for path in scripts.iterdir()) == [
+    # Only files: the compile gate (compileall scripts tests) may add a __pycache__ directory here.
+    assert sorted(path.name for path in scripts.iterdir() if path.is_file()) == [
         "diff_lint.py",
         "okf_common.py",
         "reindex.py",

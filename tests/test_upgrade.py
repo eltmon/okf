@@ -179,6 +179,7 @@ def _snapshot(root: Path) -> dict[str, bytes]:
 def _bundle_env() -> dict[str, str]:
     env = dict(os.environ)
     env.pop("PYTHONPATH", None)
+    env.pop("OKF_BUNDLE", None)  # resolution must fall to the bundle (cwd), never a developer's real bundle
     return env
 
 

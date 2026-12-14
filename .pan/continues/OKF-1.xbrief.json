@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-1",
   "created": "2026-12-14T15:39:21.584Z",
-  "updated": "2026-12-14T15:42:07.125Z",
+  "updated": "2026-12-14T15:42:22.255Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -98,6 +98,11 @@
     "selftest-wrapper.ac3": {
       "status": "completed",
       "doneAt": "2026-12-14T15:42:07.125Z"
+    },
+    "pkg-core-move": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-1",
+      "claimedAt": "2026-12-14T15:42:22.254Z"
     }
   }
 }

@@ -4,17 +4,17 @@
     "created": "2026-12-14T18:30:00Z",
     "author": "overdeck/0.0.0",
     "description": "Plan for OKF-3: Retrieval that works: fresh index, degrading providers, real content, evidence framing, eval",
-    "updated": "2026-12-14T18:06:47.516Z"
+    "updated": "2026-12-14T18:07:01.423Z"
   },
   "plan": {
     "id": "okf-3",
     "title": "Retrieval that works: fresh index, degrading providers, real content, evidence framing, eval",
-    "status": "proposed",
+    "status": "running",
     "uid": "7e45780e-42fb-444d-b265-64921af9bab2",
     "author": "agent:claude-opus-5-5",
-    "sequence": 2,
+    "sequence": 5,
     "created": "2026-12-14T18:30:00Z",
-    "updated": "2026-12-14T18:06:47.516Z",
+    "updated": "2026-12-14T18:07:01.423Z",
     "references": [
       {
         "uri": "https://github.com/eltmon/okf/issues/3",
@@ -1184,5 +1184,5 @@
       }
     ]
   },
-  "status": "proposed"
+  "status": "active"
 }

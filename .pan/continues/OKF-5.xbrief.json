@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:09:45.520Z",
+  "updated": "2026-12-14T20:10:41.098Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -156,9 +156,26 @@
       "doneAt": "2026-12-14T20:09:40.774Z"
     },
     "wi8-lint-unsourced": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-5",
-      "claimedAt": "2026-12-14T20:09:45.520Z"
+      "claimedAt": "2026-12-14T20:09:45.520Z",
+      "doneAt": "2026-12-14T20:10:41.097Z"
+    },
+    "wi8-lint-unsourced.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:10:41.097Z"
+    },
+    "wi8-lint-unsourced.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:10:41.097Z"
+    },
+    "wi8-lint-unsourced.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:10:41.097Z"
+    },
+    "wi8-lint-unsourced.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T20:10:41.097Z"
     }
   }
 }

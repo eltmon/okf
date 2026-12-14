@@ -53,5 +53,5 @@ def test_command_error_format():
 
 
 def test_command_codes_keys():
-    assert set(COMMAND_CODES) == {"E_BUNDLE_MISSING", "E_CONFIG_INVALID", "E_BASE_REF"}
+    assert set(COMMAND_CODES) == {"E_BUNDLE_MISSING", "E_CONFIG_INVALID", "E_BASE_REF", "E_EMBED_FAILED"}
     assert all(COMMAND_CODES.values())

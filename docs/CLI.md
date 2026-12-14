@@ -58,6 +58,15 @@ Embeddings are off until okf-embeddings.yaml exists at the bundle root. --init w
 | `--profile NAME` | no | - | embedding profile (default: the manifest's default_profile) |
 | `--init` | no | - | write the default okf-embeddings.yaml if it does not exist |
 
+## `eval`
+
+Run each eval question in .okf/config.yml through the same search okf.py extract uses (Sources excluded) and report recall@k: the share of its expected concept IDs found in the top k hits. Exits 0 when the mean recall is at or above eval.threshold (default 1.0) and 1 below it. A missing or invalid eval block prints ERROR E_CONFIG_INVALID .okf/config.yml: <problem> and exits 2.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `--json` | no | - | print the result as JSON |
+
 ## `extract`
 
 Refresh the search index, rank concepts for the query and print them as evidence: the tier line, the evidence header, then each hit's metadata and its full body or best matching sections. The whole output stays within --budget estimated tokens (characters / 4). A concept-id#section-id query prints that one section. No match prints tier none and the root index for navigation. Source concepts are left out unless --include-sources. Vectors are used only when okf-embeddings.yaml exists and are skipped with a stated reason when they cannot be used; mnemos only when .okf/config.yml sets search.backend: mnemos. Exits 2 for an address that does not resolve.

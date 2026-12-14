@@ -114,8 +114,8 @@ ul.tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4
 ul.tags li { font-size: 0.8rem; color: var(--muted); }
 ul.tags li::before { content: "#"; }
 
-.sources, .backlinks { margin-top: 2rem; border-top: 1px solid var(--line); }
-.sources h2, .backlinks h2 { font-size: 1rem; }
+.sources, .backlinks, .referenced-from { margin-top: 2rem; border-top: 1px solid var(--line); }
+.sources h2, .backlinks h2, .referenced-from h2 { font-size: 1rem; }
 
 .footnotes { margin-top: 2rem; border-top: 1px solid var(--line); font-size: 0.9rem; }
 .fnref a, .fnback { text-decoration: none; }

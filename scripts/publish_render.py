@@ -205,6 +205,16 @@ def concept_body(concept: PublishConcept, model: PublishModel) -> str:
             for source_id in backlinks
         ]
         parts.append('<section class="backlinks"><h2>Linked from</h2><ul>' + "".join(items) + "</ul></section>")
+    refs = model.referenced_from(concept.concept_id)
+    if refs:
+        items = []
+        for ref in refs:
+            is_web = ref.url.lower().startswith(("http://", "https://")) and safe_href(ref.url)
+            label = f'<a href="{escape(ref.url)}">{escape(ref.title)}</a>' if is_web else escape(ref.title)
+            if ref.sections:
+                label += " (" + ", ".join(f'<a href="#{escape(s)}">{escape(s)}</a>' for s in ref.sections) + ")"
+            items.append(f"<li>{label}</li>")
+        parts.append('<section class="referenced-from"><h2>Referenced from</h2><ul>' + "".join(items) + "</ul></section>")
     parts.append("</article>")
     return "\n".join(parts)
 

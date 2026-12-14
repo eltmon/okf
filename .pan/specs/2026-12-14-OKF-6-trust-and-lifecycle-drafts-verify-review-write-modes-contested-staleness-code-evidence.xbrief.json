@@ -4,17 +4,17 @@
     "created": "2026-12-14T22:04:44Z",
     "author": "overdeck/0.0.0",
     "description": "Plan for OKF-6: Trust and lifecycle: drafts, `verify`, `review`, write modes, contested, staleness, code evidence",
-    "updated": "2026-12-14T22:15:04.197Z"
+    "updated": "2026-12-14T22:15:32.315Z"
   },
   "plan": {
     "id": "okf-6",
     "title": "Trust and lifecycle: drafts, `verify`, `review`, write modes, contested, staleness, code evidence",
-    "status": "proposed",
+    "status": "running",
     "uid": "6ae71516-e817-4360-a007-474c49591a06",
     "author": "agent:claude-opus-5-5",
-    "sequence": 2,
+    "sequence": 5,
     "created": "2026-12-14T22:04:44Z",
-    "updated": "2026-12-14T22:15:04.197Z",
+    "updated": "2026-12-14T22:15:32.315Z",
     "references": [
       {
         "uri": "https://github.com/eltmon/okf/issues/6",
@@ -1324,5 +1324,5 @@
       }
     ]
   },
-  "status": "proposed"
+  "status": "active"
 }

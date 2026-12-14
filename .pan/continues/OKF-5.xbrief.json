@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-5",
   "created": "2026-12-14T19:58:59.893Z",
-  "updated": "2026-12-14T20:08:28.217Z",
+  "updated": "2026-12-14T20:08:32.652Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -136,6 +136,11 @@
     "wi6-lint-source-integrity.ac4": {
       "status": "completed",
       "doneAt": "2026-12-14T20:08:28.216Z"
+    },
+    "wi7-lint-quote-check": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-5",
+      "claimedAt": "2026-12-14T20:08:32.652Z"
     }
   }
 }

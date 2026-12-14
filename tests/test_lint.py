@@ -36,6 +36,17 @@ def _source(body: str, sha: str, outcome: str = "ok", reason: str | None = None)
     )
 
 
+GOOD_SOURCE = "Good answers can be filed back.\n"
+
+
+def _citing(footnote: str, resource: str = "/references/s.md", label: str = "s") -> str:
+    """Return a concept a.md that cites one source entry and ends with the footnote [^<label>]: <footnote>."""
+    return (
+        f"---\ntype: Note\ndescription: A.\nsources:\n  - id: s\n    resource: {resource}\n---\n"
+        f"# A\n\nA claim.[^{label}]\n\n[^{label}]: {footnote}\n"
+    )
+
+
 # code -> (positive files: the code is reported, negative files: the code is absent)
 CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "L_DESCRIPTION_MISSING": (
@@ -73,6 +84,10 @@ CASES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "L_INBOUND_UNRESOLVED": (
         {"a.md": A, "b.md": B, "references/inbound.yaml": INBOUND.format(cite="gone")},
         {"a.md": A, "b.md": B, "references/inbound.yaml": INBOUND.format(cite="a")},
+    ),
+    "L_QUOTE_NOT_IN_SOURCE": (
+        {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE)), "a.md": _citing('"Bad answers are deleted."')},
+        {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE)), "a.md": _citing('"Good answers can be  filed back."')},
     ),
     "L_SOURCE_MUTATED": (
         {"a.md": A, "b.md": B, "references/s.md": _source("Edited text.\n", _sha("Original text.\n"))},
@@ -502,3 +517,48 @@ def test_404_capture_is_listed_for_retry(tmp_path, scripts_dir):
         f"LINT L_SOURCE_OUTCOME references/gone.md: capture outcome is unreadable: HTTP 404 Not Found; "
         f"retry with okf.py source add {url}"
     ]
+
+
+def _quote_lines(tmp_path, scripts_dir, files):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    return _lines(_okf(scripts_dir, "lint", _bundle(tmp_path, files)), "L_QUOTE_NOT_IN_SOURCE")
+
+
+def test_fabricated_quote_is_reported_and_real_quote_passes(tmp_path, scripts_dir):
+    source = {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE))}
+    assert _quote_lines(tmp_path / "bad", scripts_dir, {**source, "a.md": _citing('"Bad answers are deleted." (p. 3)')}) == [
+        'LINT L_QUOTE_NOT_IN_SOURCE a.md: footnote [^s] quotes text that is not in references/s: "Bad answers are deleted."'
+    ]
+    real = {**source, "a.md": _citing("\u201cGood answers can be\tfiled back.\u201d")}
+    assert _quote_lines(tmp_path / "good", scripts_dir, real) == []
+
+
+def test_long_quote_is_cut_and_reported_once(tmp_path):
+    long_quote = "word " * 30
+    body = _citing(f'"{long_quote}"').replace("A claim.[^s]", "A claim.[^s] Again.[^s]")
+    body += f'[^s]: "{long_quote}"\n'
+    bundle = _bundle(tmp_path, {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE)), "a.md": body})
+    [finding] = [f for f in lint_bundle(bundle, LintSettings()).findings if f.code == "L_QUOTE_NOT_IN_SOURCE"]
+    assert finding.message.endswith('"' + ("word " * 16)[:80] + "\u2026" + '"')
+
+
+def test_external_resource_quote_is_not_checked(tmp_path, scripts_dir):
+    files = {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE)), "a.md": _citing('"Invented."', "https://example.com/s")}
+    assert _quote_lines(tmp_path, scripts_dir, files) == []
+
+
+def test_label_without_source_id_is_not_checked(tmp_path, scripts_dir):
+    files = {"references/s.md": _source(GOOD_SOURCE, _sha(GOOD_SOURCE)), "a.md": _citing('"Invented."', label="other")}
+    assert _quote_lines(tmp_path, scripts_dir, files) == []
+
+
+def test_non_source_and_missing_targets_are_not_checked(tmp_path, scripts_dir):
+    files = {"b.md": B, "a.md": _citing('"Invented."', "/b.md")}
+    assert _quote_lines(tmp_path / "note", scripts_dir, files) == []
+    assert _quote_lines(tmp_path / "missing", scripts_dir, {"a.md": _citing('"Invented."')}) == []
+
+
+def test_v02_full_and_karpathy_quotes_pass(tmp_path, scripts_dir, fixtures_dir):
+    for name in ("v02_full", "karpathy_demo"):
+        result = _okf(scripts_dir, "lint", _copy_fixture(fixtures_dir, tmp_path, name))
+        assert _lines(result, "L_QUOTE_NOT_IN_SOURCE") == [], name

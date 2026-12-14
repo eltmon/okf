@@ -24,7 +24,8 @@ from okf.config import CONFIG_PATH, load_config
 from okf.findings import LINT, Finding, sort_findings
 from okf.index import is_source
 from okf.links import markdown_links, resolve_concept_link, resolved_concept_links
-from okf.model import ConceptDocument
+from okf.model import ConceptDocument, concept_from_document
+from okf.quotes import footnote_quotes, normalize_ws, quote_in
 from okf.readable import body_digest
 from okf.reindex import BEGIN, END, listing_for_directory
 from okf.sections import INBOUND_FILE, body_sections, load_inbound, resolve_address
@@ -42,11 +43,13 @@ CODES: dict[str, str] = {
     "L_INBOUND_UNRESOLVED": "an address in references/inbound.yaml does not resolve",
     "L_SOURCE_MUTATED": "a Source body no longer matches its captured.sha256",
     "L_SOURCE_OUTCOME": "a Source has a non-ok or missing capture outcome",
+    "L_QUOTE_NOT_IN_SOURCE": "a footnote quote is not in the Source it cites",
 }
 DEFAULT_GATE = frozenset({"L_INBOUND_INVALID", "L_INBOUND_UNRESOLVED", "L_SECTION_ID_DUPLICATE", "L_SECTION_ID_INVALID"})
 DEFAULT_OVERSIZED_TOKENS = 4000
 OUTCOME_PATTERN = re.compile(r"^(ok|silent|unreadable|skipped:[a-z0-9][a-z0-9-]*)$")
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+QUOTE_PREVIEW = 80
 
 
 @dataclass(frozen=True)
@@ -234,6 +237,31 @@ def _check_source(concept: ConceptDocument, relative: str) -> list[Finding]:
     return findings
 
 
+def _check_quotes(
+    concept: ConceptDocument, relative: str, root: Path, sources_by_id: dict[str, ConceptDocument]
+) -> list[Finding]:
+    """D11: a quoted footnote whose label names a sources[] entry that resolves to a walked Source must quote it."""
+    quotes = footnote_quotes(concept.body)
+    if not quotes:
+        return []
+    resources: dict[str, str] = {}
+    for ref in concept_from_document(concept, root).sources:
+        if ref.id is not None:
+            resources.setdefault(ref.id, ref.resource)
+    messages: dict[str, None] = {}
+    for item in quotes:
+        resource = resources.get(item.label)
+        target = resolve_concept_link(concept.path, resource, root) if resource is not None else None
+        source = sources_by_id.get(target) if target is not None else None
+        if source is None or quote_in(item.quote, source.body):
+            continue
+        shown = normalize_ws(item.quote)
+        if len(shown) > QUOTE_PREVIEW:
+            shown = shown[:QUOTE_PREVIEW] + "\u2026"
+        messages[f'footnote [^{item.label}] quotes text that is not in {source.concept_id}: "{shown}"'] = None
+    return [Finding(LINT, "L_QUOTE_NOT_IN_SOURCE", relative, message) for message in messages]
+
+
 def _check_index_stale(walk: BundleWalk) -> list[Finding]:
     """D16: only an existing index.md holding both markers is checked."""
     findings: list[Finding] = []
@@ -279,6 +307,7 @@ def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
     """Walk the bundle once and return its sorted lint findings."""
     walk = walk_bundle(bundle_root, ignore_globs=settings.ignore)
     findings: list[Finding] = []
+    sources_by_id = {concept.concept_id: concept for concept in walk.concepts if is_source(concept.frontmatter)}
     for concept in walk.concepts:
         relative = _relative(walk.root, concept.path)
         findings += _check_description(concept, relative)
@@ -288,6 +317,7 @@ def lint_bundle(bundle_root: Path, settings: LintSettings) -> LintResult:
         findings += _check_link_targets(concept, relative, walk.root)
         findings += _check_section_ids(concept, relative)
         findings += _check_oversized(concept, relative, settings.oversized_tokens)
+        findings += _check_quotes(concept, relative, walk.root, sources_by_id)
     findings += _check_orphans(walk)
     findings += _check_index_stale(walk)
     findings += _check_inbound(walk.root)

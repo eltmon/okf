@@ -57,6 +57,7 @@ When the bundle has `.okf/scripts/`, validate also prints `warning - …` on std
 | `L_INBOUND_UNRESOLVED` | an address in references/inbound.yaml does not resolve | yes |
 | `L_SOURCE_MUTATED` | a Source body no longer matches its captured.sha256 | no |
 | `L_SOURCE_OUTCOME` | a Source has a non-ok or missing capture outcome | no |
+| `L_QUOTE_NOT_IN_SOURCE` | a footnote quote is not in the Source it cites | no |
 
 Rules:
 
@@ -66,6 +67,7 @@ Rules:
 - **Oversized concepts.** The estimate is the body length in characters divided by four, rounded up; frontmatter does not count. A concept is oversized when the estimate is greater than `lint.oversized_tokens` (default 4000).
 - **Section IDs and inbound references.** See [sections.md](sections.md).
 - **Sources.** Every Source needs a `captured` mapping; without one, `L_SOURCE_OUTCOME` asks for a re-capture with `okf.py source add`. `captured.outcome` must be `ok`, `silent`, `unreadable` or `skipped:<reason>`; a missing or other value, or any outcome other than `ok`, is `L_SOURCE_OUTCOME`, and the message names the reason and the `okf.py source add <resource>` command to retry. `captured.sha256` must be a 64-character lowercase hex digest equal to the SHA-256 of the body's UTF-8 bytes (the body as it follows the frontmatter and one blank line); otherwise `L_SOURCE_MUTATED`. Captured text is never edited by hand: restore it from git or re-capture it.
+- **Quotes.** A footnote definition `[^label]: "<text>"` (outside fenced code; straight or curly double quotes; only the definition line, never continuation lines) is a quote. The text between the opening quote and the last closing quote is checked, and text after the closing quote, such as `(p. 3)`, is ignored. When `label` equals the `id` of an entry in the concept's `sources` and that entry's `resource` resolves to a walked Source, the quote must appear in the Source body after whitespace normalisation (every whitespace run becomes one space); case, punctuation and Unicode forms are compared exactly. Not checked: a label with no matching `sources[].id`, an external resource such as a URL, a resource that resolves to a missing file or a non-Source concept, and footnotes inside Source bodies. To make fabricated quotes fail CI, list `L_QUOTE_NOT_IN_SOURCE` in `lint.gate` in `.okf/config.yml` together with the default codes, because that list replaces the default gate.
 - **Source bodies.** A Source (type `Source`) holds verbatim captured text, so its body is not checked for link targets, section IDs or size, and its body links do not count against orphans. Its description and its own orphan status are still checked.
 
 Files that do not parse are skipped, with `note - <n> file(s) do not parse and were skipped; run okf.py validate` on stderr.

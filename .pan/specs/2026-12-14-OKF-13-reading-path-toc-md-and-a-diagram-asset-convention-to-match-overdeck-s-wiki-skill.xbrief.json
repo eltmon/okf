@@ -1,0 +1,819 @@
+{
+  "xBRIEFInfo": {
+    "version": "0.8",
+    "created": "2026-12-14T20:47:53Z",
+    "author": "overdeck/0.0.0",
+    "description": "Plan for OKF-13: Reading path (toc.md) and a diagram asset convention, to match Overdeck's /wiki skill",
+    "updated": "2026-12-14T20:53:47.737Z"
+  },
+  "plan": {
+    "id": "okf-13",
+    "title": "Reading path (toc.md) and a diagram asset convention, to match Overdeck's /wiki skill",
+    "status": "proposed",
+    "uid": "4de24cab-a938-4ef9-8313-77cc955650e0",
+    "author": "agent:claude-opus-5-5",
+    "sequence": 2,
+    "created": "2026-12-14T20:47:53Z",
+    "updated": "2026-12-14T20:53:47.737Z",
+    "references": [
+      {
+        "uri": "https://github.com/eltmon/okf/issues/13",
+        "label": "OKF-13",
+        "type": "issue"
+      },
+      {
+        "uri": ".pan/drafts/OKF-13.md",
+        "label": "PRD",
+        "type": "prd"
+      }
+    ],
+    "tags": [
+      "reading-path",
+      "diagrams",
+      "lint",
+      "reindex",
+      "convert",
+      "overdeck-interop"
+    ],
+    "narratives": {
+      "Problem": "Overdeck's /wiki skill gives every Karpathy wiki a reading path (wiki/toc.md) and puts claude.ai artifact diagrams into it with a manifest (wiki/assets/diagrams.yaml), but Overdeck vendors okf by tag and cannot change it. After /okf convert, okf neither writes nor checks a reading path, checks no diagram, documents neither in /okf convert, and /okf open offers only the OpenKnowledge viewer although the standalone @overdeck/okf viewer is published.",
+      "Proposal": "Add okf/reading_path.py (Overdeck's grammar, an order file .okf/reading-path.yml, a renderer) so okf.py reindex writes the reading path between OKF:PATH markers when the order file exists, and okf.py lint reports L_PATH_MISSING/DUPLICATE/STALE/ORDER_INVALID. Add okf/diagrams.py (Overdeck's assets-folder rule, manifest and live.yaml schemas, embedding regexes copied exactly) so okf.py lint reports six L_DIAGRAM_* codes. Pin the converted shape with a fixture bundle and an end-to-end test. Document the Karpathy-wiki convert steps, the formats, and /okf open --native. See .pan/drafts/OKF-13.md for every exact rule, message and test name.",
+      "NonGoals": "- No change to okf.py validate, scripts/validate.py, LEGACY_LINT_CODES or DEFAULT_GATE\n- No convert script; /okf convert stays agent-driven prose\n- No NAV footer writing or checking in okf\n- No reading-path numbering, intro or description-format checks beyond missing, duplicate and stale\n- No '/'-rooted hrefs in generated reading-path entries\n- None of Overdeck's other asset rules (untracked, pages-mismatch, caption-version, needs-review, superseded-embedded, observation-old, gallery-missing); no gallery generation, manifest pages rewrite, snapshot, extraction or observation in okf\n- okf.py publish does not copy diagram assets\n- No reading-path warnings from the deprecated scripts/reindex.py shim\n- No edits to the existing fixtures karpathy_demo, v02_full, v01_minimal, broken or publish_bundle\n- No configurable reading path file name (only wiki/toc.md or toc.md)"
+    },
+    "autoDecisions": [
+      {
+        "summary": "All new checks are okf.py lint codes; validate and validate.py --strict are unchanged",
+        "rationale": "The issue's 2026-12-14 triage comment moves them to lint, matching OKF-2's validate/lint split; the deprecated shim promises no new codes."
+      },
+      {
+        "summary": "The order file is .okf/reading-path.yml; reindex writes the reading path only when it exists",
+        "rationale": "The issue asks for generation from an order file; a separate file keeps prose out of .okf/config.yml (whose errors stop lint), and bundles without one stay byte-identical."
+      },
+      {
+        "summary": "The reading path file is wiki/toc.md, else toc.md; no setting renames it",
+        "rationale": "Overdeck's pan wiki finds only those two names."
+      },
+      {
+        "summary": "Coverage scope: concepts in the toc's folder and below, minus the toc, Sources, and root README/CONTRIBUTING/CLAUDE/AGENTS/schema",
+        "rationale": "Matches Overdeck's page definition and keeps okf scaffold pages and verbatim Sources out of the reading order (a NAV footer in a Source would trip L_SOURCE_MUTATED)."
+      },
+      {
+        "summary": "Six diagram codes, not Overdeck's twelve asset rules",
+        "rationale": "The issue names these checks; the others need write tools okf does not have."
+      },
+      {
+        "summary": "/okf convert stays prose; a fixture bundle pins the converted shape",
+        "rationale": "There is no convert script to extend; lint codes plus the fixture verify the result deterministically."
+      },
+      {
+        "summary": "/okf open --native is in scope",
+        "rationale": "The comment made it conditional on @overdeck/okf being published; npm shows 0.96.3 with bin overdeck-okf."
+      },
+      {
+        "summary": "reindex warns and exits 0 on an invalid order file",
+        "rationale": "reindex already exits 0 when a concept does not parse; lint's L_PATH_ORDER_INVALID reports it, so no new command error code is needed."
+      }
+    ],
+    "metadata": {
+      "prd": ".pan/drafts/OKF-13.md",
+      "sizeJustification": "The subsystem count is an artifact of okf's flat layout: the lint keys subsystems on the first two path segments, so each tests/test_*.py, references/*.md and root doc file counts as its own subsystem. The real code surface is two new modules in scripts/okf/ (reading_path.py, diagrams.py) plus small wiring in lint.py and reindex.py; the rest are their tests, one fixture bundle and the docs the PRD's documentation item requires. Splitting the reading path and diagram halves into sibling issues would leave each over the same limit (each still touches lint.py, test_lint.py, conformance.md, test_docs_contract.py and docs/CLI.md, which the repo's contract tests force to change together with any new lint code), so it would add serialization without shrinking either half.",
+      "canonicalFilename": "2026-12-14-OKF-13-reading-path-toc-md-and-a-diagram-asset-convention-to-match-overdeck-s-wiki-skill.xbrief.json",
+      "promotionIntent": "automatic"
+    },
+    "items": [
+      {
+        "id": "rp-format",
+        "title": "Add okf/reading_path.py: reading path grammar, order file loader and section renderer",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T20:47:53Z",
+        "metadata": {
+          "issueLabel": "okf-13",
+          "inspectionDepth": "fast",
+          "difficulty": "medium",
+          "kind": "backend",
+          "requiresInspection": true,
+          "foundationFor": [
+            "rp-reindex",
+            "rp-lint",
+            "wiki-fixture"
+          ],
+          "files_scope": [
+            "scripts/okf/reading_path.py",
+            "tests/test_reading_path.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 --with pyyaml --with pytest python -m pytest -q tests/test_reading_path.py",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_reading_path.py tests/test_imports.py"
+          ],
+          "expected_outputs": [
+            "test_reading_path.py passes on Python 3.10 and 3.12",
+            "test_imports.py passes (stdlib + yaml only)"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-1",
+            "FR-2",
+            "FR-3",
+            "NFR-1",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-1. Create scripts/okf/reading_path.py with the exact public surface in the PRD (PATH_BEGIN, PATH_END, ORDER_FILE='.okf/reading-path.yml', CANDIDATES, ROOT_EXEMPT, PathEntry, PathPart, parse_reading_path, load_order, reading_path_file, target_file, render_section, required_ids) following decisions D2, D3, D5 and D7. Grammar regex and render format are fixed in the PRD; hrefs are relative (posixpath.relpath). Add tests/test_reading_path.py with the named tests of WI-1. No lint or reindex wiring in this item. Fences toggle only on lines matching ^\\s*``` (three backticks), as in Overdeck."
+        },
+        "items": [
+          {
+            "id": "rp-format.ac1",
+            "title": "Given two parts with an intro and a concept under references/, when render_section runs for wiki/toc.md, then it returns exactly the D5 text including '../references/x.md' and the ' — ' separator (test_render_section_exact_text)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "rp-format.ac2",
+            "title": "Given an order file with an unknown key, an empty concepts list and a non-string title, when load_order runs, then it returns None and three problems (test_load_order_reports_every_problem)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "rp-format.ac3",
+            "title": "Given wiki/toc.md, wiki/a.md, wiki/sub/b.md, a Source under references/ and a root README.md, when required_ids runs, then it returns ['wiki/a', 'wiki/sub/b'] (test_required_ids_scope)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "rp-format.ac4",
+            "title": "Given text produced by render_section, when parse_reading_path reads it, then it returns entries numbered 1..N with the rendered hrefs in order (round-trip test)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rp-reindex",
+        "title": "okf.py reindex writes the reading path between OKF:PATH markers from .okf/reading-path.yml",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T20:47:53Z",
+        "metadata": {
+          "issueLabel": "okf-13",
+          "inspectionDepth": "fast",
+          "difficulty": "medium",
+          "kind": "backend",
+          "requiresInspection": false,
+          "files_scope": [
+            "scripts/okf/reindex.py",
+            "scripts/okf/commands/reindex.py",
+            "docs/CLI.md",
+            "tests/test_reading_path.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_reading_path.py tests/test_reindex.py tests/test_legacy_reindex.py tests/test_cli_docs.py",
+            "uv run --no-project --python 3.10 --with pyyaml --with pytest python -m pytest -q tests/test_reading_path.py"
+          ],
+          "expected_outputs": [
+            "test_reading_path.py, test_reindex.py, test_legacy_reindex.py and test_cli_docs.py pass"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-4",
+            "FR-5",
+            "NFR-2"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-2. Extend ReindexResult with path_file and warnings; add write_reading_path in scripts/okf/reindex.py implementing D4 and D6 (create with the D6 (a) template, replace only between markers, never touch an unmarked toc, warn and skip on an invalid order file); call it before the index loop in reindex_bundle and re-walk once after a create. In scripts/okf/commands/reindex.py print warnings on stderr and 'ok - wrote reading path <path>' when written; extend DESCRIPTION and regenerate docs/CLI.md. Append the seven WI-2 tests to tests/test_reading_path.py."
+        },
+        "items": [
+          {
+            "id": "rp-reindex.ac1",
+            "title": "Given a bundle with wiki/a.md, wiki/b.md and .okf/reading-path.yml but no toc, when okf.py reindex runs, then it creates wiki/toc.md with the D6 (a) text, lists it in wiki/index.md and prints 'ok - wrote reading path wiki/toc.md'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "rp-reindex.ac2",
+            "title": "Given a tmp_path copy of tests/fixtures/v02_full with no order file, when okf.py reindex runs twice, then no toc.md or wiki/toc.md exists and the second run prints 'ok - reindexed 0 index file(s)' with no 'wrote reading path' line",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "rp-reindex.ac3",
+            "title": "Given a hand-written toc without OKF:PATH markers and an order file, when okf.py reindex runs, then the toc file is unchanged and stderr contains 'has no OKF:PATH markers'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "rp-reindex.ac4",
+            "title": "Given an invalid order file, when okf.py reindex runs, then it exits 0, prints 'warning - reading path not written: .okf/reading-path.yml' on stderr and still regenerates index listings",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "rp-reindex.ac5",
+            "title": "Given a root index.md with a Start here line above the INDEX markers, when okf.py reindex runs twice, then the first link still targets wiki/toc.md and the second run changes no byte",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rp-lint",
+        "title": "Add L_PATH_MISSING, L_PATH_DUPLICATE, L_PATH_STALE and L_PATH_ORDER_INVALID lint codes",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T20:47:53Z",
+        "metadata": {
+          "issueLabel": "okf-13",
+          "inspectionDepth": "fast",
+          "difficulty": "medium",
+          "kind": "backend",
+          "requiresInspection": false,
+          "files_scope": [
+            "scripts/okf/reading_path.py",
+            "scripts/okf/lint.py",
+            "scripts/okf/commands/lint.py",
+            "tests/test_lint.py",
+            "references/conformance.md",
+            "tests/test_docs_contract.py",
+            "docs/CLI.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_lint.py tests/test_lint_base.py tests/test_docs_contract.py tests/test_cli_docs.py tests/test_legacy_validate.py",
+            "uv run --no-project --python 3.10 --with pyyaml --with pytest python -m pytest -q tests/test_lint.py"
+          ],
+          "expected_outputs": [
+            "test_lint.py, test_lint_base.py, test_docs_contract.py, test_cli_docs.py and test_legacy_validate.py pass"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-6",
+            "FR-7",
+            "FR-8",
+            "NFR-4"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-3. Add path_findings and reading_path_id to scripts/okf/reading_path.py (no import of okf.lint); register the four codes in okf/lint.py CODES with the PRD meanings, call path_findings in lint_bundle, and skip the reading path concept in _check_orphans (D9, before/after in PRD). Add four CASES pairs to tests/test_lint.py plus test_reading_path_concept_is_not_an_orphan and test_path_codes_are_not_gated_by_default. Add four rows and the Reading path rules bullet to references/conformance.md, add scripts/okf/reading_path.py to CODE_SOURCES in tests/test_docs_contract.py, add 'reading path' to the lint DESCRIPTION and regenerate docs/CLI.md."
+        },
+        "items": [
+          {
+            "id": "rp-lint.ac1",
+            "title": "Given wiki/toc.md listing wiki/a but not wiki/b, when okf.py lint runs, then it prints 'LINT L_PATH_MISSING wiki/b.md:' and exits 1; when wiki/b is listed, then no L_PATH_MISSING line is printed",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "rp-lint.ac2",
+            "title": "Given the same bundle without a lint.gate key, when okf.py lint --gate runs, then it exits 0 (no L_PATH_* code is gated by default)",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "rp-lint.ac3",
+            "title": "Given a valid order file and a toc whose marker text is outdated, when okf.py lint runs, then it reports L_PATH_STALE on the toc; given .okf/reading-path.yml containing 'parts: []', then it reports L_PATH_ORDER_INVALID on .okf/reading-path.yml",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "rp-lint.ac4",
+            "title": "Given a bundle whose only link to wiki/toc.md comes from index.md, when okf.py lint runs, then no L_ORPHAN finding names wiki/toc.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "rp-lint.ac5",
+            "title": "Given the change, when tests/test_docs_contract.py runs, then references/conformance.md lists exactly the registered codes and scripts/validate.py --strict reports none of the L_PATH_* codes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "dg-model",
+        "title": "Add okf/diagrams.py: assets folder, manifest and live.yaml loaders, embedding finder",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T20:47:53Z",
+        "metadata": {
+          "issueLabel": "okf-13",
+          "inspectionDepth": "fast",
+          "difficulty": "medium",
+          "kind": "backend",
+          "requiresInspection": true,
+          "foundationFor": [
+            "dg-lint",
+            "wiki-fixture"
+          ],
+          "files_scope": [
+            "scripts/okf/diagrams.py",
+            "tests/test_diagrams.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.10 --with pyyaml --with pytest python -m pytest -q tests/test_diagrams.py",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_diagrams.py tests/test_imports.py"
+          ],
+          "expected_outputs": [
+            "test_diagrams.py passes on Python 3.10 and 3.12",
+            "test_imports.py passes"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-9",
+            "FR-10",
+            "NFR-1",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-4. Create scripts/okf/diagrams.py with DiagramEntry, Embedding, assets_dir, gallery_page, manifest_path, load_manifest, load_live, resolve_href and page_embeddings exactly as specified (D11, D12, D13). Copy Overdeck's regexes verbatim from the PRD fact 17; resolve_href ports resolveWikiHref (relative hrefs only). Add tests/test_diagrams.py with the named WI-4 tests. No lint wiring in this item."
+        },
+        "items": [
+          {
+            "id": "dg-model.ac1",
+            "title": "Given page wiki/a.md, when resolve_href runs, then '../assets/x.svg' returns 'assets/x.svg' and '/assets/x.svg', 'https://x' and '../../x.svg' return None",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "dg-model.ac2",
+            "title": "Given a page with '<!-- diagram: d-01 -->', a mermaid fence and a cited caption after the closing fence, when page_embeddings runs, then it returns one fence embedding with id 'd-01' and the caption's version",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "dg-model.ac3",
+            "title": "Given an image under wiki/assets/diagrams/ inside inline code or inside a code fence, when page_embeddings runs, then it returns no embedding for it",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "dg-model.ac4",
+            "title": "Given a manifest with source_version: 3, a duplicate id and a bad status, when load_manifest runs, then the good entry has source_version '3' and two problems are returned",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "dg-lint",
+        "title": "Add the six L_DIAGRAM_* lint codes",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T20:47:53Z",
+        "metadata": {
+          "issueLabel": "okf-13",
+          "inspectionDepth": "fast",
+          "difficulty": "medium",
+          "kind": "backend",
+          "requiresInspection": false,
+          "files_scope": [
+            "scripts/okf/diagrams.py",
+            "scripts/okf/lint.py",
+            "scripts/okf/commands/lint.py",
+            "tests/test_lint.py",
+            "references/conformance.md",
+            "tests/test_docs_contract.py",
+            "docs/CLI.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_lint.py tests/test_diagrams.py tests/test_docs_contract.py tests/test_cli_docs.py",
+            "uv run --no-project --python 3.10 --with pyyaml --with pytest python -m pytest -q tests/test_lint.py tests/test_diagrams.py"
+          ],
+          "expected_outputs": [
+            "test_lint.py, test_diagrams.py, test_docs_contract.py and test_cli_docs.py pass"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-11",
+            "FR-12",
+            "FR-13",
+            "NFR-2",
+            "NFR-4"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-5. Add diagram_findings to scripts/okf/diagrams.py with the exact rules and messages in WI-5 step 1 (gallery page and Sources not scanned; checks run only when the manifest exists). Register the six codes in okf/lint.py CODES and call diagram_findings after path_findings in lint_bundle. Add six CASES pairs to tests/test_lint.py and test_bundle_without_manifest_has_no_diagram_findings. Add six rows and the Diagrams rules bullet to references/conformance.md, add scripts/okf/diagrams.py to CODE_SOURCES, add 'diagrams' to the lint DESCRIPTION and regenerate docs/CLI.md."
+        },
+        "items": [
+          {
+            "id": "dg-lint.ac1",
+            "title": "Given wiki/assets/diagrams.yaml with a current entry whose SVG file is missing, when okf.py lint runs, then it prints 'LINT L_DIAGRAM_FILE_MISSING wiki/assets/diagrams.yaml:' naming the id",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "dg-lint.ac2",
+            "title": "Given a current entry that no page embeds (only the gallery page wiki/diagrams.md shows it), when okf.py lint runs, then it reports L_DIAGRAM_UNUSED for that id",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "dg-lint.ac3",
+            "title": "Given an image embedding with empty alt text and no caption line on wiki/a.md, when okf.py lint runs, then it reports L_DIAGRAM_NO_ALT and L_DIAGRAM_NO_CAPTION on wiki/a.md with the line number",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "dg-lint.ac4",
+            "title": "Given raw/artifacts/live.yaml recording version v2 for an entry at source_version v1, when okf.py lint runs, then it reports L_DIAGRAM_STALE naming both versions; given a bundle with no diagrams.yaml, then no L_DIAGRAM_* finding appears",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "dg-lint.ac5",
+            "title": "Given diagrams.yaml with version: 2, when okf.py lint runs, then it reports L_DIAGRAM_MANIFEST_INVALID on the manifest path",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wiki-fixture",
+        "title": "Add a converted Karpathy wiki fixture and an end-to-end test",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T20:47:53Z",
+        "metadata": {
+          "issueLabel": "okf-13",
+          "inspectionDepth": "fast",
+          "difficulty": "medium",
+          "kind": "test",
+          "requiresInspection": false,
+          "files_scope": [
+            "tests/fixtures/karpathy_wiki/*.md",
+            "tests/fixtures/karpathy_wiki/.okf/*.yml",
+            "tests/fixtures/karpathy_wiki/raw/notes/*.md",
+            "tests/fixtures/karpathy_wiki/raw/artifacts/live.yaml",
+            "tests/fixtures/karpathy_wiki/wiki/*.md",
+            "tests/fixtures/karpathy_wiki/wiki/assets/diagrams.yaml",
+            "tests/fixtures/karpathy_wiki/wiki/assets/diagrams/demo-slug/*",
+            "tests/test_karpathy_wiki.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_karpathy_wiki.py",
+            "uv run --no-project --python 3.10 --with pyyaml --with pytest python -m pytest -q tests/test_karpathy_wiki.py"
+          ],
+          "expected_outputs": [
+            "test_karpathy_wiki.py passes on Python 3.10 and 3.12"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-14",
+            "NFR-2"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-6. Create tests/fixtures/karpathy_wiki/ with the exact layout in WI-6 (synthetic text only; log.md newest first; pages with Karpathy frontmatter including sources as plain raw/notes/ paths; no CLAUDE.md or AGENTS.md file in the fixture, because agent harnesses load those as instructions; .okf/config.yml ignoring raw/, CLAUDE.md, AGENTS.md; .okf/reading-path.yml; wiki/toc.md with PATH markers; pages with one image and one mermaid embedding, cited captions and one NAV footer; gallery page; manifest, SVG and .mmd files; raw/artifacts/live.yaml at v1). Run okf.py reindex on it once while building it and commit the result. Add tests/test_karpathy_wiki.py with the six WI-6 tests, each on a tmp_path copy."
+        },
+        "items": [
+          {
+            "id": "wiki-fixture.ac1",
+            "title": "Given a tmp_path copy of tests/fixtures/karpathy_wiki, when okf.py validate runs, then it exits 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "wiki-fixture.ac2",
+            "title": "Given the copy, when okf.py lint --json runs, then no finding code starts with L_PATH_ or L_DIAGRAM_ and no L_ORPHAN names wiki/toc.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "wiki-fixture.ac3",
+            "title": "Given the copy, when okf.py reindex runs, then it prints 'ok - reindexed 0 index file(s)', prints no 'wrote reading path' line, leaves every file byte-identical, and the first link in index.md targets wiki/toc.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "wiki-fixture.ac4",
+            "title": "Given wiki/terms removed from .okf/reading-path.yml and reindex run, when okf.py lint runs, then it reports L_PATH_MISSING wiki/terms.md; given live.yaml set to v2, then it reports L_DIAGRAM_STALE for both diagrams",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "open-native",
+        "title": "Document /okf open --native: the standalone read-only viewer",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T20:47:53Z",
+        "metadata": {
+          "issueLabel": "okf-13",
+          "inspectionDepth": "fast",
+          "difficulty": "simple",
+          "kind": "docs",
+          "requiresInspection": false,
+          "files_scope": [
+            "SKILL.md",
+            "README.md",
+            "docs/USAGE.md",
+            "references/overdeck.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py",
+            "grep -n 'npx @overdeck/okf <bundle path>' SKILL.md references/overdeck.md"
+          ],
+          "expected_outputs": [
+            "test_docs_contract.py passes (README and SKILL command tables match)",
+            "grep prints a line in both files"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-15"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-7. Change the /okf open command-table row in SKILL.md and README.md identically to '/okf open [--native] [--no-install] [--no-browser]'; update the SKILL.md and docs/USAGE.md section heading and add the --native bullets (pan knowledge open --native under Overdeck, else npx @overdeck/okf <bundle path> with Node.js 22+; offer it as the no-install option). Add '## Standalone Viewer' to references/overdeck.md."
+        },
+        "items": [
+          {
+            "id": "open-native.ac1",
+            "title": "Given the change, when tests/test_docs_contract.py runs, then the SKILL.md and README.md command tables both contain '/okf open [--native] [--no-install] [--no-browser]' and the drift test passes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "open-native.ac2",
+            "title": "Given SKILL.md, when the /okf open section is read, then it tells the agent to run 'pan knowledge open --native' when pan is available and 'npx @overdeck/okf <bundle path>' (Node.js 22+) otherwise, and keeps the OpenKnowledge viewer as the default",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "open-native.ac3",
+            "title": "Given references/overdeck.md, when it is read, then a '## Standalone Viewer' section states the viewer is read-only, names port 4650 and --port, and names the overdeck-okf bin",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "docs-formats",
+        "title": "Write references/reading-path.md and references/diagrams.md and link them from README and workflow",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T20:47:53Z",
+        "metadata": {
+          "issueLabel": "okf-13",
+          "inspectionDepth": "fast",
+          "difficulty": "simple",
+          "kind": "docs",
+          "requiresInspection": false,
+          "files_scope": [
+            "references/reading-path.md",
+            "references/diagrams.md",
+            "README.md",
+            "references/workflow.md"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py",
+            "grep -c 'L_PATH_\\|L_DIAGRAM_' references/reading-path.md references/diagrams.md"
+          ],
+          "expected_outputs": [
+            "test_docs_contract.py passes",
+            "grep counts at least 4 for reading-path.md and 6 for diagrams.md"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-16"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-8. Create references/reading-path.md and references/diagrams.md with the content listed in WI-8 steps 1-2 (formats, order file example, what reindex writes, coverage scope, the four L_PATH_* and six L_DIAGRAM_* codes with their fixes). Add 'the reading path' and 'diagrams' to the lint list in README.md '## Validate vs lint'; add the toc and assets bullets to references/workflow.md '## Bundle Layout'. Both references state that listing the codes in .okf/config.yml lint.gate (together with the default codes, since the key replaces the default gate) makes them fail CI."
+        },
+        "items": [
+          {
+            "id": "docs-formats.ac1",
+            "title": "Given references/reading-path.md, when it is read, then it shows the .okf/reading-path.yml example, the OKF:PATH markers, the coverage scope rule and each of L_PATH_MISSING, L_PATH_DUPLICATE, L_PATH_STALE and L_PATH_ORDER_INVALID with its fix",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-formats.ac2",
+            "title": "Given references/diagrams.md, when it is read, then it shows the image and fence embedding forms with a cited caption, the raw/artifacts/live.yaml format and each of the six L_DIAGRAM_* codes with its fix",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-formats.ac3",
+            "title": "Given references/workflow.md, when its '## Bundle Layout' section is read, then it names wiki/toc.md (with .okf/reading-path.yml) and wiki/assets/ (with diagrams.yaml) and links the two new references",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "docs-convert",
+        "title": "Document the Karpathy wiki steps of /okf convert and the reading path in author, ingest and lint",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-14T20:47:53Z",
+        "metadata": {
+          "issueLabel": "okf-13",
+          "inspectionDepth": "fast",
+          "difficulty": "simple",
+          "kind": "docs",
+          "requiresInspection": false,
+          "files_scope": [
+            "SKILL.md",
+            "references/conversion.md",
+            "docs/USAGE.md",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "test_docs_contract.py passes including the eight new rows"
+          ],
+          "readiness": "ready",
+          "traces": [
+            "FR-17",
+            "FR-18"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-9. Add '## Karpathy Wikis' with steps 1-8 and 5a of WI-9 (5a reorders log.md newest first; markers go before the first ## part heading and after the last entry; step 8 notes the expected pan wiki lint finding on wiki/index.md) to references/conversion.md and update its last General Rules bullet; add the Karpathy bullet to SKILL.md '/okf convert' and change its last bullet to keep the pinned string while adding okf.py lint; add the reading-path sentence to '/okf author' and '/okf ingest' and the L_PATH_*/L_DIAGRAM_* bullet to '/okf lint'; update docs/USAGE.md convert and lint sections; add the eight CHECKS rows listed in WI-9 step 6 to tests/test_docs_contract.py."
+        },
+        "items": [
+          {
+            "id": "docs-convert.ac1",
+            "title": "Given references/conversion.md, when it is read, then '## Karpathy Wikis' contains the steps: in-place conversion, raw/ ignore, reading path frontmatter (type: Guide, title: Reading path), Start here line kept above the INDEX markers, string sources kept, log.md sections reordered newest first, NAV footers kept, assets kept with image hrefs rewritten on a move, copying with relative paths, then reindex, validate and lint",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-convert.ac2",
+            "title": "Given SKILL.md, when '/okf convert' is read, then it still contains 'After confirmed edits, run `reindex.py` and `validate.py --strict`' and now also names okf.py lint and the Karpathy Wikis steps",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-convert.ac3",
+            "title": "Given SKILL.md, when '/okf author' and '/okf ingest' are read, then each tells the agent to add a new concept to the reading path when the bundle has one",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-convert.ac4",
+            "title": "Given the eight new CHECKS rows, when tests/test_docs_contract.py runs, then every row passes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "rp-format",
+        "to": "rp-reindex",
+        "type": "blocks"
+      },
+      {
+        "from": "rp-format",
+        "to": "rp-lint",
+        "type": "blocks"
+      },
+      {
+        "from": "rp-reindex",
+        "to": "rp-lint",
+        "type": "blocks"
+      },
+      {
+        "from": "dg-model",
+        "to": "dg-lint",
+        "type": "blocks"
+      },
+      {
+        "from": "rp-lint",
+        "to": "dg-lint",
+        "type": "blocks"
+      },
+      {
+        "from": "dg-lint",
+        "to": "wiki-fixture",
+        "type": "blocks"
+      },
+      {
+        "from": "rp-reindex",
+        "to": "wiki-fixture",
+        "type": "blocks"
+      },
+      {
+        "from": "open-native",
+        "to": "docs-formats",
+        "type": "blocks"
+      },
+      {
+        "from": "open-native",
+        "to": "docs-convert",
+        "type": "blocks"
+      },
+      {
+        "from": "docs-formats",
+        "to": "docs-convert",
+        "type": "blocks"
+      },
+      {
+        "from": "dg-lint",
+        "to": "docs-convert",
+        "type": "blocks"
+      },
+      {
+        "from": "rp-reindex",
+        "to": "dg-lint",
+        "type": "blocks"
+      },
+      {
+        "from": "rp-lint",
+        "to": "docs-convert",
+        "type": "blocks"
+      }
+    ]
+  },
+  "status": "proposed"
+}

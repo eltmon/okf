@@ -253,3 +253,30 @@ def test_id_naming_another_source_is_an_error(bundle: Path) -> None:
         capture(bundle, _spec(f"{server.url}/a.html", bundle, id="shared"))
         with pytest.raises(SourceArgsError):
             capture(bundle, _spec(f"{server.url}/b.html", bundle, id="shared"))
+
+
+TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
+
+
+def test_source_template_keys_match_capture() -> None:
+    template, _ = _read(TEMPLATES / "source.md")
+    written = sources.source_frontmatter(
+        title="T", description="D", resource="https://x", at="2026-12-14T10:00:00Z", sha256="0" * 64,
+        outcome="ok", via="url", size=1, asset="/references/assets/x.html", reason=None,
+    )
+    assert list(template) == list(written)
+    assert list(template["captured"]) == list(written["captured"])
+    assert (template["type"], template["generated"]["by"], template["x_visibility"]) == (
+        "Source", "process:okf-capture", "private"
+    )
+
+
+def test_concept_template_is_v02() -> None:
+    text = (TEMPLATES / "concept.md").read_text(encoding="utf-8")
+    frontmatter, body = split_frontmatter(text)
+    assert {"generated", "sources", "status"} <= set(frontmatter)
+    assert "timestamp" not in frontmatter
+    assert frontmatter["status"] == "draft"
+    assert frontmatter["sources"][0]["resource"] == "/references/<source-id>.md"
+    assert "# Citations" not in body
+    assert '[^<source-id>]: "' in body

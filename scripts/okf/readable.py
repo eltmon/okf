@@ -63,6 +63,7 @@ VOID_TAGS = frozenset(
     {"br", "hr", "img", "meta", "link", "input", "wbr", "source", "area", "base", "col", "embed", "param", "track"}
 )
 HEADING_TAGS = {f"h{level}": level for level in range(1, 7)}
+PREFIX_END_TAGS = frozenset({"li", "ul", "ol", *HEADING_TAGS})
 
 
 @dataclass(frozen=True)
@@ -171,7 +172,7 @@ class _ReadabilityParser(HTMLParser):
         self.og_description: str | None = None
         self.pre_depth = 0
         self.prefix = ""
-        self.parts: list[tuple[str, bool]] = []  # (text, inside <pre>); "\n" text marks a <br>
+        self.parts: list[tuple[str | None, bool]] = []  # (text, inside <pre>); None text marks a <br>
         self.paragraphs: list[tuple[str, bool, bool]] = []  # (text, in first article, in first main)
         self.article_seen = False
         self.article_depth = 0
@@ -188,12 +189,12 @@ class _ReadabilityParser(HTMLParser):
                 loose.clear()
 
         for text, in_pre in self.parts:
-            if in_pre:
-                close_loose()
-                pieces.append(text)
-            elif text == "\n":
+            if text is None:
                 close_loose()
                 pieces.append("\n")
+            elif in_pre:
+                close_loose()
+                pieces.append(text)
             else:
                 loose.append(text)
         close_loose()
@@ -202,7 +203,7 @@ class _ReadabilityParser(HTMLParser):
         content = content.strip()
         if content:
             self.paragraphs.append((f"{self.prefix}{content}", self.article_depth > 0, self.main_depth > 0))
-        self.prefix = ""
+            self.prefix = ""  # an empty flush keeps the prefix, so <li><p>x</p></li> is still "- x"
 
     def _capturing_title(self) -> bool:
         return not self.title_done and all(tag == "head" for tag in self.dropped)
@@ -223,7 +224,7 @@ class _ReadabilityParser(HTMLParser):
         if self.dropped:
             return
         if tag == "br":
-            self.parts.append(("\n", self.pre_depth > 0))
+            self.parts.append((None, self.pre_depth > 0))
             return
         if tag in BLOCK_TAGS:
             self._flush()
@@ -262,6 +263,8 @@ class _ReadabilityParser(HTMLParser):
             return
         if tag in BLOCK_TAGS:
             self._flush()
+            if tag in PREFIX_END_TAGS:
+                self.prefix = ""
             if tag == "article" and self.article_depth > 0:
                 self.article_depth -= 1
             elif tag == "main" and self.main_depth > 0:

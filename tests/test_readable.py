@@ -40,6 +40,17 @@ def test_entities_decoded() -> None:
     assert title == "A & B"
 
 
+def test_newline_between_inline_tags_is_a_space() -> None:
+    assert html_to_text("<p><b>a</b>\n<i>b</i></p>")[0] == "a b\n"
+    assert html_to_text("<table><tr><td>x</td>\n<td>y</td></tr></table>")[0] == "x y\n"
+    assert html_to_text("<p>a<br>\nb</p><pre>c<br>d</pre>")[0] == "a\nb\n\nc\nd\n"
+
+
+def test_list_item_prefix_survives_nested_block() -> None:
+    assert html_to_text("<ul><li><p>x</p></li><li>y</li></ul><p>z</p>")[0] == "- x\n\n- y\n\nz\n"
+    assert html_to_text("<h2></h2><p>after</p>")[0] == "after\n"
+
+
 def test_og_description_and_head_without_close() -> None:
     html = '<head><title>T</title><meta property="og:description" content="OG"><body><p>Text</p></body>'
     assert html_to_text(html) == ("Text\n", "T", "OG")

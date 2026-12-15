@@ -39,7 +39,7 @@ The bundle is the source of truth. Keep changes small and cited. Agents write dr
 | `/okf context [--budget <tokens>]` | Print a budgeted bundle digest for automatic agent context. | `references/hosts/` |
 | `/okf eval` | Measure retrieval recall@k on golden questions from `.okf/config.yml`. | `references/conformance.md` |
 | `/okf validate` | Check OKF v0.2 conformance (exit 0 or 2). | `references/conformance.md` |
-| `/okf lint` | Run deterministic house checks (`--gate`, `--base <ref>`), then the optional semantic patrol. | `references/conformance.md`, `references/lint-prompt.md` |
+| `/okf lint` | Run deterministic house checks (`--gate`, `--base <ref>`), then the optional semantic patrol. | `references/conformance.md`, `references/ops/lint.md` |
 | `/okf review` | List drafts, contested, stale, failed-source and changed-evidence pages for a person (`okf.py review`). | `references/trust.md` |
 | `/okf verify <concept…> --by human:<id>` | Record a person's review of pages; only a person runs it. | `references/trust.md` |
 | `/okf embed [--profile <name>] [--init]` | Opt in to embeddings (`--init`) and update shareable embedding shards. | `references/okf-embeddings.md` |
@@ -264,8 +264,7 @@ First run the deterministic pass: `python3 scripts/okf.py lint [--gate] [--base 
 
 Then run the optional semantic patrol.
 
-- Use `references/lint-prompt.md` as the prompt fixture.
-- Surface contradictions, staleness, orphans, and oversized-concept split candidates from embedding `max_tokens`.
+- Follow `references/ops/lint.md`: it starts from `okf.py lint --json` and checks contradictions, stale claims, orphan pages, missing pages, missing cross-references, data gaps, suggested questions and sources, the voice rule, contested claims, oversized concepts and unpinned citations.
 - Report semantic findings as advisory only; the semantic patrol never gates merges and writes nothing without explicit confirmation.
 
 ## `/okf review`

@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-7",
   "created": "2026-12-15T01:21:00.037Z",
-  "updated": "2026-12-15T01:34:07.790Z",
+  "updated": "2026-12-15T01:34:12.484Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -144,6 +144,11 @@
     "query-e2e.ac5": {
       "status": "completed",
       "doneAt": "2026-12-15T01:34:07.790Z"
+    },
+    "docs-query": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:34:12.484Z"
     }
   }
 }

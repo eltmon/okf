@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-7",
   "created": "2026-12-15T01:21:00.037Z",
-  "updated": "2026-12-15T01:26:56.226Z",
+  "updated": "2026-12-15T01:27:00.717Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -70,6 +70,11 @@
     "lint-answer-orphan.ac3": {
       "status": "completed",
       "doneAt": "2026-12-15T01:26:56.226Z"
+    },
+    "query-playbook": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:27:00.717Z"
     }
   }
 }

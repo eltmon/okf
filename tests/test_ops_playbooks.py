@@ -12,7 +12,7 @@ FENCED = re.compile(r"^```[a-z]*\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 FINISH = re.compile(r"okf\.py (reindex|log \w+|validate|lint|commit \w+)\b")
 VERIFY_RULE = "Never run okf.py verify; only a person promotes a page, and only when they ask."
 COMPILE_RULE = "Compile means rewrite: rewrite each page from all of its sources; never append a paragraph to the end."
-WRITE_OPS = ["author", "study", "sync", "retro", "ingest", "query"]
+WRITE_OPS = ["author", "study", "sync", "retro", "ingest", "query", "convert"]
 NEW_OPS = ["author", "study", "sync", "retro"]
 
 
@@ -70,6 +70,13 @@ def test_sync_and_study_name_their_commands() -> None:
     assert "okf.py sync --plan --json" in _text("sync")
     assert "repo:<path>@<sha>" in _text("study")
     assert "pan memory search --issue <id> --json" in _text("retro")
+
+
+def test_convert_waits_for_confirmation() -> None:
+    text = _text("convert")
+    assert "dry-run conversion plan" in text
+    assert "Apply renames only after explicit confirmation" in text
+    assert "Never delete or rename a README or source document" in text
 
 
 def test_ingest_commits_only_in_the_finish_step() -> None:

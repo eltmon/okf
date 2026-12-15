@@ -69,6 +69,67 @@ def _restore_signal_handlers(previous: dict[int, object]) -> None:
         signal.signal(sig, handler)
 
 
+def _find_ps() -> str | None:
+    """`ps` itself, regardless of PATH: okf.py open's own PATH may be the viewer's
+    only, which need not include it (D4's tiers resolve from a stub-only PATH in
+    tests, and an agent harness may do the same for real)."""
+    return shutil.which("ps") or shutil.which("ps", path=os.defpath)
+
+
+def _list_pid_parents() -> list[tuple[int, int]]:
+    """Every (pid, ppid) pair on the system, via `ps -A -o pid=,ppid=`."""
+    ps_path = _find_ps()
+    if ps_path is None:
+        return []
+    try:
+        result = subprocess.run([ps_path, "-A", "-o", "pid=,ppid="], capture_output=True, text=True, check=False)
+    except OSError:
+        return []
+    pairs: list[tuple[int, int]] = []
+    for line in result.stdout.splitlines():
+        parts = line.split()
+        if len(parts) != 2:
+            continue
+        try:
+            pairs.append((int(parts[0]), int(parts[1])))
+        except ValueError:
+            continue
+    return pairs
+
+
+def _descendant_pids(root_pid: int) -> list[int]:
+    """root_pid and every pid descended from it, snapshotted now.
+
+    ok's `ui` sibling calls setsid() into its own session and is reparented
+    once open-knowledge-server exits, losing its ppid link to our tree: this
+    must run while the tree is still alive, before any signal is sent.
+    """
+    children: dict[int, list[int]] = {}
+    for pid, ppid in _list_pid_parents():
+        children.setdefault(ppid, []).append(pid)
+    found = [root_pid]
+    seen = {root_pid}
+    stack = [root_pid]
+    while stack:
+        pid = stack.pop()
+        for child in children.get(pid, ()):
+            if child not in seen:
+                seen.add(child)
+                found.append(child)
+                stack.append(child)
+    return found
+
+
+def _process_group_ids(pids: list[int]) -> set[int]:
+    groups: set[int] = set()
+    for pid in pids:
+        try:
+            groups.add(os.getpgid(pid))
+        except OSError:
+            pass
+    return groups
+
+
 def _group_is_gone(pgid: int) -> bool:
     try:
         os.killpg(pgid, 0)
@@ -77,45 +138,57 @@ def _group_is_gone(pgid: int) -> bool:
     return False
 
 
-def _wait_for_group_exit(process: subprocess.Popen, pgid: int | None, grace_seconds: float) -> bool:
-    """Reap the direct child, then confirm its whole process group is gone.
+def _groups_are_gone(pgids: set[int]) -> bool:
+    return all(_group_is_gone(pgid) for pgid in pgids)
 
-    npx and ok each serve from a grandchild, so the direct child can exit
-    while a grandchild lingers: keep polling the group itself, not just the
-    child, before declaring the viewer stopped.
+
+def _signal_groups(pgids: set[int], sig: int) -> None:
+    for pgid in pgids:
+        try:
+            os.killpg(pgid, sig)
+        except OSError:
+            pass
+
+
+def _wait_for_exit(process: subprocess.Popen, pgids: set[int], grace_seconds: float) -> bool:
+    """Reap the direct child, then confirm every process group in pgids is gone.
+
+    A grandchild (npx) or a sibling in its own session (ok's `ui`) can
+    outlive the direct child, so this polls every group, not just the
+    direct child's own, before declaring the viewer stopped.
     """
     try:
         process.wait(timeout=grace_seconds)
     except subprocess.TimeoutExpired:
         return False
-    if pgid is None:
+    if not pgids:
         return True
     for _ in range(GROUP_POLL_MAX_ATTEMPTS):
-        if _group_is_gone(pgid):
+        if _groups_are_gone(pgids):
             return True
         time.sleep(GROUP_POLL_INTERVAL_SECONDS)
-    return _group_is_gone(pgid)
+    return _groups_are_gone(pgids)
 
 
 def _stop_process_group(process: subprocess.Popen) -> None:
-    """Stop process and every process in its group: npx/ok each serve from a grandchild."""
-    try:
-        pgid = os.getpgid(process.pid)
-    except OSError:
-        pgid = None
-    if pgid is not None:
+    """Stop process and its whole tree.
+
+    npx's grandchild stays in the direct child's own process group, but ok's
+    `ui` sibling calls setsid() into its own session: track every descendant
+    by pid (snapshotted before signalling) and signal each distinct group.
+    """
+    pgids = _process_group_ids(_descendant_pids(process.pid))
+    if not pgids:
         try:
-            os.killpg(pgid, signal.SIGTERM)
+            pgids = {os.getpgid(process.pid)}
         except OSError:
-            pass
-    if _wait_for_group_exit(process, pgid, TERMINATE_GRACE_SECONDS):
+            pgids = set()
+
+    _signal_groups(pgids, signal.SIGTERM)
+    if _wait_for_exit(process, pgids, TERMINATE_GRACE_SECONDS):
         return
-    if pgid is not None:
-        try:
-            os.killpg(pgid, signal.SIGKILL)
-        except OSError:
-            pass
-    _wait_for_group_exit(process, pgid, TERMINATE_GRACE_SECONDS)
+    _signal_groups(pgids, signal.SIGKILL)
+    _wait_for_exit(process, pgids, TERMINATE_GRACE_SECONDS)
 
 
 def _run_foreground(argv: list[str], cwd: Path | None, bundle: Path, tier: str) -> int:
@@ -129,7 +202,14 @@ def _run_foreground(argv: list[str], cwd: Path | None, bundle: Path, tier: str) 
         try:
             returncode = process.wait()
         except KeyboardInterrupt:
-            _stop_process_group(process)
+            # Ignore (not re-handle) a second signal while we stop the tree: ok's own
+            # shutdown can take "a few seconds", and a second KeyboardInterrupt here
+            # would escape uncaught and skip the SIGKILL escalation.
+            previous_ignored = {sig: signal.signal(sig, signal.SIG_IGN) for sig in MANAGED_SIGNALS}
+            try:
+                _stop_process_group(process)
+            finally:
+                _restore_signal_handlers(previous_ignored)
             return 0
     finally:
         _restore_signal_handlers(previous_handlers)

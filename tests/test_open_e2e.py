@@ -91,6 +91,30 @@ if sleep_seconds and "start" in argv:
 sys.exit(int(os.environ.get("OKF_STUB_EXIT", "0")))
 """
 
+OK_TREE_BODY = """
+import time as _time
+argv = sys.argv[1:]
+log_path = os.environ.get("OKF_STUB_LOG")
+
+def _log(entry):
+    if log_path:
+        with open(log_path, "a") as fh:
+            fh.write(json.dumps(entry) + "\\n")
+
+if "start" in argv:
+    grandchild_pid = os.fork()
+    if grandchild_pid == 0:
+        os.setsid()
+        _time.sleep(30)
+        os._exit(0)
+    _log({"bin": "ok", "argv": argv, "cwd": os.getcwd(), "pid": os.getpid(), "grandchild_pid": grandchild_pid})
+    _time.sleep(30)
+    sys.exit(0)
+
+_log({"bin": "ok", "argv": argv, "cwd": os.getcwd(), "pid": os.getpid()})
+sys.exit(int(os.environ.get("OKF_STUB_EXIT", "0")))
+"""
+
 
 def _stub(directory: Path, name: str, body: str) -> None:
     path = directory / name
@@ -303,6 +327,62 @@ def test_sigterm_kills_a_non_exec_grandchild_too(tmp_path: Path, scripts_dir: Pa
                 break
             time.sleep(0.05)
         assert not grandchild_alive, "the grandchild outlived SIGTERM to okf.py open"
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        if grandchild_pid is not None:
+            try:
+                os.kill(grandchild_pid, signal.SIGKILL)
+            except OSError:
+                pass
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals/fork only")
+def test_sigterm_kills_oks_detached_ui_sibling_too(tmp_path: Path, scripts_dir: Path):
+    """The real ok 0.35.1 spawns its `ui` server with setsid(), in its own session and
+    process group, separate from open-knowledge-server's (review finding, cycle 2).
+    A stub that reproduces that shape must still have its grandchild killed."""
+    bundle = tmp_path / "kb"
+    shutil.copytree(FIXTURE, bundle)
+
+    env, log_path = _make_env(tmp_path, ["ok"], overrides={"ok": OK_TREE_BODY})
+
+    proc = subprocess.Popen(
+        [sys.executable, str(scripts_dir / "okf.py"), "open", "--bundle", "kb", "--viewer", "ok", "--no-browser"],
+        cwd=tmp_path,
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    grandchild_pid = None
+    try:
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            entries = [entry for entry in _log_entries(log_path) if entry.get("bin") == "ok" and "grandchild_pid" in entry]
+            if entries:
+                grandchild_pid = entries[0]["grandchild_pid"]
+                stub_pid = entries[0]["pid"]
+                break
+            time.sleep(0.05)
+        assert grandchild_pid is not None, "ok stub never logged its detached grandchild pid"
+        os.kill(grandchild_pid, 0)  # still alive before we signal anything
+        assert os.getpgid(grandchild_pid) != os.getpgid(stub_pid), "test setup bug: grandchild did not detach into its own group"
+
+        os.kill(proc.pid, signal.SIGTERM)
+        returncode = proc.wait(timeout=10)
+        assert returncode == 0
+
+        deadline = time.monotonic() + 5
+        grandchild_alive = True
+        while time.monotonic() < deadline:
+            try:
+                os.kill(grandchild_pid, 0)
+            except ProcessLookupError:
+                grandchild_alive = False
+                break
+            time.sleep(0.05)
+        assert not grandchild_alive, "ok's detached grandchild outlived SIGTERM to okf.py open"
     finally:
         if proc.poll() is None:
             proc.kill()

@@ -4,37 +4,63 @@
 
 ## Requirements
 
-- git
-- gh
-- Python 3
-- PyYAML
-
-Embedding commands also need Ollama or an API key for the selected provider.
+The skill needs only git, Python 3.10+ and PyYAML. Optional: `gh` for `write_mode: pr` and `init --remote`, Node.js 22+ for `/okf open`, `pdftotext` for PDF sources, and Ollama or an API key for embeddings. Overdeck is never required.
 
 ## Install
 
-[eltmon/okf](https://github.com/eltmon/okf) is the canonical home of this skill. Releases are git tags named `vX.Y.Z`.
-
-**With Overdeck.** Overdeck vendors one release tag (recorded in its `sync-sources/skills/okf/.okf-skill-version`), and `pan sync` installs it into `~/.claude/skills/okf` (Claude Code) and `~/.agents/skills/okf` (Codex, Pi). Do not edit those copies: `pan sync` replaces local edits, and `pan doctor` warns when an installed copy's version differs from the vendored one. Change the skill here, tag a release, and re-vendor it in Overdeck.
-
-**Standalone Claude Code.** Clone the repo and symlink it so `git pull` updates it in place:
+[eltmon/okf](https://github.com/eltmon/okf) is the canonical home of this skill. Releases are git tags named `vX.Y.Z`; see [CHANGELOG.md](https://github.com/eltmon/okf/blob/main/CHANGELOG.md).
 
 ```bash
 git clone https://github.com/eltmon/okf.git ~/Projects/okf
+```
+
+**Claude Code** reads `~/.claude/skills`:
+
+```bash
 mkdir -p ~/.claude/skills
 ln -s ~/Projects/okf ~/.claude/skills/okf
 ```
 
-**Standalone Codex or Pi.** Both read the shared Agent Skills directory:
+**Codex and Pi** both read `~/.agents/skills`:
 
 ```bash
 mkdir -p ~/.agents/skills
 ln -s ~/Projects/okf ~/.agents/skills/okf
 ```
 
-To pin a release, run `git -C ~/Projects/okf checkout vX.Y.Z`. If you also run Overdeck on the same machine, skip the symlinks and let `pan sync` manage the copies.
+**With Overdeck**, skip the links: `pan sync` installs the release that Overdeck vendors into both directories.
 
-The skill remains portable. Its core scripts do not import Overdeck and require only git, gh, Python 3, and PyYAML for non-embedding workflows.
+`git -C ~/Projects/okf pull` updates a linked skill in place; `git -C ~/Projects/okf checkout vX.Y.Z` pins a release. The host notes cover automatic context at session start, permissions and models: [Claude Code](references/hosts/claude-code.md), [Codex](references/hosts/codex.md), [Pi](references/hosts/pi.md), [Overdeck](references/hosts/overdeck.md).
+
+## Migrating from v0.1
+
+A v0.1 bundle has `timestamp` in its frontmatter and a numbered `# Citations` list at the end of its pages. v0.2 tools still read it, so you can migrate when it suits you. Start from a clean git tree in the bundle, and run every command from the code repository:
+
+1. Refresh the vendored scripts, then add the files a v0.2 bundle has (`schema.md`, `references/`, `answers/`, `.okf/config.yml`, the `okf.yml` CI workflow). `init` never overwrites a file you have.
+
+   ```bash
+   python3 <okf-skill-dir>/scripts/okf.py upgrade-bundle
+   python3 <okf-skill-dir>/scripts/okf.py init --dir ../<project>-knowledge
+   ```
+
+2. In the bundle, set `code_repo: ../<project>` in `.okf/config.yml`, so cited code is pinned to a commit. Delete `.github/workflows/conformance.yml`; `okf.yml` replaces it.
+3. Read the diff, then apply it. Name the author with `--by` when you know it, and add `--status draft` for pages nobody has reviewed.
+
+   ```bash
+   python3 <okf-skill-dir>/scripts/okf.py migrate --dry-run
+   python3 <okf-skill-dir>/scripts/okf.py migrate
+   ```
+
+4. Convert by hand any page it reports as `needs a hand edit`. Then finish:
+
+   ```bash
+   python3 <okf-skill-dir>/scripts/okf.py reindex
+   python3 <okf-skill-dir>/scripts/okf.py validate
+   python3 <okf-skill-dir>/scripts/okf.py lint
+   python3 <okf-skill-dir>/scripts/okf.py commit migrate "OKF v0.1 to v0.2"
+   ```
+
+5. Expect `L_EVIDENCE_CHANGED` findings: they name the pages whose cited code changed since they were written. Run `/okf sync` to rewrite them, then review with `okf.py review`.
 
 ## 5-Minute Quickstart
 
@@ -74,28 +100,7 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 
 ## Commands
 
-| Command | Summary |
-| --- | --- |
-| `/okf init` | Create or connect the knowledge bundle and pointer file (`okf.py init`). |
-| `/okf upgrade-bundle` | Refresh a bundle's vendored okf scripts and `.okf/VERSION`. |
-| `/okf source add <url\|file\|->` | Capture a source verbatim into `references/` with its outcome (`okf.py source add`). |
-| `/okf ingest <source…> [--batch]` | Capture sources, then compile the wiki pages they touch (Karpathy ingest). |
-| `/okf open [--viewer ok] [--no-install] [--no-browser]` | Open the bundle in a local viewer: Overdeck's read-only viewer by default, the OpenKnowledge editor only with `--viewer ok`. |
-| `/okf author "<topic>"` | Write or update one concept for one idea. |
-| `/okf convert <path>` | Convert existing docs into OKF without destructive edits. |
-| `/okf sync [--topic "<focus>"]` | Rewrite the concepts whose cited code or sources changed. |
-| `/okf study "<focus>"` | Pre-feature pass that documents current behavior. |
-| `/okf retro` | Post-implementation pass that captures rediscovered knowledge. |
-| `/okf extract "<query>" [--budget <tokens>]` | Return ranked concepts as cited evidence within a token budget. |
-| `/okf context [--budget <tokens>]` | Print a budgeted bundle digest for automatic agent context. |
-| `/okf query "<question>" [--file]` | Answer from the wiki with concept citations; `--file` files the answer back into `answers/`. |
-| `/okf eval` | Measure retrieval recall@k on golden questions from `.okf/config.yml`. |
-| `/okf validate` | Check OKF v0.2 conformance (exit 0 or 2). |
-| `/okf lint` | Run deterministic house checks (`--gate`, `--base <ref>`), then the optional semantic patrol. |
-| `/okf review` | List what awaits a person: drafts, contested, stale, failed sources, changed evidence. |
-| `/okf verify <concept…> --by human:<id>` | Record a person's review of pages; only a person runs it. |
-| `/okf embed [--profile <name>] [--init]` | Opt in to embeddings and update the shareable shards. |
-| `/okf publish --out <dir> [--check]` | Build a public static site from public concepts, with redaction. |
+[docs/USAGE.md](docs/USAGE.md) lists every `/okf` command with examples. Some run a script (`okf.py`); the others are playbooks in `references/ops/` that an agent follows, calling the same scripts for each mechanical step.
 
 ## Command-line interface
 
@@ -104,6 +109,7 @@ The scripts behind the commands are also one command-line tool, `scripts/okf.py`
 ```bash
 python3 scripts/okf.py init                              # scaffold ../<repo>-knowledge and connect it
 python3 scripts/okf.py upgrade-bundle --bundle ../acme-knowledge   # refresh vendored scripts
+python3 scripts/okf.py migrate --dry-run                 # show the OKF v0.1 to v0.2 changes
 python3 scripts/okf.py doctor --json                     # bundle facts and available tools
 python3 scripts/okf.py source add https://example.com/post   # capture a source verbatim into references/
 python3 scripts/okf.py validate                          # OKF v0.2 conformance (exit 0 or 2)

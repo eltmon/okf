@@ -6,9 +6,11 @@ import json
 from pathlib import Path
 import re
 
-HOSTS = Path(__file__).resolve().parents[1] / "references" / "hosts"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+HOSTS = REPO_ROOT / "references" / "hosts"
 HARNESSES = ("claude-code", "codex", "pi")
 JSON_BLOCK = re.compile(r"^```json\n(.*?)^```$", re.MULTILINE | re.DOTALL)
+DOC_LINK = re.compile(r"\]\((?!https?://)([^)#\s]+\.md)(?:#[^)]*)?\)")
 
 
 def _text(name: str) -> str:
@@ -33,3 +35,11 @@ def test_permission_example_is_json() -> None:
     assert len(blocks) == 2
     rules = [rule for block in blocks for rule in block.get("permissions", {}).get("allow", [])]
     assert rules == ["Bash(python3 */skills/okf/scripts/okf.py *)"]
+
+
+def test_relative_links_resolve() -> None:
+    docs = [REPO_ROOT / "README.md", REPO_ROOT / "docs" / "USAGE.md", *sorted(HOSTS.glob("*.md"))]
+    links = [(doc, target) for doc in docs for target in DOC_LINK.findall(doc.read_text(encoding="utf-8"))]
+    assert {f"references/hosts/{name}.md" for name in (*HARNESSES, "overdeck")} <= {target for _, target in links}
+    missing = [(doc.name, target) for doc, target in links if not (doc.parent / target).is_file()]
+    assert missing == []

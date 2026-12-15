@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-9",
   "created": "2026-12-15T03:05:09.022Z",
-  "updated": "2026-12-15T03:12:31.081Z",
+  "updated": "2026-12-15T03:12:31.503Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -144,6 +144,11 @@
     "skill-rewrite.ac5": {
       "status": "completed",
       "doneAt": "2026-12-15T03:12:31.081Z"
+    },
+    "readme": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-9",
+      "claimedAt": "2026-12-15T03:12:31.503Z"
     }
   }
 }

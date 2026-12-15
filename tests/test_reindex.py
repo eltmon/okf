@@ -3,10 +3,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-from okf.reindex import describe_directory, listing_for_directory
+from okf.reindex import NEW_INDEX_HEADERS, describe_directory, listing_for_directory, reindex_bundle
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GUIDE = "---\ntype: Guide\ntitle: {title}\ndescription: {title} desc.\n---\n\n{title} body.\n"
+ANSWER = "---\ntype: Answer\ntitle: {title}\ndescription: {description}\n---\n\n{title} body.\n"
+SOURCE = "---\ntype: Source\ntitle: {title}\ndescription: {description}\n---\n\n{title} body.\n"
 
 
 def _write(path: Path, content: str) -> None:
@@ -140,3 +142,48 @@ def test_template_index_has_no_github_line_and_validates(tmp_path: Path, scripts
         check=False,
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_new_answers_index_uses_template_heading(tmp_path: Path):
+    _write(tmp_path / "index.md", "# Root\n")
+    _write(tmp_path / "a.md", GUIDE.format(title="A"))
+    _write(tmp_path / "answers" / "q.md", ANSWER.format(title="Q?", description="D."))
+    reindex_bundle(tmp_path)
+    assert (tmp_path / "answers" / "index.md").read_text(encoding="utf-8") == (
+        NEW_INDEX_HEADERS["answers"] + "<!-- OKF:INDEX:BEGIN -->\n* [Q?](q.md) - D.\n<!-- OKF:INDEX:END -->\n"
+    )
+    assert "* [answers/](answers/) - Answers" in (tmp_path / "index.md").read_text(encoding="utf-8")
+
+
+def test_new_references_index_uses_template_heading(tmp_path: Path):
+    _write(tmp_path / "index.md", "# Root\n")
+    _write(tmp_path / "a.md", GUIDE.format(title="A"))
+    _write(tmp_path / "references" / "s.md", SOURCE.format(title="S", description="D."))
+    reindex_bundle(tmp_path)
+    assert (tmp_path / "references" / "index.md").read_text(encoding="utf-8") == (
+        NEW_INDEX_HEADERS["references"] + "<!-- OKF:INDEX:BEGIN -->\n* [S](s.md) - D.\n<!-- OKF:INDEX:END -->\n"
+    )
+    assert "* [references/](references/) - References" in (tmp_path / "index.md").read_text(encoding="utf-8")
+
+
+def test_nested_answers_directory_gets_default_heading(tmp_path: Path):
+    _write(tmp_path / "llm" / "answers" / "q.md", ANSWER.format(title="Q?", description="D."))
+    reindex_bundle(tmp_path)
+    assert (tmp_path / "llm" / "answers" / "index.md").read_text(encoding="utf-8").startswith("# Index\n\n")
+
+
+def test_existing_answers_index_keeps_its_text(tmp_path: Path):
+    _write(tmp_path / "answers" / "index.md", "# My answers\n\nOwn words.\n")
+    _write(tmp_path / "answers" / "q.md", ANSWER.format(title="Q?", description="D."))
+    reindex_bundle(tmp_path)
+    text = (tmp_path / "answers" / "index.md").read_text(encoding="utf-8")
+    assert "# My answers" in text
+    assert "Own words." in text
+    assert "<!-- OKF:INDEX:BEGIN -->\n* [Q?](q.md) - D.\n<!-- OKF:INDEX:END -->\n" in text
+
+
+def test_new_index_headers_match_templates():
+    for name in ("answers", "references"):
+        template = (REPO_ROOT / "templates" / "repo" / name / "index.md").read_text(encoding="utf-8")
+        before, _ = template.split("<!-- OKF:INDEX:BEGIN -->", 1)
+        assert NEW_INDEX_HEADERS[name] == before

@@ -4,6 +4,9 @@ Only the root and directories that directly hold a valid concept get an
 index.md. A child directory is listed only when a valid concept exists
 beneath it; its description comes from its own index.md. Directories are
 processed deepest first, and files that do not parse are returned as errors.
+A new index.md for the root's own answers/ or references/ directory starts
+from that directory's template heading (PRD OKF-7 WI-2) instead of a bare
+"# Index" line.
 """
 
 from __future__ import annotations
@@ -110,9 +113,32 @@ def replace_marked_section(existing: str, generated: str) -> str:
     return f"{existing}{BEGIN}\n{generated}{END}\n"
 
 
+NEW_INDEX_HEADERS = {
+    "answers": (
+        "# Answers\n\n"
+        "Answers filed back from questions: one `type: Answer` page each, citing the concepts it used.\n\n"
+    ),
+    "references": (
+        "# References\n\n"
+        "Captured sources: one verbatim `type: Source` page per article, paper, transcript or URL. "
+        "Concepts cite them in `sources`. Never edit a captured source.\n\n"
+    ),
+}
+DEFAULT_INDEX_HEADER = "# Index\n\n"
+
+
+def new_index_header(bundle_root: Path, directory: Path) -> str:
+    """The text a new index.md starts with: the template heading for root answers/ and references/ (PRD OKF-7 D8-D10)."""
+    root = bundle_root.resolve()
+    directory = directory.resolve()
+    if directory.parent == root:
+        return NEW_INDEX_HEADERS.get(directory.name, DEFAULT_INDEX_HEADER)
+    return DEFAULT_INDEX_HEADER
+
+
 def reindex_directory(bundle_root: Path, directory: Path, walk: BundleWalk | None = None) -> bool:
     index_path = directory / "index.md"
-    existing = index_path.read_text(encoding="utf-8") if index_path.exists() else "# Index\n\n"
+    existing = index_path.read_text(encoding="utf-8") if index_path.exists() else new_index_header(bundle_root, directory)
     generated = listing_for_directory(bundle_root, directory, walk)
     updated = replace_marked_section(existing, generated)
     if updated != existing:

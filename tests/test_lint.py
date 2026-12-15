@@ -558,6 +558,24 @@ def test_reading_path_concept_is_not_an_orphan(tmp_path):
     assert _orphans(bundle) == []
 
 
+def test_answer_is_never_an_orphan(tmp_path):
+    a = "---\ntype: Note\ndescription: A.\n---\n# A\n\nNothing links here.\n"
+    answer = (
+        "---\ntype: Answer\ntitle: What is A?\ndescription: A is A.\n"
+        "sources:\n  - id: a\n    resource: /a.md\n    title: A\n---\n"
+        "# What is A?\n\n[A](/a.md) answers it.\n"
+    )
+    bundle = _bundle(tmp_path, {"a.md": a, "answers/q.md": answer})
+    assert _orphans(bundle) == []
+
+
+def test_type_answer_check_is_case_insensitive(tmp_path):
+    answer = "---\ntype: ' answer '\ntitle: What is A?\ndescription: A is A.\n---\n# What is A?\n\nNothing links here.\n"
+    concept = "---\ntype: Concept\ndescription: C.\n---\n# C\n\nNothing links here.\n"
+    bundle = _bundle(tmp_path, {"answers/q.md": answer, "c.md": concept})
+    assert _orphans(bundle) == ["LINT L_ORPHAN c.md: no other concept links to this concept"]
+
+
 def test_path_codes_are_not_gated_by_default(tmp_path, scripts_dir):
     bundle = _bundle(tmp_path, {"wiki/toc.md": _toc("1. [A](a.md)\n"), "wiki/a.md": PATH_A, "wiki/b.md": PATH_B})
     result = _okf(scripts_dir, "lint", bundle, "--gate")

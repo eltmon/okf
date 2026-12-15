@@ -154,6 +154,19 @@ python3 <okf-skill-dir>/scripts/okf.py context --budget 1500
 - Ends with the 5 newest `log.md` entries.
 - `--budget` (default 1500, at least 200) bounds the whole output. See `references/hosts/` for hook wiring.
 
+## `/okf query "<question>" [--file]`
+
+Answer a question from the wiki with concept citations, and optionally file the answer back as a new page.
+
+```bash
+/okf query "How does the wiki grow when answers become pages?" --file
+```
+
+- Follows `references/ops/query.md`: read the index first, then retrieve with `okf.py extract --json`, and cite concept IDs for every claim.
+- When no concept supports any part of the question, it says "This is not in the wiki." and suggests `/okf ingest`, `/okf study` or `/okf author`.
+- With `--file`, or when the user agrees, it files the answer back into `answers/<slug>.md` from `templates/answer.md` (`type: Answer`, `status: draft`, `sources` the concepts it cited, never a Source or another Answer).
+- Finishes with `okf.py reindex`, `okf.py log query`, `okf.py validate`, `okf.py lint` and `okf.py commit query "<summary>"`.
+
 ## `/okf eval`
 
 Measure retrieval quality on golden questions.
@@ -205,7 +218,7 @@ python3 scripts/okf.py lint --bundle . --gate --base origin/main
 - Exit 0 when nothing is reported and 1 when anything is. With `--gate`, exit 2 only when a finding's code is in `.okf/config.yml` `lint.gate` (default: the section ID and inbound codes), otherwise 0.
 - `--base <ref>` reports only findings that are new since the merge base of `<ref>` and `HEAD`.
 - It also reports the reading path (`L_PATH_*`) and diagrams (`L_DIAGRAM_*`); see references/reading-path.md and references/diagrams.md.
-- The semantic patrol finds contradictions, stale concepts, orphaned links, missing citations, and oversized concepts. It is advisory and does not replace `okf.py validate`.
+- The semantic pass (`references/ops/lint.md`) starts from `okf.py lint --json` and checks the 12 categories in its checklist, including Karpathy's missing pages, cross-references, data gaps and suggested questions and sources, the voice rule and contested claims. It is advisory, writes nothing, and does not replace `okf.py validate`.
 - See [references/conformance.md](../references/conformance.md) for every code.
 
 ## `/okf embed [--profile <name>] [--init]`

@@ -13,7 +13,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-COMMANDS = ["init", "upgrade-bundle", "source add", "ingest", "author", "convert", "sync", "study", "retro", "extract", "context", "eval", "validate", "lint", "open", "review", "verify", "embed", "publish"]
+COMMANDS = ["init", "upgrade-bundle", "source add", "ingest", "author", "convert", "sync", "study", "retro", "extract", "context", "query", "eval", "validate", "lint", "open", "review", "verify", "embed", "publish"]
 
 CHECKS = [
     *[("SKILL.md", f"^## `/okf {command}", f"SKILL.md documents /okf {command}") for command in COMMANDS],
@@ -22,6 +22,9 @@ CHECKS = [
     ('SKILL.md', 'answer only from loaded concepts', 'reading rule: answer only from loaded concepts'),
     ('SKILL.md', 'cite concept IDs', 'reading rule: cite concept IDs'),
     ('SKILL.md', 'never invent missing knowledge', 'reading rule: never invent'),
+    ('SKILL.md', r'references/ops/query\.md', 'SKILL.md points to the query playbook'),
+    ('README.md', r'^### Query$', 'README describes query in the loop'),
+    ('SKILL.md', r'templates/answer\.md', 'SKILL.md names the answer template'),
     ('references/spec.md', '0b87c52c6ef999286c745e19998fdfcd03d5dbee', 'spec includes upstream source commit SHA'),
     ('SKILL.md', r'^## Trust Rules$', 'SKILL.md has the trust rules'),
     ('SKILL.md', r'references/ops/sync\.md', 'sync points to its playbook'),
@@ -53,11 +56,11 @@ CHECKS = [
     ('references/okf-embeddings.md', 'okf_embeddings_version` controls compatibility', 'okf-embeddings doc includes succession clause'),
     ('templates/okf-embeddings.yaml', 'provider: ollama', 'embedding manifest template uses ollama default'),
     ('templates/okf-embeddings.yaml', 'model: nomic-embed-text', 'embedding manifest template uses nomic-embed-text'),
-    ('references/lint-prompt.md', 'Contradictions', 'lint prompt patrols contradictions'),
-    ('references/lint-prompt.md', 'Staleness', 'lint prompt patrols staleness'),
-    ('references/lint-prompt.md', 'Orphans', 'lint prompt patrols orphans'),
-    ('references/lint-prompt.md', 'Oversized concepts', 'lint prompt patrols oversized concepts'),
-    ('references/lint-prompt.md', 'never blocks merges', 'lint prompt is advisory only'),
+    ('references/ops/lint.md', r'^- id: "contradiction"$', 'lint playbook checks contradictions'),
+    ('references/ops/lint.md', r'^- id: "stale-claim"$', 'lint playbook checks stale claims'),
+    ('references/ops/lint.md', r'^- id: "orphan"$', 'lint playbook checks orphans'),
+    ('references/ops/lint.md', r'^- id: "oversized"$', 'lint playbook checks oversized concepts'),
+    ('references/ops/lint.md', 'never blocks merges', 'lint playbook is advisory only'),
     ('SKILL.md', 'writes nothing without explicit confirmation', 'SKILL.md says lint writes nothing without confirmation'),
     ('references/model-bridges.md', 'codex login status', 'model bridges require codex auth check'),
     ('references/model-bridges.md', 'codex exec -m <model> --sandbox workspace-write --output-last-message <output-file> "<prompt>"', 'model bridges document codex exec invocation shape'),

@@ -1,0 +1,195 @@
+{
+  "version": "1",
+  "issueId": "OKF-7",
+  "created": "2026-12-15T01:21:00.037Z",
+  "updated": "2026-12-15T02:25:23.109Z",
+  "gitState": {},
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: This is a Python project (tests under tests/test_*.py, pytest), not TS/JS; the gate's *.test.ts/*.spec.ts pattern never matches here. tests/test_query_e2e.py (commit e878587b80) covers the scripted query --file e2e test with a stub LLM step; tests/test_ops_lint.py (commit c5046ef0dc) covers the lint.md checklist-block test (test_checklist_matches_the_prd_block etc.).",
+      "recordedAt": "2026-12-15T02:25:23.109Z"
+    }
+  ],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "answer-template": {
+      "status": "completed",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:21:00.037Z",
+      "doneAt": "2026-12-15T01:21:52.133Z"
+    },
+    "answer-template.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:21:52.133Z"
+    },
+    "answer-template.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:21:52.133Z"
+    },
+    "answer-template.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:21:52.133Z"
+    },
+    "reindex-index-headings": {
+      "status": "completed",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:21:57.440Z",
+      "doneAt": "2026-12-15T01:24:14.248Z"
+    },
+    "reindex-index-headings.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:24:14.248Z"
+    },
+    "reindex-index-headings.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:24:14.248Z"
+    },
+    "reindex-index-headings.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:24:14.248Z"
+    },
+    "reindex-index-headings.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:24:14.248Z"
+    },
+    "reindex-index-headings.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:24:14.248Z"
+    },
+    "lint-answer-orphan": {
+      "status": "completed",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:25:48.382Z",
+      "doneAt": "2026-12-15T01:26:56.226Z"
+    },
+    "lint-answer-orphan.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:26:56.226Z"
+    },
+    "lint-answer-orphan.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:26:56.226Z"
+    },
+    "lint-answer-orphan.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:26:56.226Z"
+    },
+    "query-playbook": {
+      "status": "completed",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:27:00.717Z",
+      "doneAt": "2026-12-15T01:28:43.597Z"
+    },
+    "query-playbook.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:28:43.597Z"
+    },
+    "query-playbook.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:28:43.597Z"
+    },
+    "query-playbook.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:28:43.597Z"
+    },
+    "query-playbook.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:28:43.597Z"
+    },
+    "lint-playbook": {
+      "status": "completed",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:28:47.880Z",
+      "doneAt": "2026-12-15T01:31:14.973Z"
+    },
+    "lint-playbook.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:31:14.973Z"
+    },
+    "lint-playbook.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:31:14.973Z"
+    },
+    "lint-playbook.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:31:14.973Z"
+    },
+    "lint-playbook.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:31:14.973Z"
+    },
+    "lint-playbook.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:31:14.973Z"
+    },
+    "query-e2e": {
+      "status": "completed",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:31:19.485Z",
+      "doneAt": "2026-12-15T01:34:07.790Z"
+    },
+    "query-e2e.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:34:07.790Z"
+    },
+    "query-e2e.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:34:07.790Z"
+    },
+    "query-e2e.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:34:07.790Z"
+    },
+    "query-e2e.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:34:07.790Z"
+    },
+    "query-e2e.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:34:07.790Z"
+    },
+    "docs-query": {
+      "status": "completed",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:34:12.484Z",
+      "doneAt": "2026-12-15T01:37:14.963Z"
+    },
+    "docs-query.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:37:14.963Z"
+    },
+    "docs-query.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:37:14.963Z"
+    },
+    "docs-query.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:37:14.963Z"
+    },
+    "docs-query.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:37:14.963Z"
+    },
+    "manual-acceptance": {
+      "status": "completed",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:37:25.489Z",
+      "doneAt": "2026-12-15T02:23:34.398Z"
+    },
+    "manual-acceptance.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T02:23:34.398Z"
+    },
+    "manual-acceptance.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T02:23:34.398Z"
+    },
+    "manual-acceptance.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T02:23:34.398Z"
+    }
+  }
+}

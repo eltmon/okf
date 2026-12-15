@@ -8,6 +8,7 @@ import shutil
 
 import pytest
 
+import okf.snapshot as snapshot_module
 from okf.snapshot import make_snapshot, remove_snapshot
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "v02_full"
@@ -72,6 +73,24 @@ def test_snapshot_git_init(tmp_path: Path):
         assert not (snapshot / ".git" / "MARKER").exists()
     finally:
         remove_snapshot(snapshot)
+
+
+def test_snapshot_cleans_up_on_copy_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    bundle = _bundle(tmp_path)
+    (bundle / "dangling.md").symlink_to(bundle / "does-not-exist.md")
+
+    fake_root = tmp_path / "okf-open-fake"
+
+    def fake_mkdtemp(prefix: str = "") -> str:
+        fake_root.mkdir()
+        return str(fake_root)
+
+    monkeypatch.setattr(snapshot_module.tempfile, "mkdtemp", fake_mkdtemp)
+
+    with pytest.raises(shutil.Error):
+        make_snapshot(bundle, git=None)
+
+    assert not fake_root.exists()
 
 
 def test_remove_snapshot(tmp_path: Path):

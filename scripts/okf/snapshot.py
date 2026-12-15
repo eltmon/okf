@@ -20,10 +20,15 @@ def _ignore(_directory: str, names: list[str]) -> set[str]:
 
 
 def make_snapshot(bundle: Path, git: str | None) -> Path:
-    dest = Path(tempfile.mkdtemp(prefix="okf-open-")) / "bundle"
-    shutil.copytree(bundle, dest, symlinks=False, ignore=_ignore)
-    if git is not None:
-        subprocess.run([git, "init", "--quiet", str(dest)], capture_output=True, check=False)
+    temp_dir = Path(tempfile.mkdtemp(prefix="okf-open-"))
+    dest = temp_dir / "bundle"
+    try:
+        shutil.copytree(bundle, dest, symlinks=False, ignore=_ignore)
+        if git is not None:
+            subprocess.run([git, "init", "--quiet", str(dest)], capture_output=True, check=False)
+    except BaseException:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise
     return dest
 
 

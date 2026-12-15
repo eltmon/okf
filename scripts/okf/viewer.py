@@ -159,5 +159,5 @@ def no_viewer_lines(bundle: Path, result: NoViewer, viewer: str) -> list[str]:
     if viewer == "auto":
         lines.append(f"Install Node.js 22 or newer, then run: npx {NPX_PACKAGE} {bundle}")
     if result.ok_available:
-        lines.append("Or run the OpenKnowledge editor on a copy: okf.py open --viewer ok")
+        lines.append(f"Or run the OpenKnowledge editor on a copy: okf.py open --viewer ok --bundle {shlex.quote(str(bundle))}")
     return lines

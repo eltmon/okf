@@ -56,6 +56,22 @@ if log_path:
 sys.exit(int(os.environ.get("OKF_STUB_EXIT", "0")))
 """
 
+NPX_TREE_BODY = """
+import time as _time
+argv = sys.argv[1:]
+grandchild_pid = os.fork()
+if grandchild_pid == 0:
+    _time.sleep(30)
+    os._exit(0)
+entry = {"bin": "npx", "argv": argv, "cwd": os.getcwd(), "pid": os.getpid(), "grandchild_pid": grandchild_pid}
+log_path = os.environ.get("OKF_STUB_LOG")
+if log_path:
+    with open(log_path, "a") as fh:
+        fh.write(json.dumps(entry) + "\\n")
+os.waitpid(grandchild_pid, 0)
+sys.exit(int(os.environ.get("OKF_STUB_EXIT", "0")))
+"""
+
 OK_BODY = """
 import time as _time
 argv = sys.argv[1:]
@@ -85,11 +101,12 @@ def _stub(directory: Path, name: str, body: str) -> None:
 STUB_BODIES = {"pan": PAN_BODY, "node": NODE_BODY, "npx": NPX_BODY, "ok": OK_BODY}
 
 
-def _make_env(tmp_path: Path, binaries: list[str]) -> tuple[dict[str, str], Path]:
+def _make_env(tmp_path: Path, binaries: list[str], overrides: dict[str, str] | None = None) -> tuple[dict[str, str], Path]:
     stub_dir = tmp_path / "stub-bin"
     stub_dir.mkdir()
+    bodies = {**STUB_BODIES, **(overrides or {})}
     for name in binaries:
-        _stub(stub_dir, name, STUB_BODIES[name])
+        _stub(stub_dir, name, bodies[name])
     log_path = tmp_path / "stub.log"
     env = dict(os.environ)
     env["PATH"] = str(stub_dir)
@@ -243,6 +260,58 @@ def test_sigterm_stops_viewer_and_removes_snapshot(tmp_path: Path, scripts_dir: 
         if proc.poll() is None:
             proc.kill()
             proc.wait()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals/fork only")
+def test_sigterm_kills_a_non_exec_grandchild_too(tmp_path: Path, scripts_dir: Path):
+    """npx and ok each serve from a grandchild; a stub that execs can't catch a leaked one (review finding)."""
+    bundle = tmp_path / "kb"
+    shutil.copytree(FIXTURE, bundle)
+
+    env, log_path = _make_env(tmp_path, ["npx", "node"], overrides={"npx": NPX_TREE_BODY})
+
+    proc = subprocess.Popen(
+        [sys.executable, str(scripts_dir / "okf.py"), "open", "--bundle", "kb", "--no-browser"],
+        cwd=tmp_path,
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        deadline = time.monotonic() + 5
+        grandchild_pid = None
+        while time.monotonic() < deadline:
+            entries = [entry for entry in _log_entries(log_path) if entry["bin"] == "npx"]
+            if entries:
+                grandchild_pid = entries[0]["grandchild_pid"]
+                break
+            time.sleep(0.05)
+        assert grandchild_pid is not None, "npx stub never logged its grandchild pid"
+        os.kill(grandchild_pid, 0)  # still alive before we signal anything
+
+        os.kill(proc.pid, signal.SIGTERM)
+        returncode = proc.wait(timeout=10)
+        assert returncode == 0
+
+        deadline = time.monotonic() + 5
+        grandchild_alive = True
+        while time.monotonic() < deadline:
+            try:
+                os.kill(grandchild_pid, 0)
+            except ProcessLookupError:
+                grandchild_alive = False
+                break
+            time.sleep(0.05)
+        assert not grandchild_alive, "the grandchild outlived SIGTERM to okf.py open"
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        if grandchild_pid is not None:
+            try:
+                os.kill(grandchild_pid, signal.SIGKILL)
+            except OSError:
+                pass
 
 
 def test_auto_ignores_installed_ok(tmp_path: Path, scripts_dir: Path):

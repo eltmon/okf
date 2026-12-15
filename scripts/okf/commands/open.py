@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
+import shutil
 import signal
 import socket
 import subprocess
 import sys
+import time
 
 from okf.cli import resolve_or_report
 from okf.doctor import SystemProbes
@@ -25,6 +28,14 @@ DESCRIPTION = (
     "line printed names the viewer and its command; --dry-run prints only that line. Exit 0 when the viewer "
     "stops normally, 2 when no viewer is available (E_NO_VIEWER) or the viewer fails (E_VIEWER_FAILED)."
 )
+
+TERMINATE_GRACE_SECONDS = 5.0
+GROUP_POLL_INTERVAL_SECONDS = 0.05
+GROUP_POLL_MAX_ATTEMPTS = 40  # ~2s: extra allowance for a grandchild that outlives the direct child
+
+# SIGHUP too: start_new_session moves the viewer out of okf's controlling terminal, so a
+# hangup (the terminal closing) would otherwise orphan it instead of stopping it.
+MANAGED_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 
 
 def _port(text: str) -> int:
@@ -45,25 +56,86 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--port", type=_port, metavar="N", help="port for the viewer, 0-65535")
 
 
-def _sigterm_to_keyboard_interrupt(signum: int, frame: object) -> None:
+def _signal_to_keyboard_interrupt(signum: int, frame: object) -> None:
     raise KeyboardInterrupt
 
 
+def _install_stop_handlers() -> dict[int, object]:
+    return {sig: signal.signal(sig, _signal_to_keyboard_interrupt) for sig in MANAGED_SIGNALS}
+
+
+def _restore_signal_handlers(previous: dict[int, object]) -> None:
+    for sig, handler in previous.items():
+        signal.signal(sig, handler)
+
+
+def _group_is_gone(pgid: int) -> bool:
+    try:
+        os.killpg(pgid, 0)
+    except OSError:
+        return True
+    return False
+
+
+def _wait_for_group_exit(process: subprocess.Popen, pgid: int | None, grace_seconds: float) -> bool:
+    """Reap the direct child, then confirm its whole process group is gone.
+
+    npx and ok each serve from a grandchild, so the direct child can exit
+    while a grandchild lingers: keep polling the group itself, not just the
+    child, before declaring the viewer stopped.
+    """
+    try:
+        process.wait(timeout=grace_seconds)
+    except subprocess.TimeoutExpired:
+        return False
+    if pgid is None:
+        return True
+    for _ in range(GROUP_POLL_MAX_ATTEMPTS):
+        if _group_is_gone(pgid):
+            return True
+        time.sleep(GROUP_POLL_INTERVAL_SECONDS)
+    return _group_is_gone(pgid)
+
+
+def _stop_process_group(process: subprocess.Popen) -> None:
+    """Stop process and every process in its group: npx/ok each serve from a grandchild."""
+    try:
+        pgid = os.getpgid(process.pid)
+    except OSError:
+        pgid = None
+    if pgid is not None:
+        try:
+            os.killpg(pgid, signal.SIGTERM)
+        except OSError:
+            pass
+    if _wait_for_group_exit(process, pgid, TERMINATE_GRACE_SECONDS):
+        return
+    if pgid is not None:
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except OSError:
+            pass
+    _wait_for_group_exit(process, pgid, TERMINATE_GRACE_SECONDS)
+
+
 def _run_foreground(argv: list[str], cwd: Path | None, bundle: Path, tier: str) -> int:
-    previous_handler = signal.signal(signal.SIGTERM, _sigterm_to_keyboard_interrupt)
+    previous_handlers = _install_stop_handlers()
     try:
         try:
-            completed = subprocess.run(list(argv), cwd=cwd, check=False)
-        except KeyboardInterrupt:
-            return 0
+            process = subprocess.Popen(list(argv), cwd=cwd, start_new_session=True)
         except OSError as error:
             print(command_error("E_VIEWER_FAILED", str(bundle), str(error)), file=sys.stderr)
             return 2
+        try:
+            returncode = process.wait()
+        except KeyboardInterrupt:
+            _stop_process_group(process)
+            return 0
     finally:
-        signal.signal(signal.SIGTERM, previous_handler)
-    if completed.returncode in (0, 130, -2):
+        _restore_signal_handlers(previous_handlers)
+    if returncode in (0, 130, -2):
         return 0
-    print(command_error("E_VIEWER_FAILED", str(bundle), f"{tier} exited with code {completed.returncode}"), file=sys.stderr)
+    print(command_error("E_VIEWER_FAILED", str(bundle), f"{tier} exited with code {returncode}"), file=sys.stderr)
     return 2
 
 
@@ -73,32 +145,55 @@ def _free_port() -> int:
         return sock.getsockname()[1]
 
 
+def _ok_init_failure_message(returncode: int, captured_stderr: str) -> str:
+    message = f"ok init exited with code {returncode}"
+    stripped = captured_stderr.strip()
+    if stripped:
+        message = f"{message}: {stripped.splitlines()[-1]}"
+    return message
+
+
 def _run_ok(launch: Launch, bundle: Path, args: argparse.Namespace, probes: SystemProbes) -> int:
     ok_path = launch.argv[0]
     open_browser = not args.no_browser
-    ui_display = str(args.port) if args.port is not None else "<ui-port>"
+    ui_display = str(args.port) if args.port else "<ui-port>"
     print(launch_line(launch, ok_start_argv(ok_path, "<snapshot>", "<api-port>", ui_display, open_browser)))
     sys.stdout.flush()
     if args.dry_run:
         return 0
 
-    snapshot = make_snapshot(bundle, probes.which("git"))
+    previous_handlers = _install_stop_handlers()
     try:
-        init_result = subprocess.run(ok_init_argv(ok_path, str(snapshot)), capture_output=True, text=True, check=False)
-        if init_result.returncode != 0:
-            print(command_error("E_VIEWER_FAILED", str(bundle), f"ok init exited with code {init_result.returncode}"), file=sys.stderr)
+        try:
+            snapshot = make_snapshot(bundle, probes.which("git"))
+        except KeyboardInterrupt:
+            return 0
+        except (OSError, shutil.Error) as error:
+            print(command_error("E_VIEWER_FAILED", str(bundle), str(error)), file=sys.stderr)
             return 2
 
-        api_port = _free_port()
-        ui_port = args.port if args.port is not None else _free_port()
-        print(f"Viewer: http://127.0.0.1:{ui_port}/")
-        print("Edits in this viewer change a temporary copy and are discarded when it stops.")
-        sys.stdout.flush()
+        try:
+            try:
+                init_result = subprocess.run(ok_init_argv(ok_path, str(snapshot)), capture_output=True, text=True, check=False)
+            except KeyboardInterrupt:
+                return 0
+            if init_result.returncode != 0:
+                message = _ok_init_failure_message(init_result.returncode, init_result.stderr or "")
+                print(command_error("E_VIEWER_FAILED", str(bundle), message), file=sys.stderr)
+                return 2
 
-        start_argv = ok_start_argv(ok_path, str(snapshot), str(api_port), str(ui_port), open_browser)
-        return _run_foreground(start_argv, None, bundle, "ok")
+            api_port = _free_port()
+            ui_port = args.port if args.port else _free_port()
+            print(f"Viewer: http://127.0.0.1:{ui_port}/")
+            print("Edits in this viewer change a temporary copy and are discarded when it stops.")
+            sys.stdout.flush()
+
+            start_argv = ok_start_argv(ok_path, str(snapshot), str(api_port), str(ui_port), open_browser)
+            return _run_foreground(start_argv, None, bundle, "ok")
+        finally:
+            remove_snapshot(snapshot)
     finally:
-        remove_snapshot(snapshot)
+        _restore_signal_handlers(previous_handlers)
 
 
 def run(args: argparse.Namespace) -> int:

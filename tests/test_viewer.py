@@ -180,4 +180,4 @@ def test_no_viewer_lines_name_npx_hint():
     )
     lines = no_viewer_lines(bundle, result, "auto")
     assert any("npx @overdeck/okf /kb" in line for line in lines)
-    assert any("okf.py open --viewer ok" in line for line in lines)
+    assert any("okf.py open --viewer ok --bundle /kb" in line for line in lines)

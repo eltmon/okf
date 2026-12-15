@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-9",
   "created": "2026-12-15T03:05:09.022Z",
-  "updated": "2026-12-15T03:07:36.012Z",
+  "updated": "2026-12-15T03:08:29.434Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -36,9 +36,30 @@
       "doneAt": "2026-12-15T03:07:27.449Z"
     },
     "migrate-command": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-9",
-      "claimedAt": "2026-12-15T03:07:36.012Z"
+      "claimedAt": "2026-12-15T03:07:36.012Z",
+      "doneAt": "2026-12-15T03:08:29.434Z"
+    },
+    "migrate-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T03:08:29.434Z"
+    },
+    "migrate-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T03:08:29.434Z"
+    },
+    "migrate-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T03:08:29.434Z"
+    },
+    "migrate-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-15T03:08:29.434Z"
+    },
+    "migrate-command.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-15T03:08:29.434Z"
     }
   }
 }

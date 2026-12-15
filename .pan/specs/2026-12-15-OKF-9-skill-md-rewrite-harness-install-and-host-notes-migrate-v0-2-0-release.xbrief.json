@@ -4,17 +4,17 @@
     "created": "2026-12-15T03:04:38Z",
     "author": "overdeck/0.0.0",
     "description": "Plan for OKF-9: SKILL.md rewrite, harness install and host notes, `migrate`, v0.2.0 release",
-    "updated": "2026-12-15T03:04:39.931Z"
+    "updated": "2026-12-15T03:04:52.195Z"
   },
   "plan": {
     "id": "okf-9",
     "title": "SKILL.md rewrite, harness install and host notes, `migrate`, v0.2.0 release",
-    "status": "proposed",
+    "status": "running",
     "uid": "89e76bf9-1c8a-4ca1-85c6-5dd39c6f440d",
     "author": "agent:claude-opus-5-5",
-    "sequence": 2,
+    "sequence": 5,
     "created": "2026-12-15T03:04:38Z",
-    "updated": "2026-12-15T03:04:39.931Z",
+    "updated": "2026-12-15T03:04:52.195Z",
     "references": [
       {
         "uri": "https://github.com/eltmon/okf/issues/9",
@@ -862,5 +862,5 @@
       }
     ]
   },
-  "status": "proposed"
+  "status": "active"
 }

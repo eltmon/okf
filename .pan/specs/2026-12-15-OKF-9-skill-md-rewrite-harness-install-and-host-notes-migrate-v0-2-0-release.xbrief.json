@@ -1,0 +1,866 @@
+{
+  "xBRIEFInfo": {
+    "version": "0.8",
+    "created": "2026-12-15T03:04:38Z",
+    "author": "overdeck/0.0.0",
+    "description": "Plan for OKF-9: SKILL.md rewrite, harness install and host notes, `migrate`, v0.2.0 release",
+    "updated": "2026-12-15T03:04:39.931Z"
+  },
+  "plan": {
+    "id": "okf-9",
+    "title": "SKILL.md rewrite, harness install and host notes, `migrate`, v0.2.0 release",
+    "status": "proposed",
+    "uid": "89e76bf9-1c8a-4ca1-85c6-5dd39c6f440d",
+    "author": "agent:claude-opus-5-5",
+    "sequence": 2,
+    "created": "2026-12-15T03:04:38Z",
+    "updated": "2026-12-15T03:04:39.931Z",
+    "references": [
+      {
+        "uri": "https://github.com/eltmon/okf/issues/9",
+        "label": "OKF-9",
+        "type": "issue"
+      }
+    ],
+    "tags": [
+      "skill",
+      "docs",
+      "migrate",
+      "release",
+      "v0.2"
+    ],
+    "metadata": {
+      "sizeJustification": "This is the closing issue of the v0.2.0 release. SKILL.md, docs/USAGE.md, README.md, the host notes and tests/test_docs_contract.py pin each other's text, so a split would ship a red suite or lose rules between issues. Most files are small prose or test files whose full text is in the PRD, and the subsystem count is inflated because each tests/*.py file counts as its own subsystem.",
+      "canonicalFilename": "2026-12-15-OKF-9-skill-md-rewrite-harness-install-and-host-notes-migrate-v0-2-0-release.xbrief.json",
+      "promotionIntent": "automatic"
+    },
+    "narratives": {
+      "Problem": "SKILL.md is 317 lines of repeated prose with Claude-only frontmatter, install notes are incomplete for Codex and Pi, v0.1 bundles have no migration, no test runs the whole loop, and v0.2.0 has no version bump or changelog.",
+      "Proposal": "Replace SKILL.md with a 97-line portable contract whose command table is parsed by a test and generates the table in docs/USAGE.md. Move verb rules to docs/USAGE.md and playbooks, and model and install notes to references/hosts/. Add okf.py migrate, which splices v0.1 pages to v0.2 and pins cited code to a commit. Add scripts/acceptance.sh, run by pytest. Set the version to 0.2.0 with a changelog and a release guide. Every text is in the PRD's appendices and passed the full suite in a scratch copy on Python 3.10 and 3.12.",
+      "NonGoals": "- No git tag, GitHub release or comment on eltmon/overdeck#4409 from the work agent; these follow the merge\n- No change to eltmon/overdeck or eltmon/overdeck-knowledge (PAN-B, PAN-C)\n- migrate does not create .okf/config.yml, CI workflows or CODEOWNERS, repair log.md, guess authors from git history, or commit\n- No Pi extension and no Codex hooks for automatic context\n- No removal of the v0.1 script shims (v0.3) and no OKF v0.3 support\n- No change to .github/workflows/"
+    },
+    "autoDecisions": [
+      {
+        "summary": "SKILL.md drops allowed-tools and triggers without a separate loader test.",
+        "rationale": "The issue's acceptance criterion allows only name and description, and outranks the parent PRD's 'test first' note. Pi ignores allowed-tools; the Claude Code note gives the equivalent permission rule."
+      },
+      {
+        "summary": "--model becomes a hint and the hard-error template is removed.",
+        "rationale": "Parent PRD §4.5 says so; most harnesses cannot switch models mid-session."
+      },
+      {
+        "summary": "migrate changes pages, the root index version and the log only; okf.py init adds config, CI and layout files.",
+        "rationale": "okf.py init already does this for an existing bundle without overwriting anything; tested on a clone of overdeck-knowledge."
+      },
+      {
+        "summary": "migrate writes generated.by unknown/unknown unless --by is given.",
+        "rationale": "v0.2 requires an actor and v0.1 recorded none; naming the migration process or a harness would be false."
+      },
+      {
+        "summary": "migrate leaves status absent unless --status is given, and takes concept or directory arguments.",
+        "rationale": "Absent means stable in the spec; PAN-C needs draft for three pages and different authors per group."
+      },
+      {
+        "summary": "The v01_minimal fixture gains two [n] markers.",
+        "rationale": "The issue wants footnotes proved on that fixture and it has no markers; the two test files that use it pass with the change."
+      },
+      {
+        "summary": "acceptance.sh runs in CI through pytest, not a new workflow step.",
+        "rationale": "selftest.sh already runs pytest on both Python versions, a test pins the workflow's steps, and the push token has no workflow scope."
+      },
+      {
+        "summary": "The v0.2.0 tag, the push and the comment on eltmon/overdeck#4409 are post-merge steps outside the plan items.",
+        "rationale": "The tag must name the merge commit on main, which does not exist before this PR merges. The PRD's Release section and docs/RELEASING.md give the commands."
+      },
+      {
+        "summary": "A harness that cannot run is recorded with its exact error and raised with pan ask.",
+        "rationale": "The issue asks for all three harnesses, so a gap needs the operator's knowledge rather than a silent skip."
+      }
+    ],
+    "items": [
+      {
+        "id": "migrate-library",
+        "title": "Add scripts/okf/migrate.py: the v0.1 to v0.2 page transform",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T03:04:38Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "backend",
+          "issueLabel": "okf-9",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/migrate.py",
+            "tests/test_migrate.py"
+          ],
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_migrate.py"
+          ],
+          "expected_outputs": [
+            "tests/test_migrate.py passes"
+          ],
+          "traces": [
+            "FR-6",
+            "NFR-1",
+            "NFR-4",
+            "NFR-5"
+          ],
+          "foundationFor": [
+            "migrate-command",
+            "acceptance-script"
+          ],
+          "parallelSafeReason": "Adds two new files and edits none."
+        },
+        "narrative": {
+          "Action": "PRD .pan/drafts/OKF-9.md WI-1 and Appendix B, decisions D9 to D18. Create scripts/okf/migrate.py with the Appendix B text unchanged: migrate_page() converts one page's text, and plan_migration() returns the planned changes for a bundle. Neither writes a file. Then write tests/test_migrate.py with the 15 tests WI-1 names, using a fake pin function."
+        },
+        "items": [
+          {
+            "id": "migrate-library.ac1",
+            "title": "Given timestamp values 2026-07-07T00:00:00Z, 2026-07-07 and 2026-07-07T02:00:00+02:00, migrate_page returns generated with by unknown/unknown and at 2026-07-07T00:00:00Z in the place of the timestamp line",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "migrate-library.ac2",
+            "title": "Given a frontmatter line 'x: [1, 2]   # keep', when the page is migrated, then that line survives byte for byte",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "migrate-library.ac3",
+            "title": "Given markers [1], [1][2] and [1, 2] in prose, migrate_page returns [^c1], [^c1][^c2] and [^c1][^c2] with one footnote definition per cited entry, and preserves [text][1], [1](url), \\[1] and markers inside code",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "migrate-library.ac4",
+            "title": "Given a # Citations section with a prose line, a repeated number, an existing sources key or an existing [^c1] footnote, migrate_page preserves the body and returns one problem that names the reason",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "migrate-library.ac5",
+            "title": "Given a plan applied to a copy of v01_minimal, when plan_migration runs again, then it returns no changes",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "migrate-command",
+        "title": "Add the okf.py migrate command",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T03:04:38Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "backend",
+          "issueLabel": "okf-9",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/commands/migrate.py",
+            "scripts/okf/findings.py",
+            "scripts/okf/commands/commit.py",
+            "references/conformance.md",
+            "docs/CLI.md",
+            "tests/fixtures/v01_minimal/systems/payroll.md",
+            "tests/test_migrate_command.py",
+            "tests/test_cli_docs.py",
+            "tests/test_findings.py",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_migrate_command.py tests/test_cli_docs.py tests/test_findings.py tests/test_docs_contract.py tests/test_fixtures_v01_v02.py tests/test_doctor_snapshot.py"
+          ],
+          "expected_outputs": [
+            "tests/test_migrate_command.py passes",
+            "tests/test_cli_docs.py passes",
+            "tests/test_findings.py passes",
+            "tests/test_docs_contract.py passes",
+            "tests/test_fixtures_v01_v02.py passes",
+            "tests/test_doctor_snapshot.py passes"
+          ],
+          "traces": [
+            "FR-6",
+            "NFR-2",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD .pan/drafts/OKF-9.md WI-2 and Appendix C, decisions D8, D14, D17, D19, D20 and D21. Create scripts/okf/commands/migrate.py with the Appendix C text, register E_MIGRATE_FAILED in findings.py and conformance.md, add migrate to the commit op help, add markers [1] and [2] to the v01_minimal payroll page, update the three pinned lists, regenerate docs/CLI.md with okf.clidoc, and write tests/test_migrate_command.py with the eight tests WI-2 names."
+        },
+        "items": [
+          {
+            "id": "migrate-command.ac1",
+            "title": "Given a copy of tests/fixtures/v01_minimal, when okf.py migrate --dry-run runs, then it prints a unified diff with -timestamp and +  at: 2026-07-07T00:00:00Z, exits 0 and leaves every file's bytes as they were",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "migrate-command.ac2",
+            "title": "Given the same copy, when okf.py migrate runs, then systems/payroll.md contains sources c1 and c2 with footnotes [^c1] and [^c2] and no # Citations or timestamp, log.md contains one Migration entry, and okf.py validate exits 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "migrate-command.ac3",
+            "title": "Given a code repository in OKF_CODE_REPO that holds src/payroll/calc.py at a commit before the page's timestamp, when migrate runs, then source c2 resolves to repo:src/payroll/calc.py@<12 characters of that commit>",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "migrate-command.ac4",
+            "title": "Given a prose line under # Citations on one page, when migrate runs, then it exits 1, prints 'needs a hand edit' with that page's path, and converts the other page",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "migrate-command.ac5",
+            "title": "Given --by bad, an unknown concept or OKF_NOW=soon, when migrate runs, then it exits 2 with E_MIGRATE_FAILED or E_NOW_INVALID and changes no file",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "convert-playbook",
+        "title": "Add the /okf convert playbook",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T03:04:38Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-9",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "references/ops/convert.md",
+            "references/conversion.md",
+            "tests/test_ops_playbooks.py"
+          ],
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_ops_playbooks.py tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "tests/test_ops_playbooks.py passes",
+            "tests/test_docs_contract.py passes"
+          ],
+          "traces": [
+            "FR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD .pan/drafts/OKF-9.md WI-3 and Appendix D. Create references/ops/convert.md with the Appendix D text, link it from references/conversion.md and replace that file's old finish bullet, append convert to WRITE_OPS in tests/test_ops_playbooks.py, and add test_convert_waits_for_confirmation."
+        },
+        "items": [
+          {
+            "id": "convert-playbook.ac1",
+            "title": "references/ops/convert.md contains one fenced block that runs okf.py reindex, log convert, validate, lint and commit convert in that order",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "convert-playbook.ac2",
+            "title": "The playbook contains 'dry-run conversion plan', 'Apply renames only after explicit confirmation' and 'Never delete or rename a README or source document'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "convert-playbook.ac3",
+            "title": "references/conversion.md contains a link to ops/convert.md and no longer contains 'validate.py --strict'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "host-notes",
+        "title": "Write install, context, permission, sandbox and model notes for each host",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T03:04:38Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-9",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "references/hosts/claude-code.md",
+            "references/hosts/codex.md",
+            "references/hosts/pi.md",
+            "references/hosts/overdeck.md",
+            "tests/test_hosts.py"
+          ],
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_hosts.py"
+          ],
+          "expected_outputs": [
+            "tests/test_hosts.py passes"
+          ],
+          "traces": [
+            "FR-4"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD .pan/drafts/OKF-9.md WI-4 and Appendix E, decisions D6 and D7. Replace the three harness notes with the Appendix E texts and create references/hosts/overdeck.md from its Appendix E opening plus the rest of references/overdeck.md from '## Detection' on, with the ops/retro.md link changed to ../ops/retro.md. Leave references/overdeck.md and references/model-bridges.md for skill-rewrite to delete. Write tests/test_hosts.py with the three tests WI-4 names."
+        },
+        "items": [
+          {
+            "id": "host-notes.ac1",
+            "title": "Each of the four files in references/hosts/ contains the headings Install, Automatic context and Models; claude-code.md also contains Permissions and codex.md also contains Sandbox",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "host-notes.ac2",
+            "title": "Each of claude-code.md, codex.md and pi.md contains the sentence '`--model <model>` is a hint.'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "host-notes.ac3",
+            "title": "The JSON examples in claude-code.md parse, and one contains a permissions.allow rule for skills/okf/scripts/okf.py",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "host-notes.ac4",
+            "title": "codex.md contains the instruction to start Codex in the directory that holds both the code repository and the bundle",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "usage-rules",
+        "title": "Move the rules that leave SKILL.md into docs/USAGE.md",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T03:04:38Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "docs",
+          "issueLabel": "okf-9",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "docs/USAGE.md"
+          ],
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests"
+          ],
+          "expected_outputs": [
+            "the full pytest suite exits 0"
+          ],
+          "traces": [
+            "FR-5"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD .pan/drafts/OKF-9.md WI-5: make its numbered edits to docs/USAGE.md in order. Text in «» stands for that whole section of SKILL.md at commit 0782fa7018 (git show 0782fa7018:SKILL.md), heading included. SKILL.md itself does not change in this item. Then run the full suite."
+        },
+        "items": [
+          {
+            "id": "usage-rules.ac1",
+            "title": "docs/USAGE.md contains a section for each of /okf doctor, /okf migrate, /okf source add, /okf ingest, /okf review and /okf verify",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "usage-rules.ac2",
+            "title": "docs/USAGE.md contains the rule that an agent never installs @inkeep/open-knowledge on its own",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "usage-rules.ac3",
+            "title": "docs/USAGE.md contains a 'Model hint' section and no longer contains 'Model Ladder' or 'is a hard request'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "skill-rewrite",
+        "title": "Replace SKILL.md with the portable contract and test it by parsing its table",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T03:04:38Z",
+        "metadata": {
+          "difficulty": "complex",
+          "kind": "docs",
+          "issueLabel": "okf-9",
+          "requiresInspection": true,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "SKILL.md",
+            "scripts/okf/usagedoc.py",
+            "docs/USAGE.md",
+            "references/overdeck.md",
+            "references/model-bridges.md",
+            "tests/test_skill_contract.py",
+            "tests/test_docs_contract.py"
+          ],
+          "files_scope_confidence": "high",
+          "readiness": "sequential",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests"
+          ],
+          "expected_outputs": [
+            "the full pytest suite exits 0"
+          ],
+          "traces": [
+            "FR-1",
+            "FR-2",
+            "FR-5"
+          ],
+          "foundationFor": [
+            "readme",
+            "manual-runs"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD .pan/drafts/OKF-9.md WI-6 and Appendices A, F and G, decisions D1 to D7. Replace SKILL.md with the Appendix A text, create scripts/okf/usagedoc.py and the marker block in docs/USAGE.md and run the generator, create tests/test_skill_contract.py, delete references/overdeck.md and references/model-bridges.md, and change tests/test_docs_contract.py row by row as the WI-6 table says. Keep every contract row the table does not name."
+        },
+        "items": [
+          {
+            "id": "skill-rewrite.ac1",
+            "title": "Given SKILL.md, when its frontmatter is parsed, then the keys are exactly name and description, and the body contains at most 150 lines",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-rewrite.ac2",
+            "title": "Given the parsed command table, every CLI verb resolves to an okf.py subcommand and every playbook verb resolves to an existing references/ops/<verb>.md, and the check fails when a subcommand or a playbook is taken away",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-rewrite.ac3",
+            "title": "The table covers every okf.py subcommand except commit, log and reindex, and every file in references/ops/",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-rewrite.ac4",
+            "title": "Running python3 -m okf.usagedoc on the committed tree preserves docs/USAGE.md byte for byte, and the test fails when the SKILL.md table and docs/USAGE.md differ",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "skill-rewrite.ac5",
+            "title": "references/overdeck.md and references/model-bridges.md no longer exist, and the full pytest suite exits 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "readme",
+        "title": "Rewrite the README install section and add 'Migrating from v0.1'",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T03:04:38Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "docs",
+          "issueLabel": "okf-9",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "README.md",
+            "tests/test_docs_contract.py",
+            "tests/test_hosts.py"
+          ],
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py tests/test_hosts.py"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py passes",
+            "tests/test_hosts.py passes"
+          ],
+          "traces": [
+            "FR-8"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD .pan/drafts/OKF-9.md WI-7: make its five numbered edits. Replace Requirements and Install, add the migration section, replace the Commands table with a link to docs/USAGE.md, add the migrate line to the CLI examples, update the README contract rows, and add test_relative_links_resolve to tests/test_hosts.py."
+        },
+        "items": [
+          {
+            "id": "readme.ac1",
+            "title": "README.md contains install steps for Claude Code, Codex and Pi and links to the four files in references/hosts/",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "readme.ac2",
+            "title": "README.md contains a 'Migrating from v0.1' section with the commands upgrade-bundle, init --dir, migrate --dry-run, migrate, reindex, validate, lint and commit migrate in that order",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "readme.ac3",
+            "title": "README.md no longer contains a command table, and every relative .md link in README.md, docs/USAGE.md and references/hosts/ resolves to an existing file",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "acceptance-script",
+        "title": "Add scripts/acceptance.sh, the offline run of the whole loop",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T03:04:38Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "test",
+          "issueLabel": "okf-9",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/acceptance.sh",
+            "tests/acceptance/stub/article.md",
+            "tests/acceptance/stub/concept.md",
+            "tests/acceptance/stub/answer.md",
+            "tests/test_acceptance.py"
+          ],
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_acceptance.py tests/test_imports.py tests/test_ci_workflow.py"
+          ],
+          "expected_outputs": [
+            "tests/test_acceptance.py passes",
+            "tests/test_imports.py passes",
+            "tests/test_ci_workflow.py passes"
+          ],
+          "traces": [
+            "FR-7",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD .pan/drafts/OKF-9.md WI-8 and Appendix H, decision D22. Create scripts/acceptance.sh (mode 755), the three stub files and tests/test_acceptance.py with the Appendix H texts. Do the WI-8 checkpoint with a changed quote, then restore it. Do not edit .github/workflows/ci.yml: scripts/selftest.sh already runs pytest in CI."
+        },
+        "items": [
+          {
+            "id": "acceptance-script.ac1",
+            "title": "Given a clean checkout, when bash scripts/acceptance.sh runs, then it prints 'ok - acceptance loop passed', exits 0 and leaves the checkout unchanged",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "acceptance-script.ac2",
+            "title": "The script covers init, source add, ingest, extract, query with file-back, lint, review, verify, migrate --dry-run and migrate, each under a printed '== <step>' line",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "acceptance-script.ac3",
+            "title": "Given one changed word in the footnote quote of tests/acceptance/stub/concept.md, when the script runs, then it fails with 'lint reports L_QUOTE_NOT_IN_SOURCE'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "acceptance-script.ac4",
+            "title": "tests/test_acceptance.py fails when the script exits with any code other than 0",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "release-prep",
+        "title": "Set the version to 0.2.0 and add the changelog and release guide",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T03:04:38Z",
+        "metadata": {
+          "difficulty": "simple",
+          "kind": "infra",
+          "issueLabel": "okf-9",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "scripts/okf/__init__.py",
+            "CHANGELOG.md",
+            "docs/RELEASING.md",
+            "tests/test_cli.py",
+            "tests/test_doctor_snapshot.py",
+            "tests/test_release.py"
+          ],
+          "files_scope_confidence": "high",
+          "readiness": "ready",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_cli.py tests/test_doctor_snapshot.py tests/test_release.py tests/test_upgrade.py"
+          ],
+          "expected_outputs": [
+            "tests/test_cli.py passes",
+            "tests/test_doctor_snapshot.py passes",
+            "tests/test_release.py passes",
+            "tests/test_upgrade.py passes"
+          ],
+          "traces": [
+            "FR-9"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD .pan/drafts/OKF-9.md WI-9 and Appendix I. Set __version__ to 0.2.0, update tests/test_cli.py, narrow _normalize in tests/test_doctor_snapshot.py to the version key without regenerating any snapshot, create CHANGELOG.md with today's date and docs/RELEASING.md, and write tests/test_release.py. Do not create or push any git tag (D23)."
+        },
+        "items": [
+          {
+            "id": "release-prep.ac1",
+            "title": "python3 scripts/okf.py --version prints 'okf 0.2.0'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "release-prep.ac2",
+            "title": "CHANGELOG.md contains a dated v0.2.0 entry with a 'Migrating from v0.1' part that names okf.py migrate",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "release-prep.ac3",
+            "title": "docs/RELEASING.md contains the steps to tag from a fresh clone and push only refs/tags/vX.Y.Z, and no command block contains push --tags",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "release-prep.ac4",
+            "title": "The test tests/test_doctor_snapshot.py passes with the files in tests/snapshots/ unchanged",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "manual-runs",
+        "title": "Run the loop with a fresh agent in Claude Code, Codex and Pi, and record it",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T03:04:38Z",
+        "metadata": {
+          "difficulty": "medium",
+          "kind": "test",
+          "issueLabel": "okf-9",
+          "requiresInspection": false,
+          "inspectionDepth": "fast",
+          "files_scope": [
+            "tests/acceptance/OKF-9-manual.md"
+          ],
+          "files_scope_confidence": "high",
+          "readiness": "sequential",
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests"
+          ],
+          "expected_outputs": [
+            "the full pytest suite exits 0",
+            "tests/acceptance/OKF-9-manual.md has three harness sections"
+          ],
+          "traces": [
+            "FR-10"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD .pan/drafts/OKF-9.md WI-10, decision D24. On the final SKILL.md, run the WI-10 brief once in each harness with the exact commands given there, started in the directory that holds both repositories. Check each result yourself with the WI-10 checks and record it in tests/acceptance/OKF-9-manual.md. If a run fails because the skill text is unclear, fix that text and repeat the run. If a harness cannot start after two attempts, record 'not run: <exact reason>' and raise it with pan ask OKF-9 before pan done."
+        },
+        "items": [
+          {
+            "id": "manual-runs.ac1",
+            "title": "tests/acceptance/OKF-9-manual.md contains a section for each of Claude Code, Codex and Pi with the harness version, the model, the start command and the commit of SKILL.md",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "manual-runs.ac2",
+            "title": "Each section records the okf.py validate exit code, the Source outcome, the concept and Answer written, the Okf-Op trailers and the git status, as checked by the work agent and not copied from the worker's report",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "manual-runs.ac3",
+            "title": "Each harness section records either a completed run or 'not run:' followed by the exact error text",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "migrate-library",
+        "to": "migrate-command",
+        "type": "blocks"
+      },
+      {
+        "from": "migrate-command",
+        "to": "skill-rewrite",
+        "type": "blocks"
+      },
+      {
+        "from": "convert-playbook",
+        "to": "skill-rewrite",
+        "type": "blocks"
+      },
+      {
+        "from": "host-notes",
+        "to": "skill-rewrite",
+        "type": "blocks"
+      },
+      {
+        "from": "usage-rules",
+        "to": "skill-rewrite",
+        "type": "blocks"
+      },
+      {
+        "from": "migrate-command",
+        "to": "usage-rules",
+        "type": "informs"
+      },
+      {
+        "from": "skill-rewrite",
+        "to": "readme",
+        "type": "blocks"
+      },
+      {
+        "from": "migrate-command",
+        "to": "readme",
+        "type": "blocks"
+      },
+      {
+        "from": "host-notes",
+        "to": "readme",
+        "type": "blocks"
+      },
+      {
+        "from": "migrate-command",
+        "to": "acceptance-script",
+        "type": "blocks"
+      },
+      {
+        "from": "readme",
+        "to": "release-prep",
+        "type": "informs"
+      },
+      {
+        "from": "skill-rewrite",
+        "to": "manual-runs",
+        "type": "blocks"
+      },
+      {
+        "from": "readme",
+        "to": "manual-runs",
+        "type": "blocks"
+      },
+      {
+        "from": "acceptance-script",
+        "to": "manual-runs",
+        "type": "blocks"
+      },
+      {
+        "from": "release-prep",
+        "to": "manual-runs",
+        "type": "blocks"
+      }
+    ]
+  },
+  "status": "proposed"
+}

@@ -12,7 +12,7 @@ FENCED = re.compile(r"^```[a-z]*\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 FINISH = re.compile(r"okf\.py (reindex|log \w+|validate|lint|commit \w+)\b")
 VERIFY_RULE = "Never run okf.py verify; only a person promotes a page, and only when they ask."
 COMPILE_RULE = "Compile means rewrite: rewrite each page from all of its sources; never append a paragraph to the end."
-WRITE_OPS = ["author", "study", "sync", "retro", "ingest"]
+WRITE_OPS = ["author", "study", "sync", "retro", "ingest", "query"]
 NEW_OPS = ["author", "study", "sync", "retro"]
 
 

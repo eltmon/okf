@@ -4,17 +4,17 @@
     "created": "2026-12-15T01:11:24Z",
     "author": "overdeck/0.0.0",
     "description": "Plan for OKF-7: `query` with file-back, `answers/`, and the semantic lint pass",
-    "updated": "2026-12-15T01:20:29.359Z"
+    "updated": "2026-12-15T01:20:41.928Z"
   },
   "plan": {
     "id": "okf-7",
     "title": "`query` with file-back, `answers/`, and the semantic lint pass",
-    "status": "proposed",
+    "status": "running",
     "uid": "efed4d71-f9b2-441f-baab-f9c31b10accb",
     "author": "agent:claude-opus-5-5",
-    "sequence": 2,
+    "sequence": 5,
     "created": "2026-12-15T01:11:24Z",
-    "updated": "2026-12-15T01:20:29.359Z",
+    "updated": "2026-12-15T01:20:41.928Z",
     "references": [
       {
         "uri": "https://github.com/eltmon/okf/issues/7",
@@ -709,5 +709,5 @@
       }
     ]
   },
-  "status": "proposed"
+  "status": "active"
 }

@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-9",
   "created": "2026-12-15T03:05:09.022Z",
-  "updated": "2026-12-15T03:09:24.518Z",
+  "updated": "2026-12-15T03:12:31.081Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -120,9 +120,30 @@
       "doneAt": "2026-12-15T03:09:23.692Z"
     },
     "skill-rewrite": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-9",
-      "claimedAt": "2026-12-15T03:09:24.518Z"
+      "claimedAt": "2026-12-15T03:09:24.518Z",
+      "doneAt": "2026-12-15T03:12:31.081Z"
+    },
+    "skill-rewrite.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T03:12:31.081Z"
+    },
+    "skill-rewrite.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T03:12:31.081Z"
+    },
+    "skill-rewrite.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T03:12:31.081Z"
+    },
+    "skill-rewrite.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-15T03:12:31.081Z"
+    },
+    "skill-rewrite.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-15T03:12:31.081Z"
     }
   }
 }

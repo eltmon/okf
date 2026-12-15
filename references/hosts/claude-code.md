@@ -15,10 +15,10 @@ For one project only, link it into that project's `.claude/skills/okf` instead. 
 SKILL.md carries no `allowed-tools`, so Claude Code asks before it runs `okf.py`. To allow it, add this to `~/.claude/settings.json` or the project's `.claude/settings.json`:
 
 ```json
-{"permissions": {"allow": ["Bash(python3 */skills/okf/scripts/okf.py *)"]}}
+{"permissions": {"allow": ["Bash(python3 /home/you/.claude/skills/okf/scripts/okf.py *)"]}}
 ```
 
-The rule covers every `okf.py` command, `verify` and `commit` included. Leave it out to approve each call.
+Replace `/home/you` with your home directory: the rule matches the command text, so the path must be the one Claude Code runs. Do not shorten the path with a `*`. A `*` matches any text, so the rule would also allow other scripts. The rule covers every `okf.py` command, `verify` and `commit` included. Leave it out to approve each call.
 
 ## Automatic context
 

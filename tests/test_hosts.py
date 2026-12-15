@@ -34,7 +34,8 @@ def test_permission_example_is_json() -> None:
     blocks = [json.loads(block) for block in JSON_BLOCK.findall(_text("claude-code"))]
     assert len(blocks) == 2
     rules = [rule for block in blocks for rule in block.get("permissions", {}).get("allow", [])]
-    assert rules == ["Bash(python3 */skills/okf/scripts/okf.py *)"]
+    assert rules == ["Bash(python3 /home/you/.claude/skills/okf/scripts/okf.py *)"]
+    assert rules[0].count("*") == 1  # an earlier * would match any text, so also other scripts
 
 
 def test_relative_links_resolve() -> None:

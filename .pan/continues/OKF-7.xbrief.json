@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-7",
   "created": "2026-12-15T01:21:00.037Z",
-  "updated": "2026-12-15T01:25:48.382Z",
+  "updated": "2026-12-15T01:26:56.226Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -54,9 +54,22 @@
       "doneAt": "2026-12-15T01:24:14.248Z"
     },
     "lint-answer-orphan": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-7",
-      "claimedAt": "2026-12-15T01:25:48.382Z"
+      "claimedAt": "2026-12-15T01:25:48.382Z",
+      "doneAt": "2026-12-15T01:26:56.226Z"
+    },
+    "lint-answer-orphan.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:26:56.226Z"
+    },
+    "lint-answer-orphan.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:26:56.226Z"
+    },
+    "lint-answer-orphan.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:26:56.226Z"
     }
   }
 }

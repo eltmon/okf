@@ -2,9 +2,15 @@
   "version": "1",
   "issueId": "OKF-9",
   "created": "2026-12-15T03:05:09.022Z",
-  "updated": "2026-12-15T03:17:57.792Z",
+  "updated": "2026-12-15T03:20:33.107Z",
   "gitState": {},
-  "decisions": [],
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: The gate only recognises *.test.ts/*.spec.ts files and okf is a Python repo. The harness acceptance test is tests/test_acceptance.py with scripts/acceptance.sh, added on this branch in 3c4d34a9f47d848dbfe4ecb94c26ba8902022403; the branch also adds test_migrate.py, test_migrate_command.py, test_skill_contract.py, test_hosts.py and test_release.py. CI runs them all and is green on 9a7e7293a6.",
+      "recordedAt": "2026-12-15T03:20:33.106Z"
+    }
+  ],
   "hazards": [],
   "resumePoint": null,
   "sessionHistory": [],

@@ -79,7 +79,8 @@ def _command_section(name: str, parser: argparse.ArgumentParser) -> list[str]:
     for action in parser._actions:
         if isinstance(action, argparse._HelpAction):
             continue
-        required = "yes" if action.required or not action.option_strings else "no"
+        optional = action.nargs in ("*", "?") if not action.option_strings else not action.required
+        required = "no" if optional else "yes"
         lines.append(f"| {_argument_name(action)} | {required} | {_default(action)} | {_help(action)} |")
     for group in parser._mutually_exclusive_groups:
         flags = ", ".join(action.option_strings[0] for action in group._group_actions)

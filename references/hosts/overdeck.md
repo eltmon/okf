@@ -1,6 +1,18 @@
-# Overdeck Integration Contract
+# Overdeck
 
 The OKF skill is portable. It may detect Overdeck and use it as feedstock, but the core scripts and workflow must not import Overdeck code.
+
+## Install
+
+Overdeck vendors one eltmon/okf release tag, and `pan sync` installs it into `~/.claude/skills/okf` (Claude Code) and `~/.agents/skills/okf` (Codex, Pi). Do not link a checkout there as well, and do not edit those copies: `pan sync` replaces local edits, and `pan doctor` warns when a copy's version differs from the vendored one.
+
+## Automatic context
+
+Overdeck adds the bundle's concept index to its agents' prompts itself. Do not also add the SessionStart hook or the `AGENTS.md` line from the other host notes for agents Overdeck runs.
+
+## Models
+
+`pan knowledge --model <model>` uses Overdeck model routing: Overdeck picks the harness that serves the model, or rejects it. The `--model` hint in SKILL.md applies only outside `pan knowledge`.
 
 ## Detection
 
@@ -67,7 +79,7 @@ The fallback path must still create validating concepts and must not require `pa
 
 ## Write Boundary
 
-Retro follows [ops/retro.md](ops/retro.md) and ends with `okf.py commit retro "<summary>"`, which follows the bundle's `write_mode`: it commits on the current branch (`direct`), on a new `okf/retro-<date>` branch (`branch`), or pushes that branch and opens a PR only in `write_mode: pr`. Before the commit, run:
+Retro follows [ops/retro.md](../ops/retro.md) and ends with `okf.py commit retro "<summary>"`, which follows the bundle's `write_mode`: it commits on the current branch (`direct`), on a new `okf/retro-<date>` branch (`branch`), or pushes that branch and opens a PR only in `write_mode: pr`. Before the commit, run:
 
 ```bash
 python3 <okf-skill-dir>/scripts/okf.py reindex --bundle <bundle>

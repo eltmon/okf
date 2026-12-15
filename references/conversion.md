@@ -1,6 +1,6 @@
 # Conversion Guidance
 
-Convert source material into OKF conservatively. Existing documents are source evidence, not disposable drafts.
+Detailed rules for the [convert playbook](ops/convert.md). Convert source material into OKF conservatively. Existing documents are source evidence, not disposable drafts.
 
 ## General Rules
 
@@ -11,7 +11,7 @@ Convert source material into OKF conservatively. Existing documents are source e
 - Preserve existing citations and outbound links.
 - Prefer bundle-root links (`/path/to/concept.md`) for durable cross-links.
 - Record uncertain mappings in the conversion plan and the `okf.py commit convert` summary instead of guessing silently.
-- After confirmed edits, regenerate indexes and logs with `reindex.py`, then run `validate.py --strict` and `okf.py lint`.
+- After confirmed edits, run the finish sequence in the playbook.
 
 ## Karpathy Wikis
 

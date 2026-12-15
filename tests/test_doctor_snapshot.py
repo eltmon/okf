@@ -21,12 +21,13 @@ SNAPSHOTS = Path(__file__).parent / "snapshots"
 
 def _normalize(value: Any, bundle: str, skill: str) -> Any:
     if isinstance(value, dict):
-        return {key: _normalize(item, bundle, skill) for key, item in value.items()}
+        return {
+            key: "<VERSION>" if key == "version" and item == okf.__version__ else _normalize(item, bundle, skill)
+            for key, item in value.items()
+        }
     if isinstance(value, list):
         return [_normalize(item, bundle, skill) for item in value]
     if isinstance(value, str):
-        if value == okf.__version__:
-            return "<VERSION>"
         return value.replace(bundle, "<BUNDLE>").replace(skill, "<SKILL>")
     return value
 

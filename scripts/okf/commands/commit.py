@@ -28,7 +28,7 @@ DESCRIPTION = (
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("op", help="the write op: ingest, author, study, sync, retro, query, convert or verify")
+    parser.add_argument("op", help="the write op: ingest, author, study, sync, retro, query, convert, migrate or verify")
     parser.add_argument("summary", help="one line, at most 200 characters, for the commit subject")
 
 

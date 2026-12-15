@@ -37,7 +37,7 @@ Make one commit of the bundle directory only, with subject 'okf <op>: <summary>'
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
-| `<op>` | yes | - | the write op: ingest, author, study, sync, retro, query, convert or verify |
+| `<op>` | yes | - | the write op: ingest, author, study, sync, retro, query, convert, migrate or verify |
 | `<summary>` | yes | - | one line, at most 200 characters, for the commit subject |
 
 ## `context`
@@ -124,6 +124,19 @@ Append `* **Op**: text` under `## YYYY-MM-DD` in the bundle root log.md. The fil
 | `<op>` | yes | - | operation name, for example ingest or update |
 | `<text>` | yes | - | one-line entry text |
 | `--date DATE` | no | - | YYYY-MM-DD day for the entry (default: today) |
+
+## `migrate`
+
+Convert each page's timestamp to generated {by, at} in UTC, and its numbered # Citations list to sources, with [n] markers in the text as footnotes; then write okf_version 0.2 in the root index.md and one log.md line. A cited code path becomes repo:<path>@<sha> when the code repository (.okf/config.yml code_repo or OKF_CODE_REPO) holds that file at the last commit before the page's timestamp; otherwise it stays a plain path and a note names it. Other frontmatter keys keep their exact bytes. With CONCEPT arguments only those pages change, and index.md is left alone. A construct that cannot be converted is left as it is and reported. Running it again changes nothing. It never commits. Exit 0 when nothing is left to convert by hand, 1 when a page needs a hand edit, 2 on any error.
+
+| Argument | Required | Default | Help |
+| --- | --- | --- | --- |
+| `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
+| `<concepts>` | no | - | concept IDs or directories to convert (default: every page) |
+| `--to TO` | no | `0.2` | the OKF version to convert to Choices: 0.2. |
+| `--by ACTOR` | no | `unknown/unknown` | generated.by for pages that record no author: human:&lt;id&gt;, process:&lt;id&gt; or &lt;producer&gt;/&lt;version&gt; |
+| `--status STATUS` | no | - | status for converted pages that have none (default: leave it out, which means stable) Choices: draft, stable. |
+| `--dry-run` | no | - | print the diff and write nothing |
 
 ## `open`
 

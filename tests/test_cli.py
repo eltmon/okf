@@ -23,7 +23,7 @@ def _run_okf(scripts_dir: Path, *args: str, cwd: Path | None = None) -> subproce
 def test_version(scripts_dir: Path):
     proc = _run_okf(scripts_dir, "--version")
     assert proc.returncode == 0
-    assert proc.stdout.strip() == f"okf {okf.__version__}" == "okf 0.2.0.dev0"
+    assert proc.stdout.strip() == f"okf {okf.__version__}" == "okf 0.2.0"
 
 
 def test_no_command_and_unknown_command_exit_2(scripts_dir: Path):

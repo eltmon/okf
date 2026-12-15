@@ -8,8 +8,8 @@ timestamp: 2026-07-07T00:00:00Z
 
 # Payroll
 
-Payroll runs twice a month and pays hourly staff for the hours they log.
-See [overtime](/policies/overtime.md) for when extra pay applies.
+Payroll runs twice a month and pays hourly staff for the hours they log.[1]
+See [overtime](/policies/overtime.md) for when extra pay applies.[2]
 
 # Citations
 

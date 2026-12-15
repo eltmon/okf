@@ -163,8 +163,10 @@ def test_markers_become_footnotes() -> None:
         "````md\n```\nargv[1]\n````",
         "```\n~~~\nargv[1]\n```",
         "Run `first\nargv[1]` now.",
+        "1. Build it:\n```sh\nmake\n```\n\n    first = argv[1]",
+        "1. Build it:\n```sh\nmake\n```\n    first = argv[1]",
     ],
-    ids=["fence-in-item", "fence-under-bullet", "indented", "long-fence", "other-fence-inside", "wrapped-span"],
+    ids=["fence-in-item", "fence-under-bullet", "indented", "long-fence", "other-fence-inside", "wrapped-span", "after-fence-under-item", "right-after-fence"],
 )
 def test_markers_in_every_form_of_code_are_kept(code: str) -> None:
     after, _, problems = _migrate(_page(STAMP, f"{code}\n\nA claim.[1]\n\n{ENTRIES}"))
@@ -201,10 +203,11 @@ def test_text_after_citations_is_kept() -> None:
         ("sources: []\n", f"Text.[1]\n\n{ENTRIES}", "has both sources and # Citations"),
         ("", f"Text.[1]\n\n{ENTRIES}\n## Citations\n\n[1] other\n", "more than one # Citations section"),
         ("", f"- Step\n\n      argv[1]\n\n{ENTRIES}", "has [1] where it may be code: argv[1]"),
+        ("", f"For example:\n>     row[1]\n\n{ENTRIES}", "has [1] where it may be code: >     row[1]"),
         ("", f"Text.[1]\n\n```\ncode\n\n{ENTRIES}", "a code fence that does not close cleanly"),
         ("", f"Text.[^c1]\n\n{ENTRIES}\n# Notes\n\n[^c1]: note\n", "already uses [^c<n>] footnotes"),
     ],
-    ids=["prose-line", "repeated-number", "sources-present", "second-section", "unclear-code", "open-fence", "footnote-present"],
+    ids=["prose-line", "repeated-number", "sources-present", "second-section", "unclear-code", "code-in-quote", "open-fence", "footnote-present"],
 )
 def test_unconvertible_sections_are_kept(frontmatter: str, body: str, reason: str) -> None:
     before = _page(frontmatter, body)

@@ -140,8 +140,9 @@ class CodeMask:
         items: list[int] = []  # the content column of each open list item
         paragraph = False  # the line before is text that this line can continue
         empty_item = False  # the line before is a list marker and nothing else
-        refused = False  # a list marker was read as paragraph text; a parser may have opened an item
-        unsure = False  # a line since the last blank one was HTML or UNCLEAR
+        doubtful = False  # `items` may be wrong: a parser may have opened or closed an item here
+        unsure = False  # a line since the last blank one was HTML, a table or UNCLEAR
+        in_html = False  # a line since the last blank one started with a tag
         quoted = False  # a quote was open since the last blank line
         previous_depth = 0
 
@@ -160,33 +161,40 @@ class CodeMask:
             enclosing = max([column for column in items if column <= lead], default=0)
             depth, rest = _unquoted(expanded, len(expanded), enclosing + 3)
             content = rest.strip()
+            if depth:  # a quote left of the item content ends the item, and with it the item's text
+                open_items = len(items)
+                leave_items(lead)
+                paragraph = paragraph and depth <= previous_depth and len(items) == open_items
             if not content:
                 if empty_item and not depth:
                     items.pop()  # a list item cannot start with a blank line
-                empty_item = paragraph = unsure = False
+                empty_item = paragraph = unsure = in_html = False
                 quoted = depth > 0
+                previous_depth = depth
                 self._end_run()
                 continue
             empty_item = False
             column = _indent(rest)
-            if depth or not paragraph:
-                leave_items(lead)
+            if not depth and not paragraph:
+                leave_items(column)
+                if not column and not LIST_ITEM.match(content):
+                    doubtful = False  # every item is closed
             base = items[-1] if items and not depth else 0
             new_block = depth != previous_depth
             # Parsers disagree on these lines: more of the block above, or code after it.
-            if column >= 4 and (
+            if (lead if doubtful else column - enclosing) >= 4 and (
                 unsure
-                or (content.startswith(">") and quoted)
-                or (paragraph and enclosing + 4 <= column < base and STRUCTURE.match(content))
+                or (doubtful and not paragraph)
+                or (STRUCTURE.match(content) and (quoted or (paragraph and column < base)))
             ):
                 self._kind[i] = UNCLEAR
-                unsure = True
+                unsure = doubtful = True
             quoted = quoted or depth > 0
             previous_depth = depth
 
             if column - base >= 4 and not paragraph:
                 if self._kind[i] == TEXT:
-                    self._kind[i] = UNCLEAR if depth or items or refused else CODE
+                    self._kind[i] = UNCLEAR if depth or items else CODE
                 unsure = unsure or self._kind[i] == UNCLEAR
                 self._end_run()
                 continue
@@ -208,8 +216,9 @@ class CodeMask:
                     if marker is None:
                         break
                     if inside and (marker.group(2) not in (None, "1") or not after):
-                        unsure, refused = unsure or quoted, True
+                        unsure, doubtful = unsure or quoted, True
                         break
+                    doubtful = doubtful or in_html  # inside an HTML block this opens no item
                     spaces = len(marker.group(3)) or 1
                     if spaces > 4:  # the item starts with indented code
                         self._kind[i] = UNCLEAR
@@ -224,6 +233,9 @@ class CodeMask:
                 previous_depth = depth
                 opened = FENCE.match(content)
                 if opened:
+                    self.broken = self.broken or self._kind[i] == UNCLEAR
+                    if not depth:
+                        leave_items(column)
                     fence = _Fence(opened.group(1) or opened.group(2), column, depth)
                     self.text[i], self._kind[i] = "", CODE
                     paragraph = False
@@ -240,7 +252,9 @@ class CodeMask:
             self._runs[-1][-1].append(i)
             if "|" in content or self._kind[i] == UNCLEAR:
                 self._runs[-1].append([])
-            unsure = unsure or content.startswith("<") or self._kind[i] == UNCLEAR
+            in_html = in_html or content.startswith("<")
+            unsure = unsure or in_html or "|" in content or self._kind[i] == UNCLEAR
+            doubtful = doubtful or (content.startswith("<") and column < base)
             paragraph = bool(content) and self._kind[i] == TEXT
         if fence is not None:
             self.broken = True

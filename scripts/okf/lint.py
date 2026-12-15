@@ -80,6 +80,11 @@ QUOTE_PREVIEW = 80
 NON_LLM_ACTORS = ("human:", "process:")
 
 
+def is_answer(frontmatter: dict[str, Any]) -> bool:
+    """An Answer filed back by /okf query (PRD OKF-7 D11)."""
+    return str(frontmatter.get("type") or "").strip().casefold() == "answer"
+
+
 @dataclass(frozen=True)
 class LintSettings:
     gate: frozenset[str] = DEFAULT_GATE
@@ -204,7 +209,7 @@ def _linked_concepts(concept: ConceptDocument, root: Path) -> set[str]:
 
 
 def _check_orphans(walk: BundleWalk) -> list[Finding]:
-    """D14: links from index.md, log.md and the concept itself do not count."""
+    """D14: links from index.md, log.md and the concept itself do not count; an Answer is never an orphan (OKF-7 D11)."""
     linked: set[str] = set()
     for concept in walk.concepts:
         linked |= _linked_concepts(concept, walk.root)
@@ -212,7 +217,7 @@ def _check_orphans(walk: BundleWalk) -> list[Finding]:
     return [
         Finding(LINT, "L_ORPHAN", _relative(walk.root, concept.path), "no other concept links to this concept")
         for concept in walk.concepts
-        if concept.concept_id not in linked and concept.concept_id != path_id
+        if concept.concept_id not in linked and concept.concept_id != path_id and not is_answer(concept.frontmatter)
     ]
 
 

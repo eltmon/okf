@@ -78,7 +78,7 @@ When the bundle has `.okf/scripts/`, validate also prints `warning - …` on std
 Rules:
 
 - **Link targets.** A link target is present when `<bundle>/<target>.md` is a file, even inside an ignored directory. A concept gets one finding per distinct missing target, however often it links there. A missing target is knowledge not written yet, so `L_LINK_TARGET_MISSING` is not gated by default.
-- **Orphans.** A concept is an orphan when no other walked concept links to it, through a body link or a string `sources[].resource` value. Links from `index.md` and `log.md` and links to itself do not count.
+- **Orphans.** A concept is an orphan when no other walked concept links to it, through a body link or a string `sources[].resource` value. Links from `index.md` and `log.md` and links to itself do not count. A concept with `type: Answer` is never an orphan: readers reach it through `answers/index.md`.
 - **Stale indexes.** Only an existing `index.md` that holds both `<!-- OKF:INDEX:BEGIN -->` and `<!-- OKF:INDEX:END -->` is checked. It is stale when the text between the markers differs from what `okf.py reindex` would write. A missing `index.md` or one without markers is never flagged.
 - **Oversized concepts.** The estimate is the body length in characters divided by four, rounded up; frontmatter does not count. A concept is oversized when the estimate is greater than `lint.oversized_tokens` (default 4000).
 - **Section IDs and inbound references.** See [sections.md](sections.md).

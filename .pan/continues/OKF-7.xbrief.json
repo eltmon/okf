@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-7",
   "created": "2026-12-15T01:21:00.037Z",
-  "updated": "2026-12-15T01:28:43.597Z",
+  "updated": "2026-12-15T01:28:47.880Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -92,6 +92,11 @@
     "query-playbook.ac4": {
       "status": "completed",
       "doneAt": "2026-12-15T01:28:43.597Z"
+    },
+    "lint-playbook": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:28:47.880Z"
     }
   }
 }

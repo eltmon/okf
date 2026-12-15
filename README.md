@@ -80,7 +80,7 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 | `/okf upgrade-bundle` | Refresh a bundle's vendored okf scripts and `.okf/VERSION`. |
 | `/okf source add <url\|file\|->` | Capture a source verbatim into `references/` with its outcome (`okf.py source add`). |
 | `/okf ingest <source…> [--batch]` | Capture sources, then compile the wiki pages they touch (Karpathy ingest). |
-| `/okf open [--native] [--no-install] [--no-browser]` | Open the configured bundle in a local viewer: the OpenKnowledge viewer, or the read-only standalone viewer with `--native`. |
+| `/okf open [--viewer ok] [--no-install] [--no-browser]` | Open the bundle in a local viewer: Overdeck's read-only viewer by default, the OpenKnowledge editor only with `--viewer ok`. |
 | `/okf author "<topic>"` | Write or update one concept for one idea. |
 | `/okf convert <path>` | Convert existing docs into OKF without destructive edits. |
 | `/okf sync [--topic "<focus>"]` | Rewrite the concepts whose cited code or sources changed. |
@@ -114,6 +114,7 @@ python3 scripts/okf.py extract "billing retry policy"    # cited evidence within
 python3 scripts/okf.py context --budget 1500             # bundle digest for session start
 python3 scripts/okf.py eval                              # recall@k on .okf/config.yml eval questions
 python3 scripts/okf.py embed --init                      # opt in to embeddings, then: okf.py embed
+python3 scripts/okf.py open --no-browser                # read-only viewer: pan, overdeck-okf or npx @overdeck/okf
 ```
 
 Each command except `init` finds the bundle from `--bundle`, then the `OKF_BUNDLE` environment variable, then the `bundle:` key of the nearest `.okf.yml` (up to the git root), then the current directory. [docs/CLI.md](docs/CLI.md) lists every command and argument; it is generated from the code.
@@ -155,6 +156,12 @@ Every pass ends with `okf.py reindex`, a dated `log.md` entry, `okf.py validate`
 ### Review
 
 Agents write every page as a draft (`status: draft`, with `generated.by` naming the harness and model). `okf.py review` lists what awaits a person: drafts, contested claims, stale pages, failed sources and changed code evidence. A person reads a page and promotes it with `okf.py verify <concept> --by human:<id>`; agents never run it on their own. `.okf/config.yml` `write_mode` decides where `okf.py commit` puts each write op: `direct` commits on the current branch, `branch` commits on a new `okf/<op>-<date>` branch, and `pr` also pushes it and opens a pull request. `okf.py doctor` warns when `direct` would hit a protected branch. See [references/trust.md](references/trust.md).
+
+## Viewing a bundle
+
+`/okf open` (`python3 scripts/okf.py open`) serves the bundle in Overdeck's read-only viewer on `127.0.0.1` until you press Ctrl-C. It uses the first of `pan knowledge open --native` (when Overdeck is installed and the bundle comes from `.okf.yml`), an installed `overdeck-okf`, or `npx @overdeck/okf <bundle>` (Node.js 22 or newer; npm downloads it on first use, and `--no-install` skips this). Nothing else is installed. `--dry-run` prints which viewer it would start.
+
+The OpenKnowledge editor (`ok`, from `@inkeep/open-knowledge`, GPL-3.0, Node.js 24) runs only when you ask for it with `--viewer ok`. okf copies the bundle to a temporary directory without `.git`, starts `ok` there and deletes the copy when `ok` stops, so edits never reach the bundle.
 
 ## Publishing a bundle
 

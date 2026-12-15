@@ -27,6 +27,8 @@ COMMAND_CODES: dict[str, str] = {
     "E_SYNC_FAILED": "okf.py sync was run without --plan",
     "E_VERIFY_FAILED": "okf.py verify cannot resolve a concept or write its frontmatter",
     "E_COMMIT_FAILED": "okf.py commit cannot make the commit, branch or pull request",
+    "E_NO_VIEWER": "okf.py open finds no viewer it may launch",
+    "E_VIEWER_FAILED": "okf.py open cannot start the viewer, or the viewer exits with an error",
 }
 
 

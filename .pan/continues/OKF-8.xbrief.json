@@ -1,0 +1,184 @@
+{
+  "version": "1",
+  "issueId": "OKF-8",
+  "created": "2026-12-14T23:22:26.634Z",
+  "updated": "2026-12-15T00:31:27.914Z",
+  "gitState": {},
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: Python project (pytest, not *.test.ts) — new tests in tests/test_viewer.py, tests/test_snapshot.py, tests/test_open_command.py and tests/test_open_e2e.py (sha 3841670a4c) cover the ACs; the matched issue-body line describes the pre-triage okf viz scope that D1 dropped",
+      "recordedAt": "2026-12-14T23:42:53.102Z"
+    }
+  ],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [
+    {
+      "reason": "feedback",
+      "note": "[2026-12-14T23:53Z] review-agent → CHANGES-REQUESTED — seq 1",
+      "timestamp": "2026-12-14T23:53:01.329Z"
+    },
+    {
+      "reason": "resume",
+      "agentModel": "claude-opus-5-5",
+      "timestamp": "2026-12-15T00:20:11.771Z"
+    },
+    {
+      "reason": "feedback",
+      "note": "[2026-12-15T00:31Z] review-agent → CHANGES-REQUESTED — seq 2",
+      "timestamp": "2026-12-15T00:31:27.914Z"
+    }
+  ],
+  "items": {
+    "viewer-core": {
+      "status": "completed",
+      "claimedBy": "agent-okf-8",
+      "claimedAt": "2026-12-14T23:22:26.634Z",
+      "doneAt": "2026-12-14T23:25:56.508Z"
+    },
+    "viewer-core.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:25:56.508Z"
+    },
+    "viewer-core.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:25:56.508Z"
+    },
+    "viewer-core.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:25:56.508Z"
+    },
+    "viewer-core.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:25:56.508Z"
+    },
+    "viewer-core.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:25:56.508Z"
+    },
+    "snapshot": {
+      "status": "completed",
+      "claimedBy": "agent-okf-8",
+      "claimedAt": "2026-12-14T23:26:01.546Z",
+      "doneAt": "2026-12-14T23:27:05.646Z"
+    },
+    "snapshot.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:26:49.037Z"
+    },
+    "snapshot.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:26:49.037Z"
+    },
+    "snapshot.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:26:49.037Z"
+    },
+    "open-command": {
+      "status": "completed",
+      "claimedBy": "agent-okf-8",
+      "claimedAt": "2026-12-14T23:27:13.944Z",
+      "doneAt": "2026-12-14T23:32:54.787Z"
+    },
+    "open-command.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:32:54.787Z"
+    },
+    "open-command.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:32:54.787Z"
+    },
+    "open-command.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:32:54.787Z"
+    },
+    "open-command.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:32:54.787Z"
+    },
+    "open-command.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:32:54.787Z"
+    },
+    "open-e2e": {
+      "status": "completed",
+      "claimedBy": "agent-okf-8",
+      "claimedAt": "2026-12-14T23:33:01.499Z",
+      "doneAt": "2026-12-14T23:37:18.868Z"
+    },
+    "open-e2e.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:37:18.868Z"
+    },
+    "open-e2e.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:37:18.868Z"
+    },
+    "open-e2e.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:37:18.868Z"
+    },
+    "open-e2e.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:37:18.868Z"
+    },
+    "open-e2e.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:37:18.868Z"
+    },
+    "usage-overdeck-open": {
+      "status": "completed",
+      "claimedBy": "agent-okf-8",
+      "claimedAt": "2026-12-14T23:37:27.240Z",
+      "doneAt": "2026-12-14T23:38:58.802Z"
+    },
+    "usage-overdeck-open.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:38:58.802Z"
+    },
+    "usage-overdeck-open.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:38:58.802Z"
+    },
+    "skill-readme-open": {
+      "status": "completed",
+      "claimedBy": "agent-okf-8",
+      "claimedAt": "2026-12-14T23:39:04.915Z",
+      "doneAt": "2026-12-14T23:42:14.389Z"
+    },
+    "skill-readme-open.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:42:14.389Z"
+    },
+    "skill-readme-open.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:42:14.389Z"
+    },
+    "skill-readme-open.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:42:14.389Z"
+    },
+    "skill-readme-open.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-14T23:42:14.389Z"
+    }
+  },
+  "feedback": [
+    {
+      "seq": 1,
+      "specialist": "review-agent",
+      "outcome": "changes-requested",
+      "timestamp": "2026-12-14T23:53:01Z",
+      "markdownBody": "# Review CHANGES REQUESTED for OKF-8\n\n# Review — OKF-8\n## Verdict: CHANGES REQUESTED — stopping a background `okf.py open` with SIGTERM leaves the npx and ok viewer servers running\n\n## Context\n- Run ID: agent-okf-8-review-472bbbe7\n- Manifest: /home/eltmon/Projects/okf/workspaces/feature-okf-8/.pan/review/agent-okf-8-review-472bbbe7/context.json\n- Branch / workspace: feature/okf-8 / /home/eltmon/Projects/okf/workspaces/feature-okf-8\n- PR: https://github.com/eltmon/okf/pull/23\n- HEAD reviewed: 472bbbe70549d9350a32962652d1cef6f9691076\n- Base: origin/main 17ed07cf78dc976b9517cb574d3ba9e1c4cdd736 (the local `main` ref is stale/divergent; the diff was taken against the PR base). Prior cycle: none.\n\n## Blocking Findings\n\n### [correctness] SIGTERM stop path orphans the viewer's process tree — `scripts/okf/commands/open.py:48-63`\n- Severity: ! MUST\n- Classification / requirement scope: specification defect, implemented as written, plus a validation gap; in_pr_scope. D5 in `.pan/drafts/OKF-8.md` says: \"**SIGTERM:** before launching, `run()` installs `signal.signal(signal.SIGTERM, handler)` where the handler raises `KeyboardInterrupt`; `subprocess.run` then kills the child (its `except:` branch calls `process.kill()`) … This is how a background `okf.py open` is stopped.\" The PR's SKILL.md tells agents to \"start it as a background process with `--no-browser`\" and \"To stop the viewer, press Ctrl-C or end the background process (SIGTERM); okf stops the viewer and deletes the `ok` copy.\"\n- Trigger and changed-code connection: `_run_foreground` turns SIGTERM into `KeyboardInterrupt`. `subprocess.run` waits 0.25 s, then sends SIGKILL to the **direct child only**. Both real viewers serve from a grandchild process:\n  - With npx, the tree is `npm exec` → `sh -c overdeck-okf` → `node`.\n  - With ok 0.35.1, the tree is `open-knowledge-server` → `node … cli.mjs ui --port N`.\n\n  SIGKILL cannot be forwarded, so the grandchildren are reparented and keep serving.\n- Expected / observed / impact:\n  - **Expected:** SIGTERM stops the viewer, as D5 and SKILL.md promise.\n  - **Observed:** `okf.py open` exits 0 and reports nothing, but the server keeps running.\n  - **npx tier:** this is the default for every user without Overdeck and every `--bundle` / `$OKF_BUNDLE` run. Each agent open/stop cycle leaks a node server.\n  - **ok tier:** the `ok ui` server keeps answering HTTP 200 on its port after okf has deleted the snapshot it was serving.\n  - **Ctrl-C in a terminal is unaffected,** because SIGINT reaches the whole foreground process group.\n- Evidence (runtime reproductions, scratchpad only):\n  1. **npx through the real entry point.**\n     - Setup: a shim `npx` on PATH ran `exec <real npx> --yes <local fake package>`; the fake package's bin writes its pid and idles. `okf.py open --bundle kb --no-browser` ran in the background, then I sent SIGTERM to the okf pid.\n     - Result: okf printed `okf open: npx: …` and exited 0. The viewer `node …/.bin/fake-okf-viewer` stayed alive under `sh -c fake-okf-viewer`, reparented to pid 2014. I killed it by hand.\n  2. **The real ok 0.35.1** (`~/.local/bin/ok`).\n     - Setup: `okf.py open --bundle kb --viewer ok --no-browser` on a fixture copy. Before the signal, the UI URL returned 200 and the process tree was `okf → open-knowledge-server bundle → node …cli.mjs ui --port 41461`.\n     - Result: after SIGTERM, okf exited 0 and the `/tmp/okf-open-*` snapshot was removed. `node … ui --port 41461` was still alive under pid 2014 25 s later, and `curl http://127.0.0.1:41461/` still returned 200. I killed it by hand.\n  3. **Sending SIGTERM straight to npx also orphans the `node` viewer.** I tested this with a direct `kill -TERM <npx pid>`. So `terminate()` in place of `kill()` does not fix the problem.\n  - Limits: the published `@overdeck/okf` package was not downloaded or run; the fake package reproduces npm's `npm exec` → `sh` → bin tree. The pan tier was not launched (`~/.overdeck/cli-bin/pan` execs node), so whether `pan knowledge open --native` forks is unverified.\n  - Why the tests miss it: `test_sigterm_stops_viewer_and_removes_snapshot` (`tests/test_open_e2e.py:198`) uses a stub that *is* the direct child, so it cannot see grandchildren. AC 17 passes as worded, but the requirement behind it fails.\n- Fix: stop the whole viewer process tree on SIGTERM and keep Ctrl-C working. One way:\n  - Launch the viewer with `subprocess.Popen(..., start_new_session=True)`.\n  - On SIGTERM or SIGINT, forward the signal to the child's process group with `os.killpg(child.pid, sig)`, wait a bounded grace period, then `os.killpg(child.pid, SIGKILL)`. Run the `finally` cleanup after that.\n\n  If moving the child out of the terminal's foreground group breaks npx's interactive download prompt, use another way to reach the group, for example `os.killpg(os.getpgrp(), …)` with okf's own handler guarded. The behaviour is what matters.\n  - Add an e2e stub that does not `exec` (a wrapper that spawns a sleeping grandchild and records its pid). Assert that the grandchild is gone after SIGTERM.\n  - Correct D5 in the PRD/spec, which currently says `process.kill()` on the child is sufficient.\n  - Keep the SKILL.md stop instruction true.\n\n## Non-blocking Findings\n\n1. **~ The snapshot can leak, or end in a traceback, before `ok start` runs** — `scripts/okf/commands/open.py:85-101`\n   - **Placement:** `make_snapshot` runs outside the `try`/`finally`.\n   - **Dangling symlink:** `shutil.copytree(..., symlinks=False)` raises `shutil.Error` when the bundle has a dangling symlink. I reproduced this with a stub `ok` and `kb2/dangling.md -> nonexistent`: the result was a Python traceback, exit 1 instead of `E_VIEWER_FAILED`/2, and a leaked `/tmp/okf-open-*` directory (I removed it).\n   - **Handler scope:** the SIGTERM handler is installed only inside `_run_foreground`. A SIGTERM during copy or `ok init` uses the default action and skips the `finally`, so the snapshot leaks. A Ctrl-C there prints a traceback instead of exiting 0.\n   - **Spec:** D5 says `run()` installs the handler before launching.\n   - **Fix:** create the temp dir inside the `try` (or catch `shutil.Error`/`OSError` → `E_VIEWER_FAILED`), and install the handler before `make_snapshot`.\n   - **Related:** with `symlinks=False`, a symlink to a large outside directory is copied in full. This is consistent with D8 but worth a note.\n2. **~ `ok init` failure discards its output** — `open.py:87-90`. The captured stdout/stderr is never shown, so the user sees only `ok init exited with code N`. Printing the stderr tail would make the error actionable.\n3. **≉ The E_NO_VIEWER hint can be misleading** — `viewer.py:157-163`.\n   - **Node hint:** with `--no-install` and Node 22 present, the output still says \"Install Node.js 22 or newer\". This matches D9 literally; a spec refinement would print that line only when the node or npx tier was skipped for a node reason.\n   - **`--viewer ok` hint:** `okf.py open --viewer ok` omits the user's `--bundle`, so the hint as printed would resolve a different bundle. SKILL.md does say \"rerun with `--viewer ok`\", which implies keeping the other arguments.\n4. **? `--viewer ok --port 0`** prints `Viewer: http://127.0.0.1:0/` and passes `--ui-port 0` to ok. The spec allows 0..65535. Either reject 0 for the ok tier or allocate a free port when 0 is given.\n5. **? Pan tier bundle identity.** Under Overdeck, `pan knowledge open` may resolve the project's `knowledge_repo` setting rather than `.okf.yml`'s `bundle:`. That is a design assumption of D4, unverified here.\n\n## Coverage\n\n### Changed-file ledger\n| File | Status |\n| --- | --- |\n| scripts/okf/viewer.py | reviewed (tier order, reasons, argv, Node floor, hints) |\n| scripts/okf/snapshot.py | reviewed; dangling-symlink probe |\n| scripts/okf/commands/open.py | reviewed; runtime probes for npx and ok via SIGTERM; dry-runs; bad port |\n| scripts/okf/findings.py | reviewed (two codes added) |\n| tests/test_viewer.py | reviewed against ACs 1–5 |\n| tests/test_snapshot.py | reviewed against ACs 6–8 |\n| tests/test_open_command.py | reviewed against ACs 9–11 |\n| tests/test_open_e2e.py | reviewed against ACs 14–18; SIGTERM validation gap noted |\n| tests/test_findings.py, tests/test_cli_docs.py, tests/test_docs_contract.py | reviewed (ACs 12, 13, 19, 20) |\n| SKILL.md, README.md, docs/USAGE.md, docs/CLI.md, references/conformance.md, references/overdeck.md | reviewed (ACs 19–24) |\n| .pan/drafts/OKF-8.md | reviewed (D3–D9 are the spec basis for findings) |\n| .pan/continues/OKF-8.xbrief.json, .pan/specs/…OKF-8….xbrief.json | not applicable: pipeline plan artifacts, no runtime effect |\n\n### Dimensions\n- **Correctness:** one blocker (SIGTERM orphans), two advisories (snapshot failure path, `ok init` output). Tier order, the `.okf.yml`-only pan rule, the Node 22 floor, `--no-install`, the exit mapping and no fall-through all match D4/D5. The pan help probe reads stdout; the real `pan knowledge open --help` prints `--native` on stdout in 0.44 s, inside the 5 s probe timeout.\n- **Security:** no new trust boundary. All argv lists are built without a shell. The ok viewer binds 127.0.0.1. okf installs nothing; npx carries no `--yes`, so npm's prompt acts as consent. The orphaned servers stay bound to localhost (resource leak, not exposure).\n- **Performance:** the snapshot copies the whole bundle once per `--viewer ok` run (bounded; follows the spec). Probes are bounded by `SUBPROCESS_TIMEOUT=5`. No other issues.\n- **Requirements/UX:** FR-1 to FR-7 and FR-9 are met. FR-8 / D5's background-stop journey fails for the npx and ok tiers (blocker). The non-goals hold: no doctor, `references/hosts/`, `.claude/skills/` or viz changes (`git diff --name-only`), and no install by okf.\n\n### Acceptance criteria\n| AC | Status | Evidence |\n| --- | --- | --- |\n| 1 | met | test_pan_tier_from_pointer (exact Launch equality) |\n| 2 | met | test_pan_skipped_for_flag_bundle asserts `run_calls == [(\"node\",\"--version\")]` |\n| 3 | met | test_npx_requires_node_22, test_no_install_skips_npx |\n| 4 | met | test_auto_never_picks_ok, test_viewer_ok |\n| 5 | met | test_ok_argv_shapes, test_no_flags_when_not_requested |\n| 6 | met | test_snapshot_excludes_git_ok_and_index |\n| 7 | met | test_snapshot_leaves_bundle_untouched |\n| 8 | met | test_snapshot_git_init (git present in CI), test_remove_snapshot |\n| 9 | met | test_dry_run_prints_launch_line; live dry-run printed the same shape |\n| 10 | met | test_sigint_return_is_success (0/130/-2/KeyboardInterrupt), test_viewer_failure_is_e_viewer_failed |\n| 11 | met | test_ok_tier_runs_init_then_start_on_snapshot; the real ok 0.35.1 accepted the D6 argv and served HTTP 200 (D6 checkpoint satisfied) |\n| 12 | met | findings.py, conformance.md, CODE_SOURCES; CI green |\n| 13 | met | docs/CLI.md `## \\`open\\`` section; test_cli_docs in CI |\n| 14 | met | test_pan_tier_via_pointer, test_flag_bundle_uses_npx |\n| 15 | met | test_no_viewer_with_no_install; live run showed the same stderr |\n| 16 | met | test_viewer_ok_uses_snapshot |\n| 17 | met as worded, requirement unmet | the e2e stub is a direct child; the real npx and ok trees leave orphans after SIGTERM (blocker) |\n| 18 | met | test_auto_ignores_installed_ok |\n| 19 | met | SKILL.md heading and strings; test_no_doc_installs_the_gpl_viewer_by_default |\n| 20 | met | README `## Viewing a bundle` comes before `## Publishing a bundle`; table cell matches; CI green |\n| 21 | met | SKILL.md consent and background-process bullets |\n| 22 | met in text | SKILL.md E_NO_VIEWER and stop bullets; the stop claim is false for npx/ok (blocker) |\n| 23 | met | docs/USAGE.md heading, `/okf open --viewer ok`, no \"progressively installs\" |\n| 24 | met | references/overdeck.md lines under both headings; `## Write Boundary` kept |\n\n## Verification\n- CI at 472bbbe: `gh pr checks 23` shows test (3.10) and test (3.12) passing for the push and pull_request runs. Run 49422096651 logs report `1178 passed` on both Python versions, with no skips reported. I did not rerun the full suite.\n- Live dry-runs (`uv run --no-project --python 3.12 --with pyyaml`):\n  - npx tier with `--no-browser`: correct line.\n  - Auto from the workspace: npx.\n  - `--viewer ok --port 5000`: placeholder line.\n  - `--port 70000`: argparse error, exit 2.\n  - `--no-install`: E_NO_VIEWER with reasons and both hints, exit 2.\n- Runtime probes (scratchpad, cleaned up afterwards): SIGTERM via `_run_foreground` and via the real entry point with an npx shim; the real ok 0.35.1 run with SIGTERM; direct SIGTERM to npx; the dangling-symlink snapshot.\n- `npm run lint:effect-diagnostics`: not applicable (Python-only project, no TypeScript or Effect).\n\n## Scope Note\nThe blocker comes from the spec (D5's mechanism), not an implementation mistake. The fix needs a D5 correction and a grandchild-aware e2e test alongside the code change.\n\nSource: /home/eltmon/Projects/okf/workspaces/feature-okf-8/.pan/review/agent-okf-8-review-472bbbe7/review.md\n\n## Required action\n\nFix every blocking review finding, commit the fixes, then re-request review with:\n\n`pan review request OKF-8 -m \"Fixed review issues\"`"
+    },
+    {
+      "seq": 2,
+      "specialist": "review-agent",
+      "outcome": "changes-requested",
+      "timestamp": "2026-12-15T00:31:27Z",
+      "markdownBody": "# Review CHANGES REQUESTED for OKF-8\n\n# Review — OKF-8\n## Verdict: CHANGES REQUESTED — `--viewer ok` still leaves `ok ui` running after SIGTERM; it runs in its own session, which the new process-group stop cannot reach\n\n## Context\n- Run ID: agent-okf-8-review-0b9ab066\n- Manifest: /home/eltmon/Projects/okf/workspaces/feature-okf-8/.pan/review/agent-okf-8-review-0b9ab066/context.json\n- Branch / workspace: feature/okf-8 / /home/eltmon/Projects/okf/workspaces/feature-okf-8\n- PR: https://github.com/eltmon/okf/pull/23\n- HEAD reviewed: 0b9ab06629af2999b9020e50bd9fa29307f8ee5e\n- Base: origin/main 17ed07cf78dc976b9517cb574d3ba9e1c4cdd736. Prior cycle: 472bbbe70549d9350a32962652d1cef6f9691076 (agent-okf-8-review-472bbbe7, CHANGES REQUESTED). The delta is one commit, 0b9ab06629 \"Fix SIGTERM/SIGINT leaving the npx/ok viewer's grandchild running\".\n\n## Prior-cycle blocker status\n- **npx tier: fixed and verified.** I reran the cycle-1 reproduction through the real entry point (npx shim → real `npm exec` → `sh -c` → node fake viewer). After SIGTERM to `okf.py open`, okf exits 0 and the viewer pid is gone. The viewer ran in okf's new process group (PGID = SID = the npx pid), so `os.killpg` reached it.\n- **ok tier: not fixed** (blocker below). In cycle 1 I named the leaked `ok ui` process as evidence but did not record its PGID/SID. So the fix I suggested (\"stop the whole viewer process tree\", for example with a process-group kill) was not enough for `ok`. This cycle's evidence shows why.\n\n## Blocking Findings\n\n### [correctness] `--viewer ok`: the `ok ui` server survives SIGTERM and Ctrl-C, and a rerun prints a URL served by the dead editor — `scripts/okf/commands/open.py:100-139`\n- Severity: ! MUST\n- Classification / requirement scope: implementation defect, plus a validation gap and a specification defect (the PRD's evidence claim is wrong); in_pr_scope.\n  - **SKILL.md:** \"To stop the viewer, press Ctrl-C or end the background process (SIGTERM); okf stops the viewer and deletes the `ok` copy.\"\n  - **The PRD's new \"Review corrections\":** \"`ok` 0.35.1 (`open-knowledge-server` …) and a real `npm exec → sh -c → node` tree … both fully die from one `os.killpg(pgid, SIGTERM)`.\" My probes contradict the `ok` half of this.\n- Trigger and changed-code connection:\n  - `ok start` (0.35.1) spawns `node …/cli.mjs ui --port <ui>` in its **own session**: PGID = SID = its own pid. I recorded this for pids 1719929, 1726373 and 1750035.\n  - `_stop_process_group` signals only the viewer's process group (`os.killpg(os.getpgid(process.pid), …)`) and polls that group. The `ui` process is outside the group, so it gets no signal and the poll declares the viewer stopped.\n  - `ok`'s own SIGTERM/SIGINT handling (\"Stopping OpenKnowledge…\") stops the server but not `ui`. I confirmed this by running `setsid ok --cwd <copy> start …` directly and sending SIGTERM, then SIGINT, to `open-knowledge-server`: the server exited and `ui` stayed alive both times. `ok --cwd <snapshot> stop` also stopped only the server.\n  - So this is upstream `ok` behaviour. But okf's `--viewer ok` tier promises to stop the viewer, and its stop path is the code that does not reach `ui`.\n- Expected / observed / impact:\n  - **Expected:** after SIGTERM, Ctrl-C or SIGHUP, no `ok` process remains.\n  - **Observed, run 1:** `okf.py open --bundle kb --viewer ok --no-browser`, then SIGTERM. okf exits 0, removes the snapshot, and prints `ok`'s \"Stopping OpenKnowledge…\". `node … ui --port 51503` stays alive, reparented to pid 2014, and still answers HTTP 200 39 s later.\n  - **Observed, run 2:** `--viewer ok --port 47400`, then SIGTERM. The API port returns nothing (curl 000), but the UI on 47400 still returns 200. Running `--viewer ok --port 47400` again makes okf print `Viewer: http://127.0.0.1:47400/`. The new `ok` logs `WARN … ok ui did not bind within timeout — banner falls back to API URL`, so the URL okf printed is served by the **stale UI from the previous run**, whose API is gone.\n  - **Impact:** every `--viewer ok` session leaks a node process and its port. Any rerun with the same `--port` points the user at a broken editor.\n- Evidence:\n  - Runtime probes with the real `ok` 0.35.1 (`~/.local/bin/ok`), all in my scratchpad. I killed every process I started; no `/tmp/okf-open-*` directories remain.\n  - **Corroboration:** pid 1618183 (`ok ui --port 41112`, started 2026-12-14 19:02, reparented to pid 2014) has cwd `~/.overdeck/tmp/claude-1000/s/643079351828/scratchpad/ok-probe/kb`, another session's scratchpad. It looks like a leftover from the fix cycle's own `ok` probe. I did not start it and did not kill it (see Scope Note).\n  - **Validation gap:** `test_sigterm_kills_a_non_exec_grandchild_too` forks a grandchild that stays in the stub's process group, so it cannot detect a grandchild that has moved to its own session. The `ok` stub in `test_sigterm_stops_viewer_and_removes_snapshot` spawns no child at all.\n  - **Limit:** `ok` versions other than 0.35.1 were not tested.\n- Fix:\n  1. **Track and stop `ok`'s descendants.** Before signalling, record the direct child's descendants, including those in other process groups or sessions. A portable way is to walk `ps -A -o pid=,ppid=` from the child pid; that works on Linux and macOS, and `/proc` alone is not enough. Then signal each descendant's process group or pid along with the viewer group, and confirm all of them are gone before declaring the viewer stopped. Take the snapshot of descendants while the server is still alive: once it exits, `ui` is reparented and its parent link is lost.\n  2. **Add an e2e stub that reproduces the `ok` shape.** Its `start` should spawn a grandchild with `start_new_session=True` and log the grandchild's pid. Assert that the grandchild is gone after SIGTERM to `okf.py open`.\n  3. **Correct the PRD's \"Review corrections\" sentence** about `ok` 0.35.1, and keep the SKILL.md stop claim true.\n  4. **If the tree cannot be stopped reliably,** say plainly in SKILL.md and README that `ok` 0.35.1 leaves its UI process running, with the command to stop it. That is not preferred, since the tier then breaks the stop promise.\n\n## Non-blocking Findings\n\n1. **~ A second stop signal during the grace period gives a traceback and skips the SIGKILL escalation** — `open.py:129-135`.\n   - **Mechanism:** the stop handlers stay installed while `_stop_process_group` runs. `TERMINATE_GRACE_SECONDS` is 5 s, and `ok` says its shutdown \"can take a few seconds\". A second Ctrl-C or SIGTERM in that window raises `KeyboardInterrupt` from inside `except KeyboardInterrupt:`, which escapes `_run_foreground`.\n   - **Effect:** the snapshot `finally` still runs, but okf ends with an uncaught `KeyboardInterrupt` (traceback, exit 130), and the SIGKILL step never runs.\n   - **Fix:** ignore the managed signals (`signal.SIG_IGN`), or count them, while `_stop_process_group` runs.\n   - **Evidence:** static trace only, not reproduced at runtime.\n2. **? AC wording is stale.** AC 9–11 in the manifest still say `subprocess.run`; the viewer now starts with `subprocess.Popen` (`test_viewer_failure_is_e_viewer_failed` asserts `len(popen_factory.calls) == 1`). Correct the AC text in the spec; the behaviour is right.\n3. **Settled.** The cycle-1 Node.js-hint advisory was declined with a reason (FR-6 wording). I accept that and am not reopening it. The other cycle-1 advisories are fixed:\n   - The snapshot cleans up after a copy failure (`snapshot.py` `except BaseException` + `rmtree`; test_snapshot_cleans_up_on_copy_failure).\n   - Handlers are installed before `make_snapshot`.\n   - `ok init` stderr tail is shown (test_ok_init_failure_reports_e_viewer_failed_with_stderr_tail).\n   - `--port 0` on the ok tier allocates a free port (test_ok_tier_port_zero_allocates_a_free_port).\n   - The `--viewer ok` hint now carries `--bundle`.\n\n## Coverage\n\n### Changed-file ledger (delta since 472bbbe7, plus the earlier full review)\n| File | Status |\n| --- | --- |\n| scripts/okf/commands/open.py | reviewed in full; runtime probes for npx-tree SIGTERM, real ok SIGTERM, same-port rerun, pty prompt |\n| scripts/okf/snapshot.py | reviewed (cleanup on failure) |\n| scripts/okf/viewer.py | reviewed (hint carries `--bundle`; AC 18 substring still holds) |\n| tests/test_open_command.py | reviewed (FakePopen/PopenFactory; group-kill tests patch `os.killpg`/`getpgid`/`time.sleep`, so no real delays, consistent with the fake-timer rule) |\n| tests/test_open_e2e.py | reviewed; the new non-exec grandchild test is same-group only (validation gap above) |\n| tests/test_snapshot.py, tests/test_viewer.py | reviewed |\n| .pan/drafts/OKF-8.md | reviewed: D5 corrected; the \"Review corrections\" `ok` claim is contradicted (blocker) |\n| .pan/continues/OKF-8.xbrief.json | not applicable: plan-state artifact, no runtime effect |\n| .pan/specs/…OKF-8….xbrief.json, README.md, SKILL.md, docs/*, references/*, scripts/okf/findings.py, tests/test_cli_docs.py, tests/test_docs_contract.py, tests/test_findings.py | unchanged since cycle 1, where they were reviewed and found acceptable |\n\n### Dimensions\n- **Correctness:**\n  - The npx-tree stop is fixed.\n  - The `ok` `ui` leak is the blocker. The second-signal path is advisory.\n  - `start_new_session=True` does not break interactive prompts. In a pty probe (`script`), a stub `npx` saw `stdin-is-tty`, printed a prompt, and read the typed `y`. Limit: the stub used a plain `read`, not npm's real download prompt.\n- **Security:** no change from cycle 1. All argv lists are built without a shell. The leaked `ui` binds to 127.0.0.1, so this is a resource and UX defect, not an exposure.\n- **Performance:** the group poll is bounded (40 × 50 ms, then a 5 s grace, then SIGKILL). No issues.\n- **Requirements/UX:**\n  - FR-1 to FR-7 and FR-9 are met.\n  - FR-8 and the SKILL.md stop promise are met for npx and unmet for `ok` (blocker).\n  - The non-goals still hold: nothing installed by okf, auto mode never runs `ok`, no doctor or hosts changes.\n\n### Acceptance criteria (24 in the manifest)\n| AC | Status | Evidence |\n| --- | --- | --- |\n| 1–8 | met | unchanged viewer/snapshot tests; CI green |\n| 9 | met | test_dry_run_prints_launch_line; wording says `subprocess.run` (advisory 2) |\n| 10 | met (behaviour) | test_clean_exit_codes_are_success, test_sigint_return_is_success, test_viewer_failure_is_e_viewer_failed (Popen called once) |\n| 11 | met | test_ok_tier_runs_init_then_start_on_snapshot; the real ok 0.35.1 accepted the D6 argv |\n| 12–16 | met | unchanged; CI green |\n| 17 | met as worded (stub gone, snapshot removed, exit 0); requirement unmet for the real `ok` | the real `ok ui` survives (blocker) |\n| 18 | met | test_auto_ignores_installed_ok (substring `okf.py open --viewer ok`) |\n| 19–21, 23, 24 | met | docs unchanged since cycle 1 |\n| 22 | text met; the stop claim is false for `--viewer ok` | blocker |\n\n## Verification\n- CI at 0b9ab066: `gh pr checks 23` shows test (3.10) and test (3.12) passing for runs 49427741177 (push) and 49427746554 (pull_request). Both have headSha 0b9ab066. The run 49427746554 logs report `1184 passed` on 3.10 and 3.12. I did not rerun the full suite.\n- Runtime probes (my scratchpad; every process I started was killed; no `/tmp/okf-open-*` remains):\n  - npx-shim SIGTERM: fixed.\n  - Real ok SIGTERM: `ui` leaked.\n  - Direct `ok start` with SIGTERM, then with SIGINT: `ui` leaked both times (upstream).\n  - `ok stop`: stops only the server.\n  - Same-`--port` rerun: the printed URL is served by the stale UI.\n  - Pty prompt probe: passes.\n- `npm run lint:effect-diagnostics`: not applicable (Python-only project).\n\n## Scope Note\n- **Leftover process to remove:** a leaked `ok ui` (pid 1618183, port 41112) from another session's scratchpad probe is still running on this machine. I did not start it, so I left it alone. The operator or the work agent should stop it (`kill 1618183`).\n- **Overdeck has the same pattern:** its own `startOpenKnowledgeServer` teardown in the deployed dist uses `child.kill(\"SIGTERM\")` (`knowledge-D6MMYPzP.js`, line 581). It probably leaks `ok ui` the same way. That is outside OKF-8's scope (non-goal 6) but worth an Overdeck issue.\n\nSource: /home/eltmon/Projects/okf/workspaces/feature-okf-8/.pan/review/agent-okf-8-review-0b9ab066/review.md\n\n## Required action\n\nFix every blocking review finding, commit the fixes, then re-request review with:\n\n`pan review request OKF-8 -m \"Fixed review issues\"`"
+    }
+  ],
+  "agentModel": "claude-opus-5-5"
+}

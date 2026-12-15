@@ -1,6 +1,6 @@
 ---
 name: okf
-description: Maintain a project knowledge wiki in Open Knowledge Format with /okf init, upgrade-bundle, source add, ingest, open, author, convert, sync, study, retro, extract, context, eval, validate, lint, review, verify, and embed.
+description: Maintain a project knowledge wiki in Open Knowledge Format with /okf init, upgrade-bundle, source add, ingest, open, author, convert, sync, study, retro, extract, context, query, eval, validate, lint, review, verify, and embed.
 triggers:
   - /okf
   - okf
@@ -37,6 +37,7 @@ The bundle is the source of truth. Keep changes small and cited. Agents write dr
 | `/okf retro` | Post-implementation pass that captures what would have helped. | `references/ops/retro.md`, `references/overdeck.md`, `references/model-bridges.md` |
 | `/okf extract "<query>" [--budget <tokens>]` | Return ranked concepts as cited evidence within a token budget; the index refreshes itself. | `references/spec.md` |
 | `/okf context [--budget <tokens>]` | Print a budgeted bundle digest for automatic agent context. | `references/hosts/` |
+| `/okf query "<question>" [--file]` | Answer from the wiki with concept citations; `--file` files the answer back into `answers/`. | `references/ops/query.md`, `templates/answer.md` |
 | `/okf eval` | Measure retrieval recall@k on golden questions from `.okf/config.yml`. | `references/conformance.md` |
 | `/okf validate` | Check OKF v0.2 conformance (exit 0 or 2). | `references/conformance.md` |
 | `/okf lint` | Run deterministic house checks (`--gate`, `--base <ref>`), then the optional semantic patrol. | `references/conformance.md`, `references/ops/lint.md` |
@@ -223,6 +224,16 @@ Print a short digest of the bundle for automatic agent context.
 - Run `python3 <okf-skill-dir>/scripts/okf.py context --budget 1500` (default 1500, at least 200).
 - It prints the evidence header, the `okf.py extract` command to search with, the concepts that are not Sources, drafts or deprecated (one line each with its trust tier), the number of hidden drafts, and the 5 newest `log.md` entries, all within the budget.
 - Wire it into a host's session start as shown in `references/hosts/`.
+
+## `/okf query "<question>" [--file]`
+
+Answer a question from the wiki and optionally file it back.
+
+- Follow `references/ops/query.md`.
+- Read the index first, then retrieve with `okf.py extract --json`, and cite concept IDs.
+- Say "This is not in the wiki." and suggest ingest, study or author when nothing supports the answer.
+- With `--file`, or when the user agrees, write `answers/<slug>.md` from `templates/answer.md` (`type: Answer`, `status: draft`, `sources` the concepts cited, never a Source or another Answer).
+- Finish with `okf.py reindex`, `okf.py log query`, `validate`, `lint` and `okf.py commit query "<summary>"`.
 
 ## `/okf eval`
 

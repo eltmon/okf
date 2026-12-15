@@ -88,6 +88,7 @@ The skill remains portable. Its core scripts do not import Overdeck and require 
 | `/okf retro` | Post-implementation pass that captures rediscovered knowledge. |
 | `/okf extract "<query>" [--budget <tokens>]` | Return ranked concepts as cited evidence within a token budget. |
 | `/okf context [--budget <tokens>]` | Print a budgeted bundle digest for automatic agent context. |
+| `/okf query "<question>" [--file]` | Answer from the wiki with concept citations; `--file` files the answer back into `answers/`. |
 | `/okf eval` | Measure retrieval recall@k on golden questions from `.okf/config.yml`. |
 | `/okf validate` | Check OKF v0.2 conformance (exit 0 or 2). |
 | `/okf lint` | Run deterministic house checks (`--gate`, `--base <ref>`), then the optional semantic patrol. |
@@ -139,7 +140,7 @@ lint:
 
 ## The Loop
 
-Knowledge enters the bundle, is compiled into concepts, and is checked.
+Knowledge enters the bundle, is compiled into concepts, answers questions, and is checked.
 
 ### Ingest
 
@@ -149,9 +150,13 @@ Run `/okf ingest <url|file>`. `okf.py source add` stores the source verbatim in 
 
 Code is the other raw layer. Run `/okf study "<focus>"` before work to document current behavior, `/okf sync [--topic "<focus>"]` after code or docs change, and `/okf retro` after implementation to file what would have helped. Study cites code as `repo:<path>@<sha>`, so `okf.py lint` reports `L_EVIDENCE_CHANGED` when that file changes and `okf.py sync --plan` lists the concepts to rewrite.
 
+### Query
+
+Run `/okf query "<question>"`. The agent reads `index.md` first, retrieves with `okf.py extract`, and answers with concept IDs; when the wiki has no answer it says so. With `--file`, or when you agree, it files the answer as `answers/<slug>.md` (`type: Answer`, `status: draft`), citing the concepts it used, and logs a `**Query**` entry. Filed answers are searchable, so the wiki grows with every good answer.
+
 ### Check
 
-Every pass ends with `okf.py reindex`, a dated `log.md` entry, `okf.py validate`, `okf.py lint` and one commit made by `okf.py commit <op> "<summary>"`.
+Every pass ends with `okf.py reindex`, a dated `log.md` entry, `okf.py validate`, `okf.py lint` and one commit made by `okf.py commit <op> "<summary>"`. `/okf lint` then runs the semantic pass in `references/ops/lint.md`, which starts from `okf.py lint --json` and reports what no check covers: contradictions, missing pages and cross-references, data gaps, suggested questions and sources, and voice-rule breaks.
 
 ### Review
 

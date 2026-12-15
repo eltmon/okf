@@ -37,7 +37,7 @@ Make one commit of the bundle directory only, with subject 'okf <op>: <summary>'
 | Argument | Required | Default | Help |
 | --- | --- | --- | --- |
 | `--bundle BUNDLE` | no | - | bundle root (default: $OKF_BUNDLE, then .okf.yml, then the current directory) |
-| `<op>` | yes | - | the write op: ingest, author, study, sync, retro, convert or verify |
+| `<op>` | yes | - | the write op: ingest, author, study, sync, retro, query, convert or verify |
 | `<summary>` | yes | - | one line, at most 200 characters, for the commit subject |
 
 ## `context`

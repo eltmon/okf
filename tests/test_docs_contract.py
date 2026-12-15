@@ -13,7 +13,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-COMMANDS = ["init", "upgrade-bundle", "source add", "ingest", "author", "convert", "sync", "study", "retro", "extract", "context", "eval", "validate", "lint", "open", "review", "verify", "embed", "publish"]
+COMMANDS = ["init", "upgrade-bundle", "source add", "ingest", "author", "convert", "sync", "study", "retro", "extract", "context", "query", "eval", "validate", "lint", "open", "review", "verify", "embed", "publish"]
 
 CHECKS = [
     *[("SKILL.md", f"^## `/okf {command}", f"SKILL.md documents /okf {command}") for command in COMMANDS],
@@ -22,6 +22,9 @@ CHECKS = [
     ('SKILL.md', 'answer only from loaded concepts', 'reading rule: answer only from loaded concepts'),
     ('SKILL.md', 'cite concept IDs', 'reading rule: cite concept IDs'),
     ('SKILL.md', 'never invent missing knowledge', 'reading rule: never invent'),
+    ('SKILL.md', r'references/ops/query\.md', 'SKILL.md points to the query playbook'),
+    ('README.md', r'^### Query$', 'README describes query in the loop'),
+    ('SKILL.md', r'templates/answer\.md', 'SKILL.md names the answer template'),
     ('references/spec.md', '0b87c52c6ef999286c745e19998fdfcd03d5dbee', 'spec includes upstream source commit SHA'),
     ('SKILL.md', r'^## Trust Rules$', 'SKILL.md has the trust rules'),
     ('SKILL.md', r'references/ops/sync\.md', 'sync points to its playbook'),

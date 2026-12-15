@@ -1,0 +1,18 @@
+{
+  "version": "1",
+  "issueId": "OKF-7",
+  "created": "2026-12-15T01:21:00.037Z",
+  "updated": "2026-12-15T01:21:00.037Z",
+  "gitState": {},
+  "decisions": [],
+  "hazards": [],
+  "resumePoint": null,
+  "sessionHistory": [],
+  "items": {
+    "answer-template": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-7",
+      "claimedAt": "2026-12-15T01:21:00.037Z"
+    }
+  }
+}

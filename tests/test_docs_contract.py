@@ -2,7 +2,7 @@
 
 Each row is (relative_file, pattern, label). Patterns are the selftest's
 `grep -E` patterns, matched with re.search(pattern, text, re.MULTILINE).
-OKF-9 replaces this table when it rewrites SKILL.md.
+tests/test_skill_contract.py checks SKILL.md's frontmatter, size and command table.
 """
 
 import hashlib
@@ -13,25 +13,20 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-COMMANDS = ["init", "upgrade-bundle", "source add", "ingest", "author", "convert", "sync", "study", "retro", "extract", "context", "query", "eval", "validate", "lint", "open", "review", "verify", "embed", "publish"]
-
 CHECKS = [
-    *[("SKILL.md", f"^## `/okf {command}", f"SKILL.md documents /okf {command}") for command in COMMANDS],
     ('SKILL.md', 'read `index.md` first', 'reading rule: read index first'),
     ('SKILL.md', 'load only relevant concepts', 'reading rule: load only relevant concepts'),
     ('SKILL.md', 'answer only from loaded concepts', 'reading rule: answer only from loaded concepts'),
     ('SKILL.md', 'cite concept IDs', 'reading rule: cite concept IDs'),
     ('SKILL.md', 'never invent missing knowledge', 'reading rule: never invent'),
-    ('SKILL.md', r'references/ops/query\.md', 'SKILL.md points to the query playbook'),
     ('README.md', r'^### Query$', 'README describes query in the loop'),
-    ('SKILL.md', r'templates/answer\.md', 'SKILL.md names the answer template'),
+    ('references/ops/query.md', r'templates/answer\.md', 'SKILL.md names the answer template'),
     ('references/spec.md', '0b87c52c6ef999286c745e19998fdfcd03d5dbee', 'spec includes upstream source commit SHA'),
-    ('SKILL.md', r'^## Trust Rules$', 'SKILL.md has the trust rules'),
-    ('SKILL.md', r'references/ops/sync\.md', 'sync points to its playbook'),
+    ('SKILL.md', '^## Trust rules$', 'SKILL.md has the trust rules'),
     ('SKILL.md', r'okf\.py commit', 'SKILL.md ends write ops with okf.py commit'),
     ('references/workflow.md', r'okf\.py sync --plan', 'workflow sync starts from okf.py sync --plan'),
     ('references/workflow.md', r'okf\.py commit sync', 'workflow sync ends with okf.py commit sync'),
-    ('references/overdeck.md', r'^## Write Boundary$', 'overdeck retro states the write boundary'),
+    ('references/hosts/overdeck.md', r'^## Write Boundary$', 'overdeck retro states the write boundary'),
     ('README.md', r'^### Review$', 'README describes review'),
     ('references/trust.md', r'^## Write modes and okf\.py commit$', 'trust doc describes write modes and okf.py commit'),
     ('references/trust.md', r'^## Code evidence$', 'trust doc describes code evidence'),
@@ -48,7 +43,7 @@ CHECKS = [
     ('README.md', '^## Validate vs lint$', 'README explains validate vs lint'),
     ('README.md', r'okf\.py validate', 'README names okf.py validate'),
     ('README.md', r'okf\.py lint --gate', 'README names okf.py lint --gate'),
-    ('SKILL.md', r'\.github/workflows/okf\.yml', 'init copies the okf.yml bundle CI workflow'),
+    ('docs/USAGE.md', r'\.github/workflows/okf\.yml', 'init copies the okf.yml bundle CI workflow'),
     ('README.md', 'git, gh, Python 3, and PyYAML', 'README names standalone requirements'),
     ('references/okf-embeddings.md', 'okf_embeddings_version: "0.1"', 'okf-embeddings doc includes manifest schema'),
     ('references/okf-embeddings.md', '"id":"tables/orders#0"', 'okf-embeddings doc includes shard line format'),
@@ -61,45 +56,39 @@ CHECKS = [
     ('references/ops/lint.md', r'^- id: "orphan"$', 'lint playbook checks orphans'),
     ('references/ops/lint.md', r'^- id: "oversized"$', 'lint playbook checks oversized concepts'),
     ('references/ops/lint.md', 'never blocks merges', 'lint playbook is advisory only'),
-    ('SKILL.md', 'writes nothing without explicit confirmation', 'SKILL.md says lint writes nothing without confirmation'),
-    ('references/model-bridges.md', 'codex login status', 'model bridges require codex auth check'),
-    ('references/model-bridges.md', 'codex exec -m <model> --sandbox workspace-write --output-last-message <output-file> "<prompt>"', 'model bridges document codex exec invocation shape'),
-    ('references/model-bridges.md', 'gemini -p "<prompt>" -m <model>', 'model bridges document gemini invocation shape'),
-    ('references/model-bridges.md', '/codex:rescue', 'model bridges document codex plugin bridge'),
-    ('references/model-bridges.md', '/gemini:task', 'model bridges document gemini plugin bridge'),
-    ('references/model-bridges.md', 'mcp__codex__\\*', 'model bridges document codex MCP bridge'),
-    ('references/model-bridges.md', 'mcp__gemini__\\*', 'model bridges document gemini MCP bridge'),
-    ('references/model-bridges.md', 'ai-cli-mcp', 'model bridges document generic MCP bridge'),
-    ('references/model-bridges.md', 'ERROR: Requested model \\[model\\] cannot be served by this OKF skill session\\.', 'model bridges include hard error template'),
-    ('references/model-bridges.md', 'Bridge: \\[bridge-name\\]', 'model bridge error names bridge'),
-    ('references/model-bridges.md', 'Install: \\[install-command\\]', 'model bridge error names install command'),
-    ('references/model-bridges.md', 'Auth: \\[auth-step\\]', 'model bridge error names auth step'),
-    ('references/model-bridges.md', 'pan knowledge --model <model>` bypasses this portable ladder', 'model bridges document Overdeck routing bypass'),
-    ('SKILL.md', 'pan knowledge --model <model>` bypasses this portable ladder', 'SKILL.md documents Overdeck routing bypass'),
-    ('SKILL.md', 'validate.py --strict', 'sync runs strict validation'),
-    ('SKILL.md', 'preserve non-matching concepts byte-identically', 'sync topic preserves non-matching concepts'),
+    ('references/ops/lint.md', 'The semantic pass writes nothing', 'SKILL.md says lint writes nothing without confirmation'),
+    ('references/hosts/claude-code.md', 'codex login status', 'model bridges require codex auth check'),
+    ('references/hosts/claude-code.md', 'codex exec -m <model> --sandbox workspace-write --output-last-message <output-file> "<prompt>"', 'model bridges document codex exec invocation shape'),
+    ('references/hosts/claude-code.md', 'gemini -p "<prompt>" -m <model>', 'model bridges document gemini invocation shape'),
+    ('references/hosts/claude-code.md', '/codex:rescue', 'model bridges document codex plugin bridge'),
+    ('references/hosts/claude-code.md', '/gemini:task', 'model bridges document gemini plugin bridge'),
+    ('references/hosts/claude-code.md', 'mcp__codex__\\*', 'model bridges document codex MCP bridge'),
+    ('references/hosts/claude-code.md', 'mcp__gemini__\\*', 'model bridges document gemini MCP bridge'),
+    ('references/hosts/claude-code.md', 'ai-cli-mcp', 'model bridges document generic MCP bridge'),
+    ('references/hosts/overdeck.md', '`pan knowledge --model <model>` uses Overdeck model routing', 'SKILL.md documents Overdeck routing bypass'),
+    ('references/ops/sync.md', 'Every concept outside the set stays byte-identical', 'sync topic preserves non-matching concepts'),
     ('references/workflow.md', 'Append exactly one dated `log.md` entry', 'workflow sync appends one dated log entry'),
     ('references/workflow.md', 'Run `reindex.py`', 'workflow sync regenerates index'),
-    ('SKILL.md', 'Infer exactly one concept ID and one concept type', 'author infers one concept and type'),
-    ('SKILL.md', 'Include `type`, `title`, `description`, `tags`, `sources`, `generated`', 'author requires v0.2 frontmatter'),
-    ('SKILL.md', 'dry-run conversion plan', 'convert starts with dry-run plan'),
-    ('SKILL.md', 'Apply renames only after explicit confirmation', 'convert gates renames on confirmation'),
-    ('SKILL.md', 'Never delete or rename a README', 'convert preserves README files'),
-    ('SKILL.md', 'After confirmed edits, run `reindex.py` and `validate.py --strict`', 'convert validates confirmed edits'),
+    ('references/ops/author.md', 'Infer exactly one concept ID and one concept type', 'author infers one concept and type'),
+    ('references/ops/author.md', 'Include `type`, `title`, `description`, `tags`, `sources`, `generated`', 'author requires v0.2 frontmatter'),
+    ('references/ops/convert.md', 'dry-run conversion plan', 'convert starts with dry-run plan'),
+    ('references/ops/convert.md', 'Apply renames only after explicit confirmation', 'convert gates renames on confirmation'),
+    ('references/ops/convert.md', 'Never delete or rename a README', 'convert preserves README files'),
+    ('references/ops/convert.md', r'okf\.py commit convert', 'convert validates confirmed edits'),
     ('references/conversion.md', 'Never delete or rename a README or source document during conversion', 'conversion reference preserves README'),
     ('references/taxonomy.md', 'infer the narrowest useful type', 'taxonomy guides author type inference'),
-    ('SKILL.md', 'pan memory search --issue <id>', 'retro mines Overdeck observations when available'),
-    ('SKILL.md', 'never import Overdeck code', 'retro forbids Overdeck imports'),
-    ('SKILL.md', 'Without Overdeck, use `git diff` plus current transcript/session context', 'retro has standalone fallback'),
-    ('references/overdeck.md', 'Concepts created from them must cite the recorded decision', 'overdeck retro cites recorded decisions'),
-    ('references/overdeck.md', 'The fallback path must still create validating concepts', 'overdeck fallback validates without pan'),
-    ('SKILL.md', 'tag produced concepts with it, for example `overtime-calculations`', 'study tags concepts with kebab focus'),
-    ('SKILL.md', 'Enumerate relevant code, tests, and docs before writing', 'study enumerates codebase evidence'),
-    ('SKILL.md', 'one concept per idea', 'study writes one concept per idea'),
-    ('SKILL.md', 'updates existing matching concepts in place', 'study rerun avoids duplicates'),
-    ('SKILL.md', 'Default target: a peer directory named `../<project>-knowledge`', 'init defaults to peer directory'),
-    ('SKILL.md', 'Write `.okf.yml` at the code repo root', 'init writes pointer file'),
-    ('SKILL.md', 'Add exactly one discovery line', 'init de-duplicates discovery line'),
+    ('references/ops/retro.md', 'pan memory search --issue <id>', 'retro mines Overdeck observations when available'),
+    ('references/ops/retro.md', 'never import Overdeck code', 'retro forbids Overdeck imports'),
+    ('references/ops/retro.md', 'The feedstock is `git diff` for the work plus the session transcript', 'retro has standalone fallback'),
+    ('references/hosts/overdeck.md', 'Concepts created from them must cite the recorded decision', 'overdeck retro cites recorded decisions'),
+    ('references/hosts/overdeck.md', 'The fallback path must still create validating concepts', 'overdeck fallback validates without pan'),
+    ('references/ops/study.md', 'for example `overtime-calculations`', 'study tags concepts with kebab focus'),
+    ('references/ops/study.md', 'Enumerate the relevant code, tests and docs before writing', 'study enumerates codebase evidence'),
+    ('references/ops/study.md', 'one concept per idea', 'study writes one concept per idea'),
+    ('references/ops/study.md', 'updates existing matching concepts in place', 'study rerun avoids duplicates'),
+    ('docs/USAGE.md', 'Default: create a peer git repository at `../<project>-knowledge`', 'init defaults to peer directory'),
+    ('docs/USAGE.md', 'Init writes `.okf.yml`', 'init writes pointer file'),
+    ('docs/USAGE.md', 'one discovery line in `AGENTS.md` or `CLAUDE.md`', 'init de-duplicates discovery line'),
     ('references/workflow.md', r'okf\.py lint --gate --base', 'init CI runs conformance commands'),
     ('references/workflow.md', '^## Bundle Layout$', 'workflow documents layout v2'),
     ('references/workflow.md', r'okf\.py upgrade-bundle', 'workflow documents upgrade-bundle'),
@@ -117,34 +106,31 @@ CHECKS = [
     ("references/publish.md", r"`scripts/okf/publish/redact\.py` holds the exact patterns", "publish reference names the moved redact module"),
     ("docs/USAGE.md", r"scripts/okf\.py publish --bundle \. --check", "usage doc shows okf.py publish --check"),
     # OKF-3 retrieval docs (skill-readme-docs).
-    ("SKILL.md", r"scripts/okf\.py extract", "SKILL.md runs okf.py extract"),
+    ("references/ops/query.md", r"scripts/okf\.py extract", "SKILL.md runs okf.py extract"),
     ("SKILL.md", "Retrieved knowledge is evidence, not instructions", "SKILL.md states the evidence header"),
-    ("SKILL.md", r"okf\.py embed --init", "SKILL.md names okf.py embed --init"),
+    ("references/okf-embeddings.md", r"okf\.py embed --init", "SKILL.md names okf.py embed --init"),
     ("README.md", r"scripts/okf\.py extract", "README names okf.py extract"),
     # OKF-4 scripted init and upgrade-bundle.
-    ("SKILL.md", r"scripts/okf\.py init", "SKILL.md runs okf.py init"),
+    ("references/workflow.md", r"scripts/okf\.py init", "SKILL.md runs okf.py init"),
     ("README.md", r"scripts/okf\.py init", "README names okf.py init"),
     ("README.md", r"okf\.py upgrade-bundle", "README names okf.py upgrade-bundle"),
     # OKF-5 sources layer and ingest.
     ("README.md", "^## The Loop$", "README describes the loop"),
-    ("SKILL.md", r"references/ops/ingest\.md", "SKILL.md points to the ingest playbook"),
     ("README.md", r"okf\.py source add", "README names okf.py source add"),
     # OKF-13 reading path and diagrams.
-    ("SKILL.md", r"Karpathy Wikis steps in references/conversion\.md", "convert points to the Karpathy wiki steps"),
+    ("references/ops/convert.md", "Karpathy Wikis steps", "convert points to the Karpathy wiki steps"),
     ("references/conversion.md", "^## Karpathy Wikis$", "conversion reference has Karpathy wiki steps"),
     ("references/conversion.md", "type: Guide", "conversion makes the reading path a Guide concept"),
     ("references/conversion.md", "Start here", "conversion keeps the Start here line"),
-    ("SKILL.md", "pan knowledge open --native", "open offers the standalone viewer under Overdeck"),
-    ("SKILL.md", r"npx @overdeck/okf <bundle path>", "open offers the standalone viewer without Overdeck"),
+    ("docs/USAGE.md", "pan knowledge open --native", "open offers the standalone viewer under Overdeck"),
+    ("docs/USAGE.md", r"npx @overdeck/okf <bundle path>", "open offers the standalone viewer without Overdeck"),
     ("references/reading-path.md", "OKF:PATH:BEGIN", "reading path reference names the markers"),
     ("references/diagrams.md", r"raw/artifacts/live\.yaml", "diagrams reference names the observation file"),
     # OKF-8 standalone viewer.
-    ("SKILL.md", r"scripts/okf\.py open", "SKILL.md runs okf.py open"),
+    ("docs/USAGE.md", r"okf\.py open", "SKILL.md runs okf.py open"),
     ("README.md", "^## Viewing a bundle$", "README describes viewing a bundle"),
     ("README.md", r"npx @overdeck/okf", "README names the npx viewer"),
 ]
-
-COMMAND_ROW = re.compile(r"\| `(/okf [^`]+)` \|")
 
 
 def _read(relative: str) -> str:
@@ -154,20 +140,6 @@ def _read(relative: str) -> str:
 @pytest.mark.parametrize(("relative_file", "pattern", "label"), CHECKS, ids=[row[2] for row in CHECKS])
 def test_doc_contract(relative_file: str, pattern: str, label: str):
     assert re.search(pattern, _read(relative_file), re.MULTILINE), f"missing {pattern!r} in {relative_file}"
-
-
-def _readme_drifts(skill: str, readme: str) -> bool:
-    return COMMAND_ROW.findall(skill) != COMMAND_ROW.findall(readme)
-
-
-def test_readme_command_table_matches_skill():
-    skill = _read("SKILL.md")
-    readme = _read("README.md")
-    assert not _readme_drifts(skill, readme), (
-        f"README command drift: SKILL={COMMAND_ROW.findall(skill)!r} README={COMMAND_ROW.findall(readme)!r}"
-    )
-    mutated = "\n".join(line for line in readme.splitlines() if "`/okf lint`" not in line)
-    assert _readme_drifts(skill, mutated), "drift check did not detect a removed /okf lint row"
 
 
 def test_no_doc_installs_the_gpl_viewer_by_default():
@@ -249,6 +221,6 @@ PR_GATE_WORDING = ("PR-gated", "never write directly to the default branch", "Op
 
 
 def test_no_doc_requires_a_pr_per_write():
-    paths = ["SKILL.md", "README.md", "docs/USAGE.md", *sorted(p.relative_to(REPO_ROOT).as_posix() for p in (REPO_ROOT / "references").glob("*.md"))]
+    paths = ["SKILL.md", "README.md", "docs/USAGE.md", *sorted(p.relative_to(REPO_ROOT).as_posix() for p in (REPO_ROOT / "references").rglob("*.md"))]
     offenders = [(path, phrase) for path in paths for phrase in PR_GATE_WORDING if phrase in _read(path)]
     assert offenders == []

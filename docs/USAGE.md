@@ -2,6 +2,35 @@
 
 All commands resolve the bundle first, usually through `.okf.yml` at the code repository root. Commands that write knowledge end with `okf.py commit`, which follows the bundle's `write_mode` (direct, branch or pr).
 
+## Commands
+
+<!-- OKF:VERBS:BEGIN -->
+| Command | What it does | Reference |
+| --- | --- | --- |
+| `/okf init [--dir <path> \| --local <subdir>] [--remote]` | Create a bundle or connect an existing one; run it from the code repository. | [CLI](CLI.md#init) |
+| `/okf doctor [--json]` | Report the bundle, its versions, the write mode and which tools are available. | [CLI](CLI.md#doctor) |
+| `/okf upgrade-bundle` | Refresh the bundle's vendored scripts and `.okf/VERSION`. | [CLI](CLI.md#upgrade-bundle) |
+| `/okf migrate [<concept…>] [--dry-run]` | Convert OKF v0.1 pages to v0.2. | [CLI](CLI.md#migrate) |
+| `/okf source add <url\|file\|->` | Capture a source verbatim into `references/` with its outcome. | [CLI](CLI.md#source) |
+| `/okf ingest <source…> [--batch]` | Capture sources, then rewrite or create the pages they touch. | [playbook](../references/ops/ingest.md) |
+| `/okf study "<focus>"` | Document what the code does today, before a feature starts. | [playbook](../references/ops/study.md) |
+| `/okf convert <path>` | Convert existing documents into concepts without deleting originals. | [playbook](../references/ops/convert.md) |
+| `/okf author "<topic>"` | Write or refresh one concept for one idea. | [playbook](../references/ops/author.md) |
+| `/okf sync [--topic "<focus>"]` | Rewrite the pages whose cited code or sources changed. | [CLI](CLI.md#sync), [playbook](../references/ops/sync.md) |
+| `/okf retro` | After the work, record what would have made it easier. | [playbook](../references/ops/retro.md) |
+| `/okf query "<question>" [--file]` | Answer from the wiki with concept citations; `--file` files the answer in `answers/`. | [playbook](../references/ops/query.md) |
+| `/okf extract "<query>" [--budget <tokens>]` | Print matching concepts as cited evidence within a token budget. | [CLI](CLI.md#extract) |
+| `/okf context [--budget <tokens>]` | Print a short bundle digest for the start of a session. | [CLI](CLI.md#context) |
+| `/okf validate` | Check OKF v0.2 conformance; exit 0 or 2. | [CLI](CLI.md#validate) |
+| `/okf lint [--gate] [--base <ref>]` | Run the house checks, then the advisory semantic pass. | [CLI](CLI.md#lint), [playbook](../references/ops/lint.md) |
+| `/okf eval` | Measure retrieval recall on the golden questions in `.okf/config.yml`. | [CLI](CLI.md#eval) |
+| `/okf review` | List drafts, contested claims, stale pages, failed sources and changed evidence for a person. | [CLI](CLI.md#review) |
+| `/okf verify <concept…> --by human:<id>` | Record a person's review of pages; only a person runs it. | [CLI](CLI.md#verify) |
+| `/okf embed [--init] [--profile <name>]` | Turn on and refresh embeddings; they are off by default. | [CLI](CLI.md#embed) |
+| `/okf open [--viewer ok] [--no-install] [--no-browser]` | Open the bundle in a local read-only viewer. | [CLI](CLI.md#open) |
+| `/okf publish --out <dir> [--check]` | Build a public static site from the public concepts, with redaction. | [CLI](CLI.md#publish) |
+<!-- OKF:VERBS:END -->
+
 ## `/okf init`
 
 Create or connect a knowledge bundle. The command behind it is `python3 scripts/okf.py init`, run from the code repository.

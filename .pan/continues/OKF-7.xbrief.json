@@ -2,9 +2,15 @@
   "version": "1",
   "issueId": "OKF-7",
   "created": "2026-12-15T01:21:00.037Z",
-  "updated": "2026-12-15T02:23:34.399Z",
+  "updated": "2026-12-15T02:25:23.109Z",
   "gitState": {},
-  "decisions": [],
+  "decisions": [
+    {
+      "id": "D-test-waived",
+      "summary": "Test gate waived: This is a Python project (tests under tests/test_*.py, pytest), not TS/JS; the gate's *.test.ts/*.spec.ts pattern never matches here. tests/test_query_e2e.py (commit e878587b80) covers the scripted query --file e2e test with a stub LLM step; tests/test_ops_lint.py (commit c5046ef0dc) covers the lint.md checklist-block test (test_checklist_matches_the_prd_block etc.).",
+      "recordedAt": "2026-12-15T02:25:23.109Z"
+    }
+  ],
   "hazards": [],
   "resumePoint": null,
   "sessionHistory": [],

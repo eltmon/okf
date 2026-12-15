@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-9",
   "created": "2026-12-15T03:05:09.022Z",
-  "updated": "2026-12-15T03:07:27.449Z",
+  "updated": "2026-12-15T03:07:36.012Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -34,6 +34,11 @@
     "migrate-library.ac5": {
       "status": "completed",
       "doneAt": "2026-12-15T03:07:27.449Z"
+    },
+    "migrate-command": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-9",
+      "claimedAt": "2026-12-15T03:07:36.012Z"
     }
   }
 }

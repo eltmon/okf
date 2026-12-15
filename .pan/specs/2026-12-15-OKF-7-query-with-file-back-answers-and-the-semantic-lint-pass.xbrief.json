@@ -1,0 +1,713 @@
+{
+  "xBRIEFInfo": {
+    "version": "0.8",
+    "created": "2026-12-15T01:11:24Z",
+    "author": "overdeck/0.0.0",
+    "description": "Plan for OKF-7: `query` with file-back, `answers/`, and the semantic lint pass",
+    "updated": "2026-12-15T01:20:29.359Z"
+  },
+  "plan": {
+    "id": "okf-7",
+    "title": "`query` with file-back, `answers/`, and the semantic lint pass",
+    "status": "proposed",
+    "uid": "efed4d71-f9b2-441f-baab-f9c31b10accb",
+    "author": "agent:claude-opus-5-5",
+    "sequence": 2,
+    "created": "2026-12-15T01:11:24Z",
+    "updated": "2026-12-15T01:20:29.359Z",
+    "references": [
+      {
+        "uri": "https://github.com/eltmon/okf/issues/7",
+        "label": "OKF-7",
+        "type": "issue"
+      },
+      {
+        "uri": ".pan/drafts/OKF-7.md",
+        "label": "OKF-7 PRD",
+        "type": "prd"
+      },
+      {
+        "uri": ".pan/drafts/okf-v0.2-redesign.md",
+        "label": "OKF v0.2 redesign PRD §6 OKF-7",
+        "type": "prd"
+      }
+    ],
+    "tags": [
+      "okf",
+      "query",
+      "answers",
+      "lint",
+      "playbook",
+      "karpathy"
+    ],
+    "narratives": {
+      "Problem": "There is no way to answer from the wiki and keep the answer (Karpathy's file-back step): no /okf query playbook, no Answer template, nothing writes answers/. A newly created answers/index.md gets '# Index', so the root lists answers/ as 'Subdirectory', and every filed Answer would be L_ORPHAN. The semantic lint prompt references/lint-prompt.md covers only contradictions, staleness, orphans, oversize and unpinned citations; it misses Karpathy's missing pages, cross-references, data gaps, suggested questions and sources, the voice rule (M16) and contested resolution (M4), and it does not start from okf.py lint --json.",
+      "Proposal": "Add templates/answer.md and the playbook references/ops/query.md (index first, okf.py extract --json, concept-ID citations, 'This is not in the wiki.', file-back to answers/<slug>.md as type: Answer, status: draft, with the reindex/log query/validate/lint/commit query finish). Make reindex create new root answers/ and references/ index files with their template headings, and exempt Answers from L_ORPHAN. Replace references/lint-prompt.md with the read-only playbook references/ops/lint.md, whose parseable yaml checklist names 12 categories mapped to the L_* codes that feed them. Prove the loop with a stub-LLM end-to-end test on karpathy_demo, document /okf query in SKILL.md, README and docs/USAGE.md, and record manual runs in Claude Code, Codex and Pi on the PR. Full detail: .pan/drafts/OKF-7.md.",
+      "NonGoals": "- No okf.py query CLI command; /okf query is a playbook (D1).\n- No ## Answers heading inside the root OKF:INDEX block and no change to the root listing format (D8).\n- No change to extract, context or eval ranking or filters; Answers stay searchable (D12).\n- No new lint code; no check that a compiled concept's sources[].resource path exists.\n- No sync or staleness signal for an Answer whose cited concept changed later.\n- The semantic lint pass never writes or commits; no commit lint op (D13).\n- A query never edits a compiled concept, a Source, schema.md or .okf/config.yml (D6).\n- No SKILL.md size rewrite, host notes or harness install docs (OKF-9).\n- No Overdeck change (PAN-B).\n- No change to the karpathy_demo fixture files."
+    },
+    "autoDecisions": [
+      {
+        "summary": "query is a playbook (references/ops/query.md), not an okf.py subcommand; --file is a playbook flag.",
+        "rationale": "The parent PRD §4.3 marks query as kind L, and tests/test_cli_docs.py pins the CLI command list; the issue's work items list only playbooks and a template."
+      },
+      {
+        "summary": "'Answers are listed as a section' in the root index is the existing answers/ directory line, fixed by giving a newly created answers/index.md the template heading '# Answers'.",
+        "rationale": "A heading inside the OKF:INDEX block would change the byte-exact L_INDEX_STALE comparison, be dropped by publish's in-block filter and leak into extract's navigation text; the directory line already appears once answers/ holds a concept."
+      },
+      {
+        "summary": "Reindex also creates a new root references/index.md with its template heading.",
+        "rationale": "Same code path and same 'Subdirectory' defect; one more table entry, and existing files are never rewritten."
+      },
+      {
+        "summary": "type: Answer concepts are exempt from L_ORPHAN.",
+        "rationale": "Answers are leaf pages reached through answers/index.md; without the exemption every filed Answer carries a lint finding the playbook cannot fix."
+      },
+      {
+        "summary": "An Answer cites compiled concepts only, never a Source or another Answer; earlier Answers returned by extract lead to their concepts.",
+        "rationale": "Prevents the self-citing loop named in the parent PRD's Karpathy critiques and keeps sources resolvable to real knowledge."
+      },
+      {
+        "summary": "A query with no supporting concept writes nothing: no Answer and no log line.",
+        "rationale": "An Answer without sources would be L_UNSOURCED, and the issue asks the playbook to say 'not in the wiki' when the answer is absent."
+      },
+      {
+        "summary": "references/ops/lint.md is read-only; contested resolution is drafted there and applied through references/ops/author.md after the user decides.",
+        "rationale": "SKILL.md and the docs contract already promise the semantic patrol writes nothing without explicit confirmation; author.md already ends with commit author."
+      },
+      {
+        "summary": "references/lint-prompt.md is deleted and its doc and contract references move to references/ops/lint.md.",
+        "rationale": "The issue names references/ops/lint.md as the semantic lint home; overdeck has no reference to lint-prompt.md outside its vendored skill copy."
+      },
+      {
+        "summary": "Manual acceptance runs the query playbook and then the lint playbook through pan worker run with --harness claude-code, codex and pi, and is committed as tests/acceptance/OKF-7-manual.md; an unavailable harness is recorded as 'not run: <reason> (exit <code>)'.",
+        "rationale": "The issue's 'the playbook' follows the naming of both playbooks; a committed record is in the PR diff even before the PR exists, and gives the item a commit for its Item: trailer; Overdeck workers are the sanctioned way to drive another harness, and M11 requires every planned step to be logged as done or not run."
+      }
+    ],
+    "metadata": {
+      "sizeJustification": "21 files across templates, scripts/okf, references, docs, tests and the root SKILL/README; one vertical feature (query file-back plus its lint pass) whose docs and contract tests must land together.",
+      "canonicalFilename": "2026-12-15-OKF-7-query-with-file-back-answers-and-the-semantic-lint-pass.xbrief.json",
+      "promotionIntent": "automatic"
+    },
+    "items": [
+      {
+        "id": "answer-template",
+        "title": "Add templates/answer.md, the Answer page template",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T01:11:24Z",
+        "metadata": {
+          "issueLabel": "okf-7",
+          "inspectionDepth": "fast",
+          "readiness": "ready",
+          "files_scope_confidence": "high",
+          "difficulty": "simple",
+          "kind": "backend",
+          "requiresInspection": true,
+          "foundationFor": [
+            "query-playbook",
+            "query-e2e",
+            "manual-acceptance"
+          ],
+          "files_scope": [
+            "templates/answer.md",
+            "tests/test_answer_template.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_answer_template.py"
+          ],
+          "expected_outputs": [
+            "tests/test_answer_template.py: 2 passed"
+          ],
+          "traces": [
+            "FR-1"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-1 (.pan/drafts/OKF-7.md). Create templates/answer.md exactly as the PRD's WI-1 block shows: frontmatter keys in the order type, title, description, tags, sources, generated, status; type: Answer; status: draft; one sources entry {id: <concept-id with / replaced by ->, resource: /<concept-id>.md, title: <Concept title>}; body '# <The question, as the user asked it>', one placeholder paragraph telling the writer to link the concept behind each claim and cite only compiled concepts, and a '## Not in the wiki' section with one placeholder bullet. No verified key, no footnotes. Add tests/test_answer_template.py with test_answer_template_frontmatter and test_answer_template_body (use okf.frontmatter.split_frontmatter, style of tests/test_sources.py test_concept_template_is_v02)."
+        },
+        "items": [
+          {
+            "id": "answer-template.ac1",
+            "title": "Given templates/answer.md, when split_frontmatter parses it, then the frontmatter keys are exactly type, title, description, tags, sources, generated, status in that order, with type Answer and status draft.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "answer-template.ac2",
+            "title": "Given the template, when sources[0] is read, then its resource is /<concept-id>.md and the frontmatter has no verified key.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "answer-template.ac3",
+            "title": "Given the template body, when it is read, then it contains '# <The question, as the user asked it>', '## Not in the wiki' and '(/<concept-id>.md)', and contains no '[^' footnote.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reindex-index-headings",
+        "title": "Create new root answers/ and references/ index files with their template headings",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T01:11:24Z",
+        "metadata": {
+          "issueLabel": "okf-7",
+          "inspectionDepth": "fast",
+          "readiness": "ready",
+          "files_scope_confidence": "high",
+          "difficulty": "simple",
+          "kind": "backend",
+          "requiresInspection": false,
+          "files_scope": [
+            "scripts/okf/reindex.py",
+            "tests/test_reindex.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_reindex.py tests/test_template_layout.py tests/test_lint.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_reindex.py, tests/test_template_layout.py and tests/test_lint.py pass",
+            "compileall exits 0"
+          ],
+          "traces": [
+            "FR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-2. In scripts/okf/reindex.py add NEW_INDEX_HEADERS (answers, references; text exactly as the PRD block), DEFAULT_INDEX_HEADER = '# Index\\n\\n' and new_index_header(bundle_root, directory), which returns the template header only for a directory directly under the bundle root named answers or references. reindex_directory uses new_index_header instead of the literal '# Index\\n\\n' when index.md is missing. Existing index files keep all text outside the markers. Update the module docstring with one sentence. Do not change scripts/okf/commands/reindex.py. Add the five tests named in WI-2 to tests/test_reindex.py, including test_new_index_headers_match_templates, which compares each constant with templates/repo/<name>/index.md before the <!-- OKF:INDEX:BEGIN --> line."
+        },
+        "items": [
+          {
+            "id": "reindex-index-headings.ac1",
+            "title": "Given a bundle with answers/q.md and no answers/index.md, when okf.py reindex runs, then answers/index.md starts with '# Answers' and the root index.md contains the line '* [answers/](answers/) - Answers'.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "reindex-index-headings.ac2",
+            "title": "Given a bundle with references/s.md (type: Source) and no references/index.md, when reindex runs, then references/index.md starts with '# References' and the root lists '* [references/](references/) - References'.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "reindex-index-headings.ac3",
+            "title": "Given llm/answers/q.md, when reindex runs, then llm/answers/index.md starts with '# Index'.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "reindex-index-headings.ac4",
+            "title": "Given an existing answers/index.md with its own heading and prose, when reindex runs, then both lines are preserved and only the marker section changes.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "reindex-index-headings.ac5",
+            "title": "Given templates/repo/answers/index.md and templates/repo/references/index.md, when test_new_index_headers_match_templates runs, then each NEW_INDEX_HEADERS value equals the template text before <!-- OKF:INDEX:BEGIN -->.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lint-answer-orphan",
+        "title": "Exempt type: Answer concepts from L_ORPHAN",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T01:11:24Z",
+        "metadata": {
+          "issueLabel": "okf-7",
+          "inspectionDepth": "fast",
+          "readiness": "ready",
+          "files_scope_confidence": "high",
+          "difficulty": "simple",
+          "kind": "backend",
+          "requiresInspection": false,
+          "files_scope": [
+            "scripts/okf/lint.py",
+            "references/conformance.md",
+            "tests/test_lint.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_lint.py tests/test_docs_contract.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_lint.py and tests/test_docs_contract.py pass",
+            "compileall exits 0"
+          ],
+          "traces": [
+            "FR-4"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-3. In scripts/okf/lint.py add is_answer(frontmatter) (type stripped and casefolded equals 'answer') next to NON_LLM_ACTORS, and skip Answers in _check_orphans; update its docstring. Append the sentence 'A concept with `type: Answer` is never an orphan: readers reach it through `answers/index.md`.' to the Orphans bullet in references/conformance.md. Add test_answer_is_never_an_orphan and test_type_answer_check_is_case_insensitive to tests/test_lint.py using its _bundle helper."
+        },
+        "items": [
+          {
+            "id": "lint-answer-orphan.ac1",
+            "title": "Given a bundle where answers/q.md (type: Answer) links /a.md and nothing links the Answer, when lint_bundle runs, then no L_ORPHAN finding is reported for answers/q.md or for a.md.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-answer-orphan.ac2",
+            "title": "Given an unlinked concept with type ' answer ', when lint runs, then it is not reported as L_ORPHAN, while an unlinked type: Concept page in the same place is reported.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-answer-orphan.ac3",
+            "title": "Given references/conformance.md, when the Orphans bullet is read, then it states that a concept with type: Answer is never an orphan.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "query-playbook",
+        "title": "Write the /okf query playbook references/ops/query.md",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T01:11:24Z",
+        "metadata": {
+          "issueLabel": "okf-7",
+          "inspectionDepth": "fast",
+          "readiness": "ready",
+          "files_scope_confidence": "high",
+          "difficulty": "medium",
+          "kind": "docs",
+          "requiresInspection": false,
+          "files_scope": [
+            "references/ops/query.md",
+            "tests/test_ops_query.py",
+            "tests/test_ops_playbooks.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_ops_query.py tests/test_ops_playbooks.py"
+          ],
+          "expected_outputs": [
+            "tests/test_ops_query.py and tests/test_ops_playbooks.py pass"
+          ],
+          "traces": [
+            "FR-2",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-4 and decisions D2-D7. Create references/ops/query.md with the ## headings, in order: 1. Resolve, 2. Read the index, 3. Retrieve, 4. Answer, 5. File back, Rules, 6. Finish, 7. Report. Write each section as the PRD's WI-4 bullets specify, including the D4 slug rule and D5 filing rule in full, the six exact Rules sentences, and the exact D7 finish block (reindex, log query with the text '\\\"<question>\\\" → filed [answers/<slug>](/answers/<slug>.md)', validate, lint, commit query). Change WRITE_OPS in tests/test_ops_playbooks.py to add 'query'. Add tests/test_ops_query.py with the five tests named in WI-4."
+        },
+        "items": [
+          {
+            "id": "query-playbook.ac1",
+            "title": "Given references/ops/query.md, when its ## headings are read, then they are exactly 1. Resolve, 2. Read the index, 3. Retrieve, 4. Answer, 5. File back, Rules, 6. Finish, 7. Report.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "query-playbook.ac2",
+            "title": "Given query is in WRITE_OPS, when test_finish_sequence_ends_with_commit runs, then one fenced block of query.md runs reindex, log query, validate, lint and commit query in that order.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "query-playbook.ac3",
+            "title": "Given the playbook text, when test_playbook_rules runs, then it contains the verify rule sentence and the five other Rules sentences, and no '--by human:' text.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "query-playbook.ac4",
+            "title": "Given the playbook, when test_playbook_names_its_commands runs, then it names okf.py extract \"<question>\" --json, templates/answer.md, type: Answer, status: draft, trust.advice, E_COMMIT_FAILED and 'This is not in the wiki.'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lint-playbook",
+        "title": "Replace references/lint-prompt.md with the semantic lint playbook references/ops/lint.md",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T01:11:24Z",
+        "metadata": {
+          "issueLabel": "okf-7",
+          "inspectionDepth": "fast",
+          "readiness": "ready",
+          "files_scope_confidence": "high",
+          "difficulty": "medium",
+          "kind": "docs",
+          "requiresInspection": false,
+          "files_scope": [
+            "references/ops/lint.md",
+            "references/lint-prompt.md",
+            "tests/test_ops_lint.py",
+            "SKILL.md",
+            "tests/test_docs_contract.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_ops_lint.py tests/test_ops_playbooks.py tests/test_docs_contract.py"
+          ],
+          "expected_outputs": [
+            "tests/test_ops_lint.py, tests/test_ops_playbooks.py and tests/test_docs_contract.py pass"
+          ],
+          "traces": [
+            "FR-5",
+            "FR-6",
+            "NFR-3"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-5 and decisions D13-D15. Create references/ops/lint.md with the ## headings 1. Resolve, 2. Deterministic pass, 3. Read, Checklist, 4. Contested claims, Rules, 5. Report, written as WI-5 specifies. The Checklist section holds exactly the literal fenced yaml block printed in PRD WI-5 (12 mappings, list items at column 0, every string double-quoted). Delete references/lint-prompt.md. In the same item repoint SKILL.md line 42 (lint row references cell) and lines 265-269 (semantic patrol bullets) and replace the five references/lint-prompt.md rows in tests/test_docs_contract.py with the five references/ops/lint.md rows WI-5 lists. Add tests/test_ops_lint.py with the tests WI-5 names, including test_checklist_matches_the_prd_block, the mutation check without the voice entry and test_lint_prompt_is_gone."
+        },
+        "items": [
+          {
+            "id": "lint-playbook.ac1",
+            "title": "Given references/ops/lint.md, when the yaml block under ## Checklist is parsed with yaml.safe_load, then it equals the PRD's literal block and its ids are exactly contradiction, stale-claim, orphan, missing-page, missing-cross-reference, data-gap, suggested-question, suggested-source, voice, contested-resolution, oversized, unpinned in that order.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-playbook.ac2",
+            "title": "Given the checklist, when each from_lint list is checked, then every code is in okf.lint.CODES and each list equals the D15 table row.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-playbook.ac3",
+            "title": "Given a copy of the text without the voice entry, when the id-list check runs on it, then the check fails.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-playbook.ac4",
+            "title": "Given the repository, when test_lint_prompt_is_gone runs, then references/lint-prompt.md does not exist and no file in SKILL.md, README.md, docs/ or references/ contains 'lint-prompt'.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "lint-playbook.ac5",
+            "title": "Given the playbook, when its text is read, then a fenced block runs okf.py lint --json and the text contains 'resolved by a written note, never by recency' and 'The semantic pass writes nothing; it reports findings and suggested follow-ups.'",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "query-e2e",
+        "title": "Test the query file-back loop end to end on karpathy_demo with a stub LLM step",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T01:11:24Z",
+        "metadata": {
+          "issueLabel": "okf-7",
+          "inspectionDepth": "fast",
+          "readiness": "ready",
+          "files_scope_confidence": "high",
+          "difficulty": "medium",
+          "kind": "test",
+          "requiresInspection": false,
+          "files_scope": [
+            "tests/test_query_e2e.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_query_e2e.py"
+          ],
+          "expected_outputs": [
+            "tests/test_query_e2e.py: 2 passed"
+          ],
+          "traces": [
+            "FR-7",
+            "NFR-2",
+            "NFR-4",
+            "NFR-5"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-6. Add tests/test_query_e2e.py with test_query_file_back_end_to_end and test_no_answer_files_nothing exactly as WI-6 steps 1-6 describe: copy karpathy_demo to tmp_path, write .gitignore with .okf-index/, git init with local user config and a fixture commit; run okf.py extract --json, build the Answer from templates/answer.md with sources from the first two non-Answer, non-Source results; write answers/how-does-the-wiki-grow-when-answers-become-pages.md; run reindex, log query (with --date 2026-12-14), validate, lint --json and commit query with OKF_NOW=2026-12-14T12:00:00Z; then assert validity, source resolution, indexes, log and commit trailer. test_no_answer_files_nothing asserts only tier none. Follow the WI-6 implementation checkpoint if the no-answer query does not return tier none."
+        },
+        "items": [
+          {
+            "id": "query-e2e.ac1",
+            "title": "Given a git copy of karpathy_demo and a scripted Answer built from templates/answer.md, when reindex, log query, validate, lint and commit query run, then validate exits 0 and commit exits 0.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "query-e2e.ac2",
+            "title": "Given the filed Answer, when each sources[].resource is resolved with okf.links.resolve_concept_link, then it names an existing compiled concept (not a Source, not an Answer), and llm/lifecycle is among them.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "query-e2e.ac3",
+            "title": "Given lint --json output with OKF_NOW pinned, when findings are filtered, then none has a path under answers/ and none has code L_INDEX_STALE.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "query-e2e.ac4",
+            "title": "Given the bundle after the run, when log.md and git are read, then log.md has exactly one line starting '* **Query**: ' as the first entry under ## 2026-12-14, the last commit message contains 'Okf-Op: query', and git status --porcelain is empty.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "query-e2e.ac5",
+            "title": "Given the question 'payroll overtime rules' (or the checkpoint's replacement with no term in the fixture), when extract --json runs on a copy of karpathy_demo, then it returns tier none.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "docs-query",
+        "title": "Document /okf query and the semantic lint pass in SKILL.md, README.md, docs/USAGE.md and the CLI reference",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T01:11:24Z",
+        "metadata": {
+          "issueLabel": "okf-7",
+          "inspectionDepth": "fast",
+          "readiness": "ready",
+          "files_scope_confidence": "high",
+          "difficulty": "simple",
+          "kind": "docs",
+          "requiresInspection": false,
+          "files_scope": [
+            "SKILL.md",
+            "README.md",
+            "docs/USAGE.md",
+            "scripts/okf/commands/commit.py",
+            "docs/CLI.md",
+            "tests/test_docs_contract.py"
+          ],
+          "verify_commands": [
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_docs_contract.py tests/test_cli_docs.py",
+            "uv run --no-project --python 3.10 python -m compileall -q scripts tests"
+          ],
+          "expected_outputs": [
+            "tests/test_docs_contract.py and tests/test_cli_docs.py pass",
+            "compileall exits 0"
+          ],
+          "traces": [
+            "FR-8"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-7. Edit SKILL.md (frontmatter description adds 'query, ' after 'extract, context, '; a /okf query table row after /okf context; a new ## `/okf query \"<question>\" [--file]` section after the /okf context section with the five WI-7 bullets), README.md (the same table row with an identical Command cell; The Loop intro sentence; a new ### Query subsection before ### Check; the ### Check addition about the semantic pass), docs/USAGE.md (a /okf query section before /okf eval; replace the semantic patrol bullet in /okf lint), scripts/okf/commands/commit.py op help (add query), regenerate docs/CLI.md with PYTHONPATH=scripts python3 -m okf.clidoc > docs/CLI.md, and tests/test_docs_contract.py (add 'query' to COMMANDS after 'context' and the three WI-7 rows)."
+        },
+        "items": [
+          {
+            "id": "docs-query.ac1",
+            "title": "Given SKILL.md and README.md, when test_readme_command_table_matches_skill runs, then both command tables contain the row `/okf query \"<question>\" [--file]` in the same position.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-query.ac2",
+            "title": "Given SKILL.md, when test_doc_contract runs with 'query' in COMMANDS, then SKILL.md has a section heading starting '## `/okf query' that names references/ops/query.md and templates/answer.md.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-query.ac3",
+            "title": "Given README.md, when its The Loop section is read, then it has a '### Query' subsection that names --file, answers/<slug>.md and the **Query** log entry.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "docs-query.ac4",
+            "title": "Given docs/CLI.md, when test_cli_doc_matches_generated_reference runs, then it equals the generated reference and the commit op help names query.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      },
+      {
+        "id": "manual-acceptance",
+        "title": "Run the query and lint playbooks in Claude Code, Codex and Pi on karpathy_demo and commit the record",
+        "status": "pending",
+        "priority": "medium",
+        "created": "2026-12-15T01:11:24Z",
+        "metadata": {
+          "issueLabel": "okf-7",
+          "inspectionDepth": "fast",
+          "readiness": "sequential",
+          "files_scope_confidence": "medium",
+          "difficulty": "medium",
+          "kind": "test",
+          "requiresInspection": false,
+          "files_scope": [
+            "tests/acceptance/OKF-7-manual.md",
+            "references/ops/query.md"
+          ],
+          "acJustification": "Three ACs: the per-harness evidence, the not-run fallback, and the committed record file.",
+          "verify_commands": [
+            "test -f tests/acceptance/OKF-7-manual.md && grep -c '^## \\(Claude Code\\|Codex\\|Pi\\)$' tests/acceptance/OKF-7-manual.md",
+            "uv run --no-project --python 3.12 --with pyyaml --with pytest python -m pytest -q tests/test_ops_query.py tests/test_query_e2e.py"
+          ],
+          "expected_outputs": [
+            "the grep prints 3",
+            "tests/test_ops_query.py and tests/test_query_e2e.py pass after any playbook wording fix"
+          ],
+          "traces": [
+            "FR-9"
+          ]
+        },
+        "narrative": {
+          "Action": "PRD WI-8 and decision D16. Run this item last. For each harness id claude-code, codex and pi: make a git copy of tests/fixtures/karpathy_demo under <workspace>/.overdeck/acceptance/<harness>/karpathy_demo (write .gitignore with .okf-index/ first), write the WI-8 brief (part 1 the query playbook with --file, part 2 the lint playbook; absolute paths to this workspace's references/ops/query.md, references/ops/lint.md and scripts/okf.py; --bundle <absolute copy path> on every command), and run pan worker run --issue OKF-7 --harness <harness> --brief <brief> --cwd <absolute copy path> --timeout 1200 --stop-after-report. Collect the WI-8 step 4 evidence and write tests/acceptance/OKF-7-manual.md (title '# Manual acceptance: /okf query --file on karpathy_demo', date, tested commit SHA, sections ## Claude Code, ## Codex, ## Pi with evidence or 'not run: <reason> (exit <code>)'). Commit it with this item's Item: trailer. Optionally post it as a PR comment with gh pr comment when a PR exists. If a run's Answer fails validate or lint, fix the wording in references/ops/query.md, re-run tests/test_ops_query.py and tests/test_query_e2e.py, re-run that harness and record both runs. If two or more harnesses cannot run, raise it with pan ask OKF-7 before pan done."
+        },
+        "items": [
+          {
+            "id": "manual-acceptance.ac1",
+            "title": "Given each of claude-code, codex and pi, when its worker run finishes, then its section in tests/acceptance/OKF-7-manual.md records the worker exit code, whether answers/<slug>.md was written, the validate exit code, the lint findings under answers/, the * **Query**: log line, the Okf-Op: query commit trailer, and whether the lint pass left git status clean.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "manual-acceptance.ac2",
+            "title": "Given a harness that cannot run, when the record is written, then its section shows 'not run: <reason> (exit <code>)' instead of omitting the harness.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          },
+          {
+            "id": "manual-acceptance.ac3",
+            "title": "Given the feature branch, when the PR diff is read, then it adds tests/acceptance/OKF-7-manual.md with the title '# Manual acceptance: /okf query --file on karpathy_demo' and exactly the sections ## Claude Code, ## Codex and ## Pi.",
+            "status": "pending",
+            "metadata": {
+              "kind": "acceptance_criterion"
+            }
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "answer-template",
+        "to": "query-playbook",
+        "type": "blocks"
+      },
+      {
+        "from": "answer-template",
+        "to": "query-e2e",
+        "type": "blocks"
+      },
+      {
+        "from": "reindex-index-headings",
+        "to": "query-e2e",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-answer-orphan",
+        "to": "query-e2e",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-playbook",
+        "to": "docs-query",
+        "type": "blocks"
+      },
+      {
+        "from": "query-playbook",
+        "to": "manual-acceptance",
+        "type": "blocks"
+      },
+      {
+        "from": "answer-template",
+        "to": "manual-acceptance",
+        "type": "blocks"
+      },
+      {
+        "from": "reindex-index-headings",
+        "to": "manual-acceptance",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-answer-orphan",
+        "to": "manual-acceptance",
+        "type": "blocks"
+      },
+      {
+        "from": "query-e2e",
+        "to": "manual-acceptance",
+        "type": "blocks"
+      },
+      {
+        "from": "lint-playbook",
+        "to": "manual-acceptance",
+        "type": "blocks"
+      },
+      {
+        "from": "docs-query",
+        "to": "manual-acceptance",
+        "type": "blocks"
+      }
+    ]
+  },
+  "status": "proposed"
+}

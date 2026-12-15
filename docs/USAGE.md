@@ -86,7 +86,7 @@ python3 <okf-skill-dir>/scripts/okf.py migrate backend --by claude-code/claude-o
 ```
 
 - `timestamp` becomes `generated: {by, at}` with `at` in UTC. `--by <actor>` names who wrote the pages; the default is `unknown/unknown`, because v0.1 did not record it. Use `human:<id>` only when a person wrote them.
-- Each numbered `# Citations` entry becomes a `sources` entry `c<n>`, and each `[n]` in the text becomes a footnote `[^c<n>]`. Entries the text never cites get no footnote.
+- Each numbered `# Citations` entry becomes a `sources` entry `c<n>`, and each `[n]` in the text becomes a footnote `[^c<n>]`. Entries the text never cites get no footnote. An `[n]` in code stays as it is; when it is unclear whether an `[n]` is code, the page needs a hand edit.
 - A cited code path becomes `repo:<path>@<sha>`, pinned to the last commit before the page's timestamp, when the code repository (`code_repo` in `.okf/config.yml`, or `OKF_CODE_REPO`) holds that file. Otherwise it stays a plain path and a note names it.
 - `--status draft` marks the converted pages for review. Without it they have no `status`, which means stable.
 - With concept IDs or directories, only those pages change. Without any, the root `index.md` also gets `okf_version: "0.2"`.

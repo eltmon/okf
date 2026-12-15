@@ -50,9 +50,9 @@ Planned 2026-12-14 in `pan plan --auto` mode, on `feature/okf-9` at `0782fa7018`
 - **D12 The default actor is `unknown/unknown`.** v0.2 requires `generated.by`, and v0.1 did not record an author. `process:okf-migrate` would claim the migration wrote the page. `unknown/unknown` is honest, is a valid actor, and lets `L_UNSOURCED` flag pages with no sources. `--by <actor>` overrides it.
 - **D13 Status is absent unless `--status draft|stable` is given.** Absent means stable (spec §5.4).
 - **D14 CONCEPT arguments** (IDs or directories) restrict the run, so one bundle can take different actors and statuses: PAN-C runs `migrate backend --status draft --by …`, then `migrate --by …`. A restricted run leaves `index.md` alone, because the bundle may still hold v0.1 pages.
-- **D15 Citations convert all or nothing per page.** Any line that is not a numbered entry (or an indented continuation of one), a repeated number, an existing `sources` key, or an existing `[^c<n>]` footnote leaves the whole section as it is and is reported. The section is removed only when every entry converted.
-- **D16 Markers.** `[1]`, `[1][2]` and `[1, 2]` become `[^c1]`, `[^c1][^c2]`, outside fenced and inline code, when every number is an entry. `[text][1]`, `[1](url)`, `\[1]` and unknown numbers stay. Each cited entry gets one footnote definition with its original text at the end of the page. An entry that no marker cites becomes a source without a footnote: the migration never invents an attribution. No page in `overdeck-knowledge` has a marker.
-- **D17 Pinning.** The commit is the last commit of the code repository's `HEAD` history before the page's timestamp (`git rev-list -1 --before=<at> HEAD`), cut to 12 characters. A path is pinned only when `git cat-file -e <sha>:<path>` succeeds. The code repository comes from `resolve_code_repo` (`code_repo` in `.okf/config.yml`, or `OKF_CODE_REPO`). Otherwise the resource is the plain path, or the entry's whole text when it does not start with a path, and a `note -` on stderr names each unpinned path.
+- **D15 Citations convert all or nothing per page.** Any line that is not a numbered entry (or an indented continuation of one), a repeated number, an existing `sources` key, an existing `[^c<n>]` footnote, a second `# Citations` section, a code fence that does not close cleanly, or a marker that may be code leaves the whole section as it is and is reported. The section is removed only when every entry converted.
+- **D16 Markers.** `[1]`, `[1][2]` and `[1, 2]` become `[^c1]`, `[^c1][^c2]`, outside code, when every number is an entry. `scripts/okf/code_mask.py` decides what is code: fences at any indentation, indented code blocks and code spans, wrapped ones included. When it is unclear whether a marker is code, the page is reported as in D15. `[text][1]`, `[1](url)`, `\[1]` and unknown numbers stay. Each cited entry gets one footnote definition with its original text at the end of the page. An entry that no marker cites becomes a source without a footnote: the migration never invents an attribution. No page in `overdeck-knowledge` has a marker.
+- **D17 Pinning.** The commit is the last commit of the code repository's `HEAD` history before the page's timestamp (`git rev-list -1 --before=<at> HEAD`), cut to 12 characters. A path is pinned only when `git cat-file -e <sha>:<path>` succeeds and the path has no `@`, which the `repo:` grammar cannot hold. The code repository comes from `resolve_code_repo` (`code_repo` in `.okf/config.yml`, or `OKF_CODE_REPO`). Otherwise the resource is the plain path, or the entry's whole text when it does not start with a path, and a `note -` on stderr names each unpinned path.
 - **D18 An entry with several paths** gives `c<n>` for the first path that exists at the commit and `c<n>-2`, `c<n>-3`, … for the others. The `title` of `c<n>` keeps the entry's full text without backticks, line numbers included.
 - **D19 Exit codes.** 0: nothing is left to convert by hand. 1: at least one page needs a hand edit; the other pages were converted. 2: bad actor, unknown concept, bad `OKF_NOW`, or a write error. It never commits.
 - **D20 `--dry-run` prints one unified diff per file and the log line it would add.** `--to` accepts only `0.2`, which is its default.
@@ -93,7 +93,7 @@ Run tests with `uv run --no-project --python 3.12 --with pyyaml --with pytest py
 
 ### WI-1 Migration library (`scripts/okf/migrate.py`) — FR-6, NFR-4, NFR-5
 
-Create `scripts/okf/migrate.py` with the text of Appendix B. It has no CLI and writes nothing: `migrate_page()` converts one text, and `plan_migration()` returns the changes for a bundle.
+Create `scripts/okf/migrate.py` with the text of Appendix B, and `scripts/okf/code_mask.py`, which it imports (added after the first review; `tests/test_code_mask.py` covers it). It has no CLI and writes nothing: `migrate_page()` converts one text, and `plan_migration()` returns the changes for a bundle.
 
 New `tests/test_migrate.py`. Call `migrate_page(text, by="unknown/unknown", status=None, pin=…, in_bundle=…)` with a fake `pin` (a function that returns `repo:<path>@abcdef123456` for a fixed set of paths) unless the test names a bundle:
 
@@ -615,9 +615,10 @@ from typing import Any, Callable, Sequence
 
 import yaml
 
+from okf.code_mask import CODE, UNCLEAR, CodeMask
 from okf.frontmatter import FRONTMATTER_DELIMITER, normalize_newlines
 from okf.index import is_source
-from okf.links import _body_without_fenced_code, _is_external_link, resolve_concept_link
+from okf.links import _is_external_link, resolve_concept_link
 from okf.model import ANY_HEADING, CITATION_LINE, CITATIONS_HEADING, LEADING_LINK
 from okf.trust import format_instant, parse_instant
 from okf.verify import VerifyError, _key_blocks, _load
@@ -627,7 +628,6 @@ TARGET_VERSION = "0.2"
 UNKNOWN_ACTOR = "unknown/unknown"
 PATH_TOKEN = re.compile(r"(?<![\w./@+-])[\w.+-]+(?:/[\w.+-]+)*\.[A-Za-z0-9]+(?![\w/@])")
 BARE_URL = re.compile(r"^<?(https?://[^\s>]+)>?")
-INLINE_CODE = re.compile(r"(`+[^`]*`+)")
 MARKER_RUN = re.compile(r"(?<![\]!\\\[])(?:\[\d+(?:\s*,\s*\d+)*\])+(?![\[(])")
 VERSION_LINE = f'okf_version: "{TARGET_VERSION}"'
 
@@ -659,10 +659,16 @@ def _quoted(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-def _citations(body: list[str], masked: list[str]) -> tuple[int, int, dict[int, str]] | None:
-    start = next((i for i, line in enumerate(masked) if CITATIONS_HEADING.match(line)), None)
-    if start is None:
+def _citations(body: list[str], mask: CodeMask) -> tuple[int, int, dict[int, str]] | None:
+    masked = mask.text
+    if mask.broken and any(CITATIONS_HEADING.match(line) for line in body):
+        raise PageProblem("has a code fence that does not close cleanly, so # Citations may be code")
+    headings = [i for i, line in enumerate(masked) if CITATIONS_HEADING.match(line)]
+    if not headings:
         return None
+    if len(headings) > 1:
+        raise PageProblem("has more than one # Citations section")
+    start = headings[0]
     end = next((i for i in range(start + 1, len(masked)) if ANY_HEADING.match(masked[i])), len(masked))
     entries: dict[int, str] = {}
     last: int | None = None
@@ -713,16 +719,20 @@ def _entry_sources(number: int, text: str, at: str | None, pin: Pin, in_bundle: 
     return [(key, fallback, title)], (fallback if candidates else None)
 
 
-def _markers(line: str, entries: dict[int, str], used: set[int]) -> str:
+def _markers(index: int, line: str, mask: CodeMask, entries: dict[int, str], used: set[int]) -> str:
     def replace(match: re.Match[str]) -> str:
         numbers = [int(n) for n in re.findall(r"\d+", match.group(0))]
         if any(n not in entries for n in numbers) or (match.start() == 0 and match.string[match.end():][:1] == ":"):
             return match.group(0)
+        kind = mask.at(index, match.start())
+        if kind == UNCLEAR:
+            raise PageProblem(f"has {match.group(0)} where it may be code: {line.strip()[:80]}")
+        if kind == CODE:
+            return match.group(0)
         used.update(numbers)
         return "".join(f"[^c{n}]" for n in numbers)
 
-    parts = INLINE_CODE.split(line)
-    return "".join(part if i % 2 else MARKER_RUN.sub(replace, part) for i, part in enumerate(parts))
+    return MARKER_RUN.sub(replace, line)
 
 
 def migrate_page(text: str, *, by: str, status: str | None, pin: Pin, in_bundle: Callable[[str], bool]):
@@ -743,25 +753,29 @@ def migrate_page(text: str, *, by: str, status: str | None, pin: Pin, in_bundle:
         generated = before.get("generated")
         if moment is None:
             problems.append(f"timestamp {before['timestamp']} is not an ISO 8601 instant")
-        elif generated is None:
+        elif "generated" not in before:
             at, drop_timestamp = format_instant(moment), True
         elif isinstance(generated, dict) and generated.get("at") is not None:
             drop_timestamp = True
         else:
             problems.append("has both timestamp and a generated without at; merge them by hand")
 
-    masked = _body_without_fenced_code("\n".join(body)).split("\n")
+    mask = CodeMask(body)
+    used: set[int] = set()
+    kept: list[str] = []
     try:
-        found = _citations(body, masked)
+        found = _citations(body, mask)
         if found is not None and "sources" in before:
             raise PageProblem("has both sources and # Citations; merge them by hand")
-        if found is not None and any(re.search(r"\[\^c\d+\]", line) for line in masked):
+        if found is not None and any(re.search(r"\[\^c\d+\]", line) for line in mask.text):
             raise PageProblem("already uses [^c<n>] footnotes next to # Citations")
+        if found is not None:
+            start, end, entries = found
+            kept = [_markers(i, line, mask, entries, used) for i, line in enumerate(body) if not start <= i < end]
     except PageProblem as problem:
         problems.append(str(problem))
         found = None
     if found is not None:
-        start, end, entries = found
         pin_at = at or (format_instant(m) if (m := parse_instant((before.get("generated") or {}).get("at") if isinstance(before.get("generated"), dict) else None)) else None)
         rows = []
         for number, entry in entries.items():
@@ -779,12 +793,6 @@ def migrate_page(text: str, *, by: str, status: str | None, pin: Pin, in_bundle:
                 item["title"] = title
                 insert.append(f"    title: {_quoted(title)}")
             expected["sources"].append(item)
-        used: set[int] = set()
-        kept = [
-            line if not masked[i].strip() else _markers(line, entries, used)
-            for i, line in enumerate(body)
-            if not start <= i < end
-        ]
         while kept and not kept[-1].strip():
             kept.pop()
         if used:
@@ -800,7 +808,10 @@ def migrate_page(text: str, *, by: str, status: str | None, pin: Pin, in_bundle:
         insert.append(f"status: {status}")
         expected["status"] = status
     if drop_timestamp:
-        start, end = _key_blocks(front)["timestamp"]
+        blocks = _key_blocks(front)
+        if "timestamp" not in blocks:
+            raise PageProblem("timestamp is not a plain top-level key; convert this page by hand")
+        start, end = blocks["timestamp"]
         expected.pop("timestamp")
     else:
         start = end = len(front)
@@ -818,10 +829,19 @@ def _index_text(text: str | None) -> tuple[str | None, str | None]:
         return "\n".join([FRONTMATTER_DELIMITER, VERSION_LINE, FRONTMATTER_DELIMITER, "", *lines]), None
     closing = lines.index(FRONTMATTER_DELIMITER, 1)
     front = lines[1:closing]
-    loaded = _load(front)
-    if str(loaded.get("okf_version")) == TARGET_VERSION:
-        return text, None
-    start, end = _key_blocks(front).get("okf_version", (len(front), len(front)))
+    by_hand = f"write {VERSION_LINE} in its frontmatter by hand"
+    try:
+        loaded = _load(front)
+        if str(loaded.get("okf_version")) == TARGET_VERSION:
+            return text, None
+        blocks = _key_blocks(front)
+        if "okf_version" in loaded and "okf_version" not in blocks:
+            return text, by_hand
+        start, end = blocks.get("okf_version", (len(front), len(front)))
+        if _load([*front[:start], VERSION_LINE, *front[end:]]) != {**loaded, "okf_version": TARGET_VERSION}:
+            return text, by_hand
+    except VerifyError as error:
+        return text, f"{error}; {by_hand}"
     return "\n".join([lines[0], *front[:start], VERSION_LINE, *front[end:], *lines[closing:]]), None
 
 
@@ -877,7 +897,7 @@ from pathlib import Path
 import sys
 
 from okf.cli import resolve_or_report
-from okf.code_evidence import resolve_code_repo
+from okf.code_evidence import REPO_CITATION, resolve_code_repo
 from okf.config import load_config
 from okf.doctor import SystemProbes
 from okf.findings import command_error
@@ -923,7 +943,9 @@ def code_pin(repo: Path | None, probes: SystemProbes) -> Pin:
         if sha is None:
             return None
         found = probes.run(["git", "-C", str(repo), "cat-file", "-e", f"{sha}:{path}"])
-        return f"repo:{path}@{sha}" if found is not None and found[0] == 0 else None
+        citation = f"repo:{path}@{sha}"
+        # okf.py lint cannot read a path that holds an @, so pinning one would hide it from the evidence check.
+        return citation if found is not None and found[0] == 0 and REPO_CITATION.match(citation) else None
 
     return pin
 
@@ -975,7 +997,7 @@ def run(args: argparse.Namespace) -> int:
             append_log_entry(bundle, entry, now.date().isoformat())
 
     if plan.unpinned:
-        reason = "no cited file at the pinned commit" if code_repo.reachable else code_repo.detail
+        reason = "not in the commit before the page's timestamp, or an @ in the path" if code_repo.reachable else code_repo.detail
         print(f"note - {len(plan.unpinned)} code citation(s) stay plain paths ({reason}):", file=sys.stderr)
         for line in plan.unpinned:
             print(f"  {line}", file=sys.stderr)
@@ -1077,10 +1099,10 @@ For one project only, link it into that project's `.claude/skills/okf` instead. 
 SKILL.md carries no `allowed-tools`, so Claude Code asks before it runs `okf.py`. To allow it, add this to `~/.claude/settings.json` or the project's `.claude/settings.json`:
 
 ```json
-{"permissions": {"allow": ["Bash(python3 */skills/okf/scripts/okf.py *)"]}}
+{"permissions": {"allow": ["Bash(python3 /home/you/.claude/skills/okf/scripts/okf.py *)"]}}
 ```
 
-The rule covers every `okf.py` command, `verify` and `commit` included. Leave it out to approve each call.
+Replace `/home/you` with your home directory: the rule matches the command text, so the path must be the one Claude Code runs. Do not shorten the path with a `*`. A `*` matches any text, so the rule would also allow other scripts. The rule covers every `okf.py` command, `verify` and `commit` included. Leave it out to approve each call.
 
 ## Automatic context
 

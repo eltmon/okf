@@ -88,6 +88,13 @@ def test_existing_generated_wins() -> None:
     assert problems == ["has both timestamp and a generated without at; merge them by hand"]
 
 
+def test_empty_generated_is_reported() -> None:
+    before = _page(f"generated:\n{STAMP}")
+    after, _, problems = _migrate(before)
+    assert after == before
+    assert problems == ["has both timestamp and a generated without at; merge them by hand"]
+
+
 def test_citations_become_sources() -> None:
     body = (
         "Text.\n\n# Citations\n\n"
@@ -147,6 +154,30 @@ def test_markers_become_footnotes() -> None:
         assert converted(prose) == f"{prose}\n"
 
 
+@pytest.mark.parametrize(
+    "code",
+    [
+        "1. Read the first argument:\n\n   ```js\n   const first = process.argv[1];\n   ```",
+        "- Read it:\n  ```js\n  const first = process.argv[1];\n  ```",
+        "Read it:\n\n    first = argv[1]",
+        "````md\n```\nargv[1]\n````",
+        "```\n~~~\nargv[1]\n```",
+        "Run `first\nargv[1]` now.",
+    ],
+    ids=["fence-in-item", "fence-under-bullet", "indented", "long-fence", "other-fence-inside", "wrapped-span"],
+)
+def test_markers_in_every_form_of_code_are_kept(code: str) -> None:
+    after, _, problems = _migrate(_page(STAMP, f"{code}\n\nA claim.[1]\n\n{ENTRIES}"))
+    assert problems == []
+    assert _body(after) == f"{code}\n\nA claim.[^c1]\n\n[^c1]: [Payroll README](https://example.com/payroll)\n"
+
+
+def test_a_paragraph_in_a_list_item_still_converts() -> None:
+    after, _, problems = _migrate(_page(STAMP, f"1. Step one\n\n    More on it.[1]\n\n{ENTRIES}"))
+    assert problems == []
+    assert "    More on it.[^c1]\n" in after
+
+
 def test_uncited_entries_get_no_footnote() -> None:
     after, _, _ = _migrate(_page(STAMP, f"No marker here.\n\n{ENTRIES}"))
     assert len(_front(after)["sources"]) == 2
@@ -168,9 +199,12 @@ def test_text_after_citations_is_kept() -> None:
         ("", f"Text.[1]\n\n{ENTRIES}Reviewed by the team.\n", "not a numbered entry: Reviewed by the team."),
         ("", f"Text.[1]\n\n{ENTRIES}[1] again\n", "lists [1] twice"),
         ("sources: []\n", f"Text.[1]\n\n{ENTRIES}", "has both sources and # Citations"),
+        ("", f"Text.[1]\n\n{ENTRIES}\n## Citations\n\n[1] other\n", "more than one # Citations section"),
+        ("", f"- Step\n\n      argv[1]\n\n{ENTRIES}", "has [1] where it may be code: argv[1]"),
+        ("", f"Text.[1]\n\n```\ncode\n\n{ENTRIES}", "a code fence that does not close cleanly"),
         ("", f"Text.[^c1]\n\n{ENTRIES}\n# Notes\n\n[^c1]: note\n", "already uses [^c<n>] footnotes"),
     ],
-    ids=["prose-line", "repeated-number", "sources-present", "footnote-present"],
+    ids=["prose-line", "repeated-number", "sources-present", "second-section", "unclear-code", "open-fence", "footnote-present"],
 )
 def test_unconvertible_sections_are_kept(frontmatter: str, body: str, reason: str) -> None:
     before = _page(frontmatter, body)
@@ -229,11 +263,27 @@ def test_plan_sets_okf_version(tmp_path: Path) -> None:
     ]
     assert planned('---\nokf_version: "0.2"\n---\n\n# Index\n') == []
 
+    for front, reason in (('"okf_version": "0.1"', "by hand"), ("{a: 1}", "does not parse"), ("a: [", "does not parse")):
+        index.write_text(f"---\n{front}\n---\n\n# Index\n", encoding="utf-8")
+        plan = _plan(tmp_path)
+        assert plan.changes == ()
+        assert len(plan.problems) == 1
+        assert plan.problems[0].startswith("index.md: ") and reason in plan.problems[0]
+
     index.unlink()
     plan = _plan(tmp_path)
     assert plan.changes == ()
     assert len(plan.problems) == 1
     assert plan.problems[0].startswith("index.md: has no root index.md")
+
+
+def test_a_quoted_timestamp_key_is_one_pages_problem(tmp_path: Path) -> None:
+    (tmp_path / "index.md").write_text('---\nokf_version: "0.2"\n---\n', encoding="utf-8")
+    (tmp_path / "bad.md").write_text(_page('"timestamp": 2026-07-07T00:00:00Z\n'), encoding="utf-8")
+    (tmp_path / "good.md").write_text(_page(STAMP), encoding="utf-8")
+    plan = _plan(tmp_path)
+    assert [change.path for change in plan.changes] == ["good.md"]
+    assert plan.problems == ("bad.md: timestamp is not a plain top-level key; convert this page by hand",)
 
 
 def test_second_run_changes_nothing(tmp_path: Path, fixtures_dir: Path) -> None:

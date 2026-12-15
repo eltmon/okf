@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 
 from okf.cli import resolve_or_report
-from okf.code_evidence import resolve_code_repo
+from okf.code_evidence import REPO_CITATION, resolve_code_repo
 from okf.config import load_config
 from okf.doctor import SystemProbes
 from okf.findings import command_error
@@ -55,7 +55,9 @@ def code_pin(repo: Path | None, probes: SystemProbes) -> Pin:
         if sha is None:
             return None
         found = probes.run(["git", "-C", str(repo), "cat-file", "-e", f"{sha}:{path}"])
-        return f"repo:{path}@{sha}" if found is not None and found[0] == 0 else None
+        citation = f"repo:{path}@{sha}"
+        # okf.py lint cannot read a path that holds an @, so pinning one would hide it from the evidence check.
+        return citation if found is not None and found[0] == 0 and REPO_CITATION.match(citation) else None
 
     return pin
 
@@ -107,7 +109,7 @@ def run(args: argparse.Namespace) -> int:
             append_log_entry(bundle, entry, now.date().isoformat())
 
     if plan.unpinned:
-        reason = "no cited file at the pinned commit" if code_repo.reachable else code_repo.detail
+        reason = "not in the commit before the page's timestamp, or an @ in the path" if code_repo.reachable else code_repo.detail
         print(f"note - {len(plan.unpinned)} code citation(s) stay plain paths ({reason}):", file=sys.stderr)
         for line in plan.unpinned:
             print(f"  {line}", file=sys.stderr)

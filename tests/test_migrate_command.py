@@ -96,6 +96,9 @@ def test_paths_are_pinned_to_the_commit_before_the_timestamp(
     scripts_dir: Path, fixtures_dir: Path, tmp_path: Path, git_env: dict, git_run, monkeypatch
 ) -> None:
     code = tmp_path / "code"
+    scoped = code / "packages" / "@scope" / "p.py"
+    scoped.parent.mkdir(parents=True)
+    scoped.write_text("P = 1\n", encoding="utf-8")
     source = code / "src" / "payroll" / "calc.py"
     source.parent.mkdir(parents=True)
     git = git_run(code)
@@ -116,8 +119,11 @@ def test_paths_are_pinned_to_the_commit_before_the_timestamp(
     commit("RATE = 2\n", "2026-08-01T00:00:00Z")
 
     bundle = _bundle(fixtures_dir, tmp_path)
+    with (bundle / "systems" / "payroll.md").open("a", encoding="utf-8") as page:
+        page.write("[3] [Scoped](packages/@scope/p.py)\n")
     result = _okf(scripts_dir, bundle, "migrate", OKF_CODE_REPO=str(code))
-    assert (result.returncode, result.stderr) == (0, "")
+    assert result.returncode == 0
+    assert result.stderr.splitlines()[1:] == ["  systems/payroll.md: packages/@scope/p.py"]  # lint cannot read an @ path
     second = _page(bundle, "systems/payroll.md")[0]["sources"][1]
     assert second == {"id": "c2", "resource": f"repo:src/payroll/calc.py@{july[:12]}", "title": "src/payroll/calc.py"}
 

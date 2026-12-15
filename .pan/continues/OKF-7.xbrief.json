@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-7",
   "created": "2026-12-15T01:21:00.037Z",
-  "updated": "2026-12-15T01:21:57.440Z",
+  "updated": "2026-12-15T01:24:14.248Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -28,9 +28,30 @@
       "doneAt": "2026-12-15T01:21:52.133Z"
     },
     "reindex-index-headings": {
-      "status": "in_progress",
+      "status": "completed",
       "claimedBy": "agent-okf-7",
-      "claimedAt": "2026-12-15T01:21:57.440Z"
+      "claimedAt": "2026-12-15T01:21:57.440Z",
+      "doneAt": "2026-12-15T01:24:14.248Z"
+    },
+    "reindex-index-headings.ac1": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:24:14.248Z"
+    },
+    "reindex-index-headings.ac2": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:24:14.248Z"
+    },
+    "reindex-index-headings.ac3": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:24:14.248Z"
+    },
+    "reindex-index-headings.ac4": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:24:14.248Z"
+    },
+    "reindex-index-headings.ac5": {
+      "status": "completed",
+      "doneAt": "2026-12-15T01:24:14.248Z"
     }
   }
 }

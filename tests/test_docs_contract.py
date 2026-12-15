@@ -217,6 +217,8 @@ CODE_SOURCES = [
     "scripts/okf/commands/sync.py",
     "scripts/okf/commands/verify.py",
     "scripts/okf/verify.py",
+    "scripts/okf/migrate.py",
+    "scripts/okf/commands/migrate.py",
     "scripts/okf/commit.py",
     "scripts/okf/commands/commit.py",
     "scripts/okf/review.py",

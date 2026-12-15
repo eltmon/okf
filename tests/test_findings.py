@@ -63,6 +63,7 @@ def test_command_codes_keys():
         "E_SOURCE_FAILED",
         "E_NOW_INVALID",
         "E_SYNC_FAILED",
+        "E_MIGRATE_FAILED",
         "E_VERIFY_FAILED",
         "E_COMMIT_FAILED",
         "E_NO_VIEWER",

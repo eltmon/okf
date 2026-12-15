@@ -2,7 +2,7 @@
   "version": "1",
   "issueId": "OKF-9",
   "created": "2026-12-15T03:05:09.022Z",
-  "updated": "2026-12-15T03:12:33.653Z",
+  "updated": "2026-12-15T03:12:34.084Z",
   "gitState": {},
   "decisions": [],
   "hazards": [],
@@ -162,6 +162,11 @@
     "readme.ac3": {
       "status": "completed",
       "doneAt": "2026-12-15T03:12:33.653Z"
+    },
+    "acceptance-script": {
+      "status": "in_progress",
+      "claimedBy": "agent-okf-9",
+      "claimedAt": "2026-12-15T03:12:34.084Z"
     }
   }
 }
